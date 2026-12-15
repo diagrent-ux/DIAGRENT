@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DIAGRENT — wynajem kamer termowizyjnych, detektorów przewodów i rur, kamer inspekcyjnych oraz mierników wilgotności.">
+  <meta name="theme-color" content="#101b33">
+  <title>DIAGRENT — Profesjonalny sprzęt na wynajem</title>
+  <style>
+    :root{--navy:#101b33;--navy2:#172744;--yellow:#ffd43b;--white:#f8fafc;--muted:#aebbd0;--ink:#172033;--line:#e6eaf0}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff;line-height:1.6}
+    a{color:inherit;text-decoration:none}.container{width:min(1120px,calc(100% - 40px));margin:auto}
+    header{background:var(--navy);color:white;position:sticky;top:0;z-index:10;border-bottom:1px solid #ffffff18}
+    .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{font-weight:900;letter-spacing:2px;font-size:1.45rem}.brand span{color:var(--yellow)}
+    nav{display:flex;gap:27px;align-items:center;font-size:.94rem;color:#dce4f1}nav a:hover{color:var(--yellow)}
+    .nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--yellow);color:#18233a;padding:12px 19px;border-radius:8px;font-weight:800;border:0;transition:.2s}
+    .nav-cta:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
+    .hero{background:radial-gradient(ellipse at 80% 25%,#263d63 0,transparent 42%),var(--navy);color:white;padding:100px 0 94px;overflow:hidden}
+    .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:55px;align-items:center}.eyebrow{color:var(--yellow);font-size:.8rem;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+    h1{font-size:clamp(2.6rem,5vw,4.7rem);line-height:1.05;letter-spacing:-2px;margin:17px 0 22px;max-width:720px}
+    .hero p{color:#c7d2e3;font-size:1.12rem;max-width:610px;margin:0 0 30px}.hero-actions{display:flex;gap:13px;flex-wrap:wrap}
+    .btn-outline{border:1px solid #ffffff55;color:white;padding:11px 18px;border-radius:8px;font-weight:700}.btn-outline:hover{border-color:var(--yellow);color:var(--yellow)}
+    .hero-card{background:#ffffff0b;border:1px solid #ffffff20;border-radius:18px;padding:27px;backdrop-filter:blur(8px)}
+    .hero-card-top{display:flex;justify-content:space-between;align-items:center;color:#c8d4e5;font-size:.85rem}.status{background:#ffd43b20;color:var(--yellow);padding:5px 10px;border-radius:30px;font-weight:800;font-size:.75rem}
+    .hero-visual{height:210px;border-radius:13px;margin:22px 0;background:linear-gradient(135deg,#253c60,#111d35);display:grid;place-items:center;position:relative;overflow:hidden}
+    .hero-visual:before,.hero-visual:after{content:"";position:absolute;border:1px solid #ffffff20;border-radius:50%;width:240px;height:240px}.hero-visual:after{width:160px;height:160px}
+    .visual-icon{font-size:5.5rem;z-index:1;filter:drop-shadow(0 10px 20px #0006)}.hero-card strong{font-size:1.15rem}.hero-card small{display:block;color:#aebbd0;margin-top:5px}
+    section{padding:82px 0}.section-head{max-width:680px;margin-bottom:38px}.section-head h2{font-size:clamp(2rem,3vw,2.8rem);letter-spacing:-1px;line-height:1.15;margin:10px 0 13px;color:var(--navy)}.section-head p{color:#657187;margin:0}
+    .products{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.product{border:1px solid var(--line);border-radius:14px;padding:23px;background:white;transition:.2s}.product:hover{transform:translateY(-5px);box-shadow:0 16px 35px #17274412;border-color:#f0c52d}
+    .product-icon{width:54px;height:54px;border-radius:12px;background:#fff7d6;display:grid;place-items:center;font-size:1.8rem;margin-bottom:20px}.product h3{margin:0 0 8px;color:var(--navy);font-size:1.12rem}.product p{margin:0;color:#69758a;font-size:.92rem}.product a{display:inline-block;margin-top:18px;font-weight:800;color:#9a7600;font-size:.9rem}
+    .why{background:#f5f7fb}.why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.why-item{padding:5px 8px}.why-item b{display:block;font-size:1.08rem;color:var(--navy);margin:12px 0 5px}.why-item p{margin:0;color:#68758a;font-size:.94rem}.why-icon{font-size:1.8rem}
+    .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}.step{border-top:3px solid var(--yellow);padding:22px 20px;background:#f8fafc;border-radius:0 0 12px 12px}.step:before{counter-increment:step;content:"0" counter(step);font-weight:900;color:#b18a00;font-size:.85rem}.step h3{margin:10px 0 6px;color:var(--navy)}.step p{margin:0;color:#68758a;font-size:.94rem}
+    .contact{background:var(--navy);color:white}.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:55px;align-items:center}.contact h2{font-size:clamp(2rem,3vw,2.8rem);line-height:1.15;margin:10px 0 15px}.contact p{color:#bdc9da}.contact-panel{background:#ffffff0b;border:1px solid #ffffff20;padding:27px;border-radius:15px}.contact-line{padding:13px 0;border-bottom:1px solid #ffffff20}.contact-line:last-child{border:0}.contact-line small{display:block;color:#aebbd0;margin-bottom:3px}.contact-line strong{font-size:1.04rem}
+    footer{background:#0b1427;color:#9eabc0;padding:24px 0;font-size:.85rem}.footer-inner{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.footer-inner strong{color:white;letter-spacing:1.5px}
+    @media(max-width:850px){.hero-grid,.contact-grid{grid-template-columns:1fr}.hero{padding:72px 0}.products{grid-template-columns:repeat(2,1fr)}.why-grid,.steps{grid-template-columns:1fr 1fr}nav{gap:14px}.nav-cta{display:none}}
+    @media(max-width:580px){.container{width:min(100% - 30px,1120px)}.nav{height:auto;min-height:68px;flex-wrap:wrap;padding:14px 0}nav{width:100%;overflow:auto;white-space:nowrap;padding-bottom:3px;font-size:.85rem}.hero{padding:60px 0}.products,.why-grid,.steps{grid-template-columns:1fr}section{padding:62px 0}h1{letter-spacing:-1.3px}.hero-card{padding:20px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a class="brand" href="#start">DIA<span>G</span>RENT</a>
+    <nav aria-label="Menu główne">
+      <a href="#sprzet">Sprzęt</a><a href="#dlaczego">Dlaczego my</a><a href="#wynajem">Jak wynająć</a><a href="#kontakt">Kontakt</a>
+    </nav>
+    <a class="nav-cta" href="#kontakt">Zapytaj o wynajem</a>
+  </div>
+</header>
+<main>
+  <section class="hero" id="start">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">DIAGRENT · Wypożyczalnia sprzętu pomiarowego</div>
+        <h1>Profesjonalny sprzęt.<br>Na wtedy, gdy go potrzebujesz.</h1>
+        <p>Wynajmij specjalistyczne urządzenia do diagnostyki, pomiarów i inspekcji. Dobry sprzęt, przejrzyste warunki i wygodny wynajem — bez konieczności zakupu.</p>
+        <div class="hero-actions"><a class="btn" href="#sprzet">Zobacz dostępny sprzęt</a><a class="btn-outline" href="#kontakt">Skontaktuj się</a></div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-card-top"><span>Oferta DIAGRENT</span><span class="status">Wynajem</span></div>
+        <div class="hero-visual"><div class="visual-icon">⌁</div></div>
+        <strong>Sprzęt do zadań specjalnych</strong>
+        <small>Kamery · detektory · mierniki · inspekcja</small>
+      </div>
+    </div>
+  </section>
+
+  <section id="sprzet">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Oferta</div><h2>Wybierz sprzęt do swojego zadania</h2><p>Udostępniamy urządzenia, które pomagają szybko i precyzyjnie zdiagnozować problem. Nie wiesz, czego potrzebujesz? Napisz — pomożemy dobrać odpowiedni sprzęt.</p></div>
+      <div class="products">
+        <article class="product"><div class="product-icon">🌡️</div><h3>Kamery termowizyjne</h3><p>Do kontroli strat ciepła, instalacji, rozdzielni i diagnostyki budynków.</p><a href="#kontakt">Zapytaj o wynajem →</a></article>
+        <article class="product"><div class="product-icon">📡</div><h3>Detektory przewodów i rur</h3><p>Pomoc w lokalizowaniu instalacji i elementów ukrytych w ścianach lub podłożu.</p><a href="#kontakt">Zapytaj o wynajem →</a></article>
+        <article class="product"><div class="product-icon">🔎</div><h3>Kamery inspekcyjne</h3><p>Do oględzin trudno dostępnych miejsc, przewodów, kanałów i przestrzeni.</p><a href="#kontakt">Zapytaj o wynajem →</a></article>
+        <article class="product"><div class="product-icon">💧</div><h3>Mierniki wilgotności</h3><p>Do sprawdzania poziomu wilgoci w materiałach i oceny zawilgocenia.</p><a href="#kontakt">Zapytaj o wynajem →</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="why" id="dlaczego">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">DIAGRENT</div><h2>Wynajem, który ma sens</h2><p>Nie musisz inwestować w drogie urządzenie, którego potrzebujesz tylko od czasu do czasu.</p></div>
+      <div class="why-grid">
+        <div class="why-item"><div class="why-icon">🎯</div><b>Specjalistyczny sprzęt</b><p>Skupiamy się na urządzeniach do pomiarów, diagnostyki i inspekcji.</p></div>
+        <div class="why-item"><div class="why-icon">🤝</div><b>Indywidualne podejście</b><p>Pomagamy dobrać rozwiązanie do konkretnego zadania — dla firm i klientów indywidualnych.</p></div>
+        <div class="why-item"><div class="why-icon">✓</div><b>Jasne warunki</b><p>Stawiamy na przejrzyste zasady wynajmu i atrakcyjne ceny.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="wynajem">
+    <div class="container">
+      <div class="section-head"><div class="eyebrow">Prosty proces</div><h2>Jak wygląda wynajem?</h2><p>Skontaktuj się z nami — ustalimy dostępność urządzenia i szczegóły wynajmu.</p></div>
+      <div class="steps">
+        <div class="step"><h3>Wybierz urządzenie</h3><p>Sprawdź ofertę lub opisz nam, czego potrzebujesz.</p></div>
+        <div class="step"><h3>Ustal szczegóły</h3><p>Potwierdzimy dostępność, cenę, termin i warunki wynajmu.</p></div>
+        <div class="step"><h3>Korzystaj ze sprzętu</h3><p>Odbierz urządzenie zgodnie z ustaleniami i wykonaj swoją pracę.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="kontakt">
+    <div class="container contact-grid">
+      <div><div class="eyebrow">Kontakt</div><h2>Potrzebujesz sprzętu?</h2><p>Napisz, jakiego urządzenia szukasz i na kiedy go potrzebujesz. Przygotujemy informację o dostępności i warunkach wynajmu.</p><a class="btn" href="mailto:TU_WSTAW_EMAIL">Napisz do nas</a></div>
+      <div class="contact-panel">
+        <div class="contact-line"><small>E-mail</small><strong>TU_WSTAW_EMAIL</strong></div>
+        <div class="contact-line"><small>Telefon</small><strong>TU_WSTAW_NUMER_TELEFONU</strong></div>
+        <div class="contact-line"><small>Obszar działania</small><strong>TU_WSTAW_MIASTO / OBSZAR</strong></div>
+        <div class="contact-line"><small>Wycena</small><strong>Indywidualnie — zależnie od urządzenia i okresu wynajmu</strong></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="container footer-inner"><span><strong>DIAGRENT</strong> · Profesjonalny sprzęt na wynajem</span><span>© <span id="year"></span> DIAGRENT. Wszelkie prawa zastrzeżone.</span></div></footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
