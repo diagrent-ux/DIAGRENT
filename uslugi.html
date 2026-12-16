@@ -28,10 +28,10 @@
 <div class="field full"><label for="service-building">Rodzaj budynku</label><select id="service-building" name="building_type" required><option value="">Wybierz rodzaj budynku</option><option value="Dom jednorodzinny">Dom jednorodzinny</option><option value="Mieszkanie">Mieszkanie</option><option value="Budynek wielorodzinny">Budynek wielorodzinny</option><option value="Lokal użytkowy">Lokal użytkowy</option><option value="Inny">Inny</option></select></div>
 <div class="field full"><label for="service-date">Preferowany termin</label><input id="service-date" name="preferred_date" placeholder="Np. druga połowa stycznia"></div>
 <div class="field full"><label for="service-description">Opis problemu / zakres pomiaru</label><textarea id="service-description" name="description" required placeholder="Opisz, co chcesz sprawdzić, np. podejrzenie mostków termicznych lub utraty ciepła."></textarea></div>
-<div class="field full"><label for="service-files">Zdjęcia lub dokumenty (opcjonalnie)</label><input id="service-files" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"><p class="notice">Możesz wybrać kilka plików. Załączniki będą przesyłane bezpiecznie po uruchomieniu backendu.</p></div>
-<div class="field full"><button class="btn" type="submit">Wyślij zapytanie →</button><p class="notice">Formularz jest przygotowany, ale nie jest jeszcze połączony z wysyłką. Dane i pliki nie zostaną teraz wysłane.</p><p id="service-form-message" class="notice" role="status" aria-live="polite"></p></div>
+<div class="field full"><label for="service-files">Zdjęcia lub dokumenty (opcjonalnie)</label><input id="service-files" name="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"><p class="notice">Możesz wybrać kilka plików. Możesz dodać maksymalnie 5 plików JPG, PNG, WEBP lub PDF (do 8 MB każdy).</p></div>
+<div class="field full"><button class="btn" type="submit">Wyślij zapytanie →</button><p class="notice">Dane zostaną przesłane bezpiecznie po weryfikacji antyspamowej. Wycena i termin są ustalane indywidualnie.</p><p id="service-form-message" class="notice" role="status" aria-live="polite"></p></div>
 </div></form></div></section>
 </main>
 <footer><div class="wrap foot"><b>DIAGRENT</b><span>© <span data-year></span> DIAGRENT · Grodzisk Wielkopolski</span></div></footer>
-<script src="assets/js/site.js"></script>
+<script src="assets/js/site.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>\n<script src="assets/js/supabase-config.js"></script>\n<script src="assets/js/forms.js"></script>
 </body></html>
