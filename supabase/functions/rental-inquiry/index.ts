@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       notificationError = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
       console.error("Rental inquiry saved, but notification email failed:", mailError);
     }
-    await supabase.from("rental_inquiries").update({ notification_status: notificationStatus, notification_error: notificationError }).eq("id", inquiry.id);
+    await supabase.from("rental_inquiries").update({ notification_status: notificationStatus, notification_error: notificationError, notification_attempts: 1, notification_last_attempt_at: new Date().toISOString(), notification_next_attempt_at: notificationStatus === "failed" ? new Date(Date.now() + 5 * 60000).toISOString() : null }).eq("id", inquiry.id);
     return json({ success: true, notification_sent: notificationStatus === "sent", message: "Dziękujemy za zapytanie! Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą w celu potwierdzenia wynajmu" });
   } catch (error) { console.error("rental-inquiry:", error); return json({ error: "Nie udało się wysłać zapytania. Spróbuj ponownie później." }, 500); }
 });
