@@ -43,7 +43,7 @@ begin
   returning request_count into v_count;
 
   -- Periodic lightweight cleanup; stale IP hashes are not retained indefinitely.
-  if mod(extract(epoch from v_now)::bigint, 100) = 0 then
+  if random() < 0.01 then
     delete from public.request_rate_limits
     where updated_at < v_now - interval '2 days';
   end if;
