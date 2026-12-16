@@ -124,9 +124,8 @@ $('new-product').onclick=()=>editProduct(null);$('cancel-product').onclick=()=>s
 $('new-service').onclick=()=>editService(null);$('cancel-service').onclick=()=>show($('service-form'),false);$('service-form').addEventListener('submit',saveService);
 $('block-form').addEventListener('submit',addBlock);$('refresh-rentals').onclick=()=>loadRentals().catch(e=>notice(e.message,false));$('refresh-service-inquiries').onclick=()=>loadServiceInquiries().catch(e=>notice(e.message,false));
 if(diagnostic)diagnostic.textContent='Panel uruchomiony. Obsługa logowania jest aktywna.'; db.auth.getSession().then(async ({data:{session}})=>{if(session?.user){try{await enter(session.user);}catch(e){$('login-error').textContent=e.message;show($('login-error'),true);}}}).catch(e=>{if(diagnostic)diagnostic.textContent='Nie udało się odczytać sesji: '+(e?.message||String(e));});
-})();
 
-if(diagnostic)diagnostic.textContent='Panel uruchomiony. Formularz logowania jest gotowy.';
+if(diagnostic)diagnostic.textContent='Panel uruchomiony. Obsługa logowania jest aktywna.';
 } catch(err) {
 if(diagnostic)diagnostic.textContent='Błąd uruchamiania panelu: '+(err?.message||String(err));
 console.error('DIAGRENT admin init error',err);
