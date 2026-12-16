@@ -51,3 +51,28 @@ export function escapeHtml(value: unknown): string {
 export function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;
 }
+
+/** Atomically limits public form submissions. The client IP is HMACed with the private service-role key. */
+export async function enforceRateLimit(
+  supabase: any,
+  req: Request,
+  scope: string,
+  maxRequests: number,
+  windowSeconds = 900,
+): Promise<boolean> {
+  const ip = req.headers.get("CF-Connecting-IP")?.trim() || "unknown";
+  const secret = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(`${scope}|${ip}`));
+  const keyHash = Array.from(new Uint8Array(signature), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await supabase.rpc("consume_request_rate_limit", {
+    p_key_hash: keyHash,
+    p_max_requests: maxRequests,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) throw new Error(`Rate limiter failed: ${error.message}`);
+  return data === true;
+}
