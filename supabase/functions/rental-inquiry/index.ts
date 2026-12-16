@@ -20,6 +20,18 @@ Deno.serve(async (req) => {
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
     const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active").eq("id", productId).eq("active", true).single();
     if (productError || !product) return json({ error: "Wybrany produkt jest niedostępny." }, 404);
+    // Pending inquiries do not reserve equipment. Only confirmed rentals and manual blocks prevent a new inquiry.
+    const { data: overlaps, error: overlapError } = await supabase
+      .from("rental_inquiries").select("id")
+      .eq("product_id", product.id).eq("status", "confirmed")
+      .lt("start_at", endAt.toISOString()).gt("end_at", startAt.toISOString()).limit(1);
+    if (overlapError) throw overlapError;
+    const { data: blocks, error: blockError } = await supabase
+      .from("availability_blocks").select("id")
+      .or(`product_id.is.null,product_id.eq.${product.id}`)
+      .lt("starts_at", endAt.toISOString()).gt("ends_at", startAt.toISOString()).limit(1);
+    if (blockError) throw blockError;
+    if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
     const totalPrice = Number(product.daily_price) * rentalDays;
     const { error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, status: "pending" });
