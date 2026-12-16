@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
         if (claimError) throw claimError;
         if (!claimed?.length) continue;
         try {
-          if (!row.email || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(row.email)) throw new Error("Invalid customer email");
+          if (!row.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) throw new Error("Invalid customer email");
           const productName = (row.products as {name:string}|null)?.name ?? "Sprzęt DIAGRENT";
           const html = `<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(row.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(row.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${row.rental_days}</p><p>Cena całkowita: ${Number(row.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(row.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`;
           await sendEmail(row.email, "Potwierdzenie wynajmu – DIAGRENT", html);
