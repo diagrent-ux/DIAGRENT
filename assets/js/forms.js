@@ -20,6 +20,11 @@
   }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const captchaTokens = {};
+  const captchaWidgets = {};
+  const resetCaptcha = id => {
+    if (window.turnstile && captchaWidgets[id] !== undefined) window.turnstile.reset(captchaWidgets[id]);
+    captchaTokens[id] = "";
+  };
   function setupCaptcha(form, id, messageId) {
     const holder = document.createElement("div");
     holder.id = id;
@@ -30,7 +35,7 @@
       message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę.", true);
       return;
     }
-    window.turnstile.render(holder, {
+    captchaWidgets[id] = window.turnstile.render(holder, {
       sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
       callback: token => { captchaTokens[id] = token; },
       "expired-callback": () => { captchaTokens[id] = ""; },
@@ -77,7 +82,7 @@
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
       message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
-      rentalForm.reset(); if (window.turnstile) window.turnstile.reset(document.getElementById("rental-turnstile")); captchaTokens["rental-turnstile"] = ""; calculate();
+      rentalForm.reset(); resetCaptcha("rental-turnstile"); calculate();
     } catch (err) { message("rental-form-message", err.message || "Nie udało się wysłać zapytania. Spróbuj ponownie.", true); if (window.turnstile) window.turnstile.reset(document.getElementById("rental-turnstile")); captchaTokens["rental-turnstile"] = ""; }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
   });
@@ -95,7 +100,7 @@
       const { data: result, error } = await db.functions.invoke("service-inquiry", { body });
       if (error) throw error;
       message("service-form-message", result?.message || "Dziękujemy za zgłoszenie! Skontaktujemy się z Tobą.");
-      serviceForm.reset(); if (window.turnstile) window.turnstile.reset(document.getElementById("service-turnstile")); captchaTokens["service-turnstile"] = "";
+      serviceForm.reset(); resetCaptcha("service-turnstile");
     } catch (err) { message("service-form-message", err.message || "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.", true); if (window.turnstile) window.turnstile.reset(document.getElementById("service-turnstile")); captchaTokens["service-turnstile"] = ""; }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie →"; }
   });
