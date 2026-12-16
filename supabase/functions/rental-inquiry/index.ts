@@ -14,8 +14,9 @@ Deno.serve(async (req) => {
     const startAt = new Date(payload.start_at);
     const endAt = new Date(payload.end_at);
     const captchaToken = String(payload.turnstile_token ?? "");
+    const notes = String(payload.notes ?? "").trim();
     if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
-    if (firstName.length > 100 || lastName.length > 100 || phone.length > 40) return json({ error: "Nieprawidłowa długość danych." }, 400);
+    if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
     if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
     if (!await enforceRateLimit(supabase, req, "rental-inquiry", 5, 900)) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
@@ -35,12 +36,12 @@ Deno.serve(async (req) => {
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
     const totalPrice = Number(product.daily_price) * rentalDays;
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, status: "pending", notification_status: "pending" }).select("id").single();
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
     if (insertError || !inquiry) throw insertError ?? new Error("Rental inquiry was not created");
     let notificationStatus = "sent";
     let notificationError: string | null = null;
     try {
-      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(product.name)}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Termin: ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p>Liczba dób: ${rentalDays}</p><p>Cena: ${totalPrice.toFixed(2)} zł</p><p>Kaucja: ${Number(product.deposit).toFixed(2)} zł</p>`);
+      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(product.name)}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Termin: ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p>Liczba dób: ${rentalDays}</p><p>Cena: ${totalPrice.toFixed(2)} zł</p><p>Kaucja: ${Number(product.deposit).toFixed(2)} zł</p><p>Dodatkowe informacje: ${escapeHtml(notes || "Brak")}</p>`);
     } catch (mailError) {
       notificationStatus = "failed";
       notificationError = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
