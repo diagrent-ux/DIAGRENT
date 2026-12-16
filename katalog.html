@@ -15,17 +15,11 @@
 <section class="page-hero"><div class="wrap"><div class="eyebrow">Oferta DIAGRENT</div><h1>Katalog produktów</h1><p>Wybierz urządzenie, sprawdź warunki i wyślij zapytanie o wynajem.</p></div></section>
 <section class="section"><div class="wrap">
 <div class="intro"><h2>Dostępne produkty</h2><p>Każde urządzenie prezentujemy osobno — bez podziału na kategorie.</p></div>
-<article class="card" style="display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:28px;align-items:center">
-<div class="product-placeholder" style="height:280px;font-size:84px;margin:0">🌡️</div>
-<div><span class="tag">Produkt 001</span><h2 style="font-size:30px;margin:12px 0">Kamera termowizyjna HIKMICRO B20S</h2>
-<p class="muted">Ręczna kamera termowizyjna do bezkontaktowego badania rozkładu temperatury. Przydatna m.in. przy sprawdzaniu izolacji, wykrywaniu mostków termicznych i lokalizowaniu potencjalnych miejsc strat ciepła.</p>
-<ul class="list"><li>Producent: HIKMICRO</li><li>Rozdzielczość detektora: 256 × 192 px</li><li>Technologia obrazu: SuperIR</li></ul>
-<div style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0"><div><div class="eyebrow">Cena wynajmu</div><div style="font:800 30px Manrope,Arial,sans-serif;color:var(--navy)">180 zł <span style="font-size:15px;font-weight:600">/ doba</span></div></div><div><div class="eyebrow">Kaucja zwrotna</div><div style="font:800 30px Manrope,Arial,sans-serif;color:var(--navy)">500 zł</div></div></div>
-<p class="notice">Każde rozpoczęte 24 godziny wynajmu liczone są jako pełna doba. Dostępność terminu potwierdzamy indywidualnie.</p>
-<a class="btn" href="#zapytanie">Zapytaj o wynajem →</a></div></article>
+<div id="public-products" class="grid" aria-live="polite"><p class="notice">Ładowanie aktualnej oferty…</p></div>
 <section id="zapytanie" class="section" style="padding-bottom:0"><div class="intro"><div class="eyebrow">Zapytanie o wynajem</div><h2>Wyślij zapytanie</h2><p>Wybierz termin i podaj dane kontaktowe. Sprawdzimy dostępność i skontaktujemy się z Tobą.</p></div>
 <form id="rental-inquiry-form" class="formbox">
 <div class="formgrid">
+<div class="field full"><label for="rental-product">Wybierz produkt</label><select id="rental-product" name="product_id" required><option value="">Ładowanie produktów…</option></select></div>
 <div class="field"><label for="rental-start">Data i godzina odbioru</label><input id="rental-start" name="start_at" type="datetime-local" required></div>
 <div class="field"><label for="rental-end">Data i godzina zwrotu</label><input id="rental-end" name="end_at" type="datetime-local" required></div>
 <div class="field"><label for="rental-first-name">Imię</label><input id="rental-first-name" name="first_name" autocomplete="given-name" required></div>
@@ -41,4 +35,5 @@
 </main>
 <footer><div class="wrap foot"><b>DIAGRENT</b><span>© <span data-year></span> DIAGRENT · Grodzisk Wielkopolski</span></div></footer>
 <script src="assets/js/site.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>\n<script src="assets/js/supabase-config.js"></script>\n<script src="assets/js/forms.js"></script>
+<script src="assets/js/catalog.js"></script>
 </body></html>
