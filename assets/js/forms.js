@@ -64,13 +64,13 @@
   function calculate() {
     const product = selectedProduct();
     if (!start || !end || !product) { const daysEl=document.getElementById("rental-days"), totalEl=document.getElementById("rental-total"), depositEl=document.getElementById("rental-deposit"); if(daysEl)daysEl.textContent="—"; if(totalEl)totalEl.textContent="—"; if(depositEl)depositEl.textContent="—"; return; }
+    const depositEl=document.getElementById("rental-deposit"); if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
     if (!start.value || !end.value) return;
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
     const daysEl = document.getElementById("rental-days"), totalEl = document.getElementById("rental-total");
     if (daysEl) daysEl.textContent = days ? String(days) : "Sprawdź termin";
     if (totalEl) totalEl.textContent = days ? (days * Number(product.daily_price)).toLocaleString("pl-PL") + " zł" : "—";
-    const depositEl=document.getElementById("rental-deposit"); if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
   }
   start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
