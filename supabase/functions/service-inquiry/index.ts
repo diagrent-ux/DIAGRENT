@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
       notificationError=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
       console.error("Service inquiry saved, but notification email failed:",mailError);
     }
-    await supabase.from("service_inquiries").update({notification_status:notificationStatus,notification_error:notificationError}).eq("id",inquiry.id);
+    await supabase.from("service_inquiries").update({notification_status:notificationStatus,notification_error:notificationError,notification_attempts:1,notification_last_attempt_at:new Date().toISOString(),notification_next_attempt_at:notificationStatus==="failed"?new Date(Date.now()+5*60000).toISOString():null}).eq("id",inquiry.id);
     return json({success:true,notification_sent:notificationStatus==="sent",message:"Dziękujemy za zgłoszenie! Skontaktujemy się z Tobą w celu omówienia szczegółów."});
   }catch(error){console.error("service-inquiry:",error);return json({error:"Nie udało się wysłać zgłoszenia. Spróbuj ponownie później."},500);}
 });
