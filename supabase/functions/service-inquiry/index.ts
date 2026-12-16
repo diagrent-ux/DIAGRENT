@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail } from "../_shared/http.ts";
+import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -11,6 +11,7 @@ Deno.serve(async (req) => {
     if ([firstName,lastName,phone,propertyAddress,description].some(v=>v.length>2000)) return json({ error: "Przekroczono dozwoloną długość danych." }, 400);
     if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    if (!await enforceRateLimit(supabase, req, "service-inquiry", 3, 900)) return json({ error: "Wysłano już kilka zgłoszeń. Spróbuj ponownie za 15 minut." }, 429);
     const attachmentPaths:string[]=[]; const files=form.getAll("attachments").filter((item):item is File=>item instanceof File);
     if(files.length>5)return json({error:"Można dodać maksymalnie 5 załączników."},400);
     for(const file of files){if(file.size>8*1024*1024)return json({error:"Każdy załącznik może mieć maksymalnie 8 MB."},400);if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type))return json({error:"Dozwolone są pliki JPG, PNG, WEBP i PDF."},400);const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);const path=`${crypto.randomUUID()}-${safeName}`;const {error}=await supabase.storage.from("service-attachments").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;attachmentPaths.push(path);}
