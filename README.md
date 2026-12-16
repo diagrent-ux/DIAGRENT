@@ -7,19 +7,42 @@ Public website for DIAGRENT, hosted on GitHub Pages.
 - Correct public contact details: diagrent@gmail.com, 536 277 162, Grodzisk Wielkopolski.
 - Sections: home, equipment categories, thermal imaging service, rental rules, about, FAQ and contact.
 - No fake products, invented prices or fabricated availability are displayed.
-- Rental/service request back end, administrator panel, calendar and automatic emails are not activated yet. They require a Supabase project and secure server-side configuration.
+- Supabase schema and initial Edge Functions are prepared in this branch. They are not deployed or connected to the public site yet. The administrator panel, calendar and public forms still need implementation and integration.
 
 ## Publish
-Merge the reviewed changes into `main`. GitHub Pages should deploy the main branch from the repository root.
+Review and merge the pull request into `main`. GitHub Pages should deploy the main branch from the repository root.
 
-## Backend setup (next implementation stage)
+## Supabase setup
 1. Create a Supabase project on the free tier.
 2. Run `supabase/schema.sql` in Supabase SQL Editor.
-3. Create a private Storage bucket named `service-attachments`.
-4. Create the first admin user in Supabase Auth, then insert that user's UUID into `public.profiles` with role `admin` using SQL Editor. Never allow public self-registration as admin.
-5. Configure server-side Edge Function secrets for the Supabase service role, CAPTCHA verification and email provider. Secrets must never be committed to this repository.
-6. Deploy Edge Functions for rental and service inquiry intake, admin status changes and email notifications.
-7. Configure Cloudflare Turnstile and test spam protection, RLS, private attachment access and email delivery before enabling public forms.
+3. Create Storage buckets and policies. The SQL setup used for this project creates:
+   - `product-images` (public images)
+   - `service-attachments` (private customer attachments)
+4. Create the first admin user in Supabase Auth, then insert that user's UUID into `public.profiles` with role `admin`. Never allow public self-registration as admin.
+5. Set the following Edge Function secrets in Supabase (Project Settings / Edge Functions / Secrets):
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-side only; never commit or expose it)
+   - `TURNSTILE_SECRET_KEY`
+   - `RESEND_API_KEY`
+   - `EMAIL_FROM` (a sender address verified with Resend)
+   - `ADMIN_NOTIFICATION_EMAIL` (normally `diagrent@gmail.com`)
+   - `SITE_ORIGIN` (the exact public GitHub Pages origin)
+6. Configure a Cloudflare Turnstile widget and a Resend sender/domain. Do not publish forms until these are configured.
+7. Deploy functions using the Supabase CLI from the repository root:
+   ```sh
+   supabase functions deploy rental-inquiry
+   supabase functions deploy service-inquiry
+   supabase functions deploy confirm-rental
+   ```
+8. Test the functions with valid and invalid CAPTCHA tokens, verify that public submissions cannot read private attachments, and verify email delivery.
+
+## Edge Functions included in this branch
+- `rental-inquiry`: validates a rental inquiry, verifies Turnstile, calculates started 24-hour rental days from server-side product prices, stores the inquiry and emails the administrator.
+- `service-inquiry`: validates a service inquiry, verifies Turnstile, uploads up to five JPG/PNG/WEBP/PDF attachments (8 MB each) to private storage, stores the inquiry and emails the administrator.
+- `confirm-rental`: verifies the caller's Supabase access token and admin profile before changing rental status; sends the customer confirmation email only when status becomes `confirmed`.
+
+These functions are an initial backend layer, not a complete production release. The public website still needs its forms wired to the function endpoints, and the admin UI/calendar and end-to-end tests remain outstanding.
 
 ## Business rules
 - A rental inquiry is not a reservation and does not block a date.
