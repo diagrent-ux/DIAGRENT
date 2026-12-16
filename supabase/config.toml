@@ -1,0 +1,10 @@
+project_id = "diagrent"
+
+[functions.rental-inquiry]
+verify_jwt = false
+
+[functions.service-inquiry]
+verify_jwt = false
+
+[functions.confirm-rental]
+verify_jwt = false

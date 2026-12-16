@@ -1,0 +1,53 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail } from "../_shared/http.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const payload = await req.json();
+    const productId = String(payload.product_id ?? "");
+    const firstName = String(payload.first_name ?? "").trim();
+    const lastName = String(payload.last_name ?? "").trim();
+    const phone = String(payload.phone ?? "").trim();
+    const email = String(payload.email ?? "").trim();
+    const startAt = new Date(payload.start_at);
+    const endAt = new Date(payload.end_at);
+    const captchaToken = String(payload.turnstile_token ?? "");
+
+    if (!productId || !firstName || !lastName || !phone || !validEmail(email) ||
+        !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) ||
+        endAt <= startAt || !captchaToken) {
+      return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
+    }
+    if (firstName.length > 100 || lastName.length > 100 || phone.length > 40) {
+      return json({ error: "Nieprawidłowa długość danych." }, 400);
+    }
+    const ip = req.headers.get("CF-Connecting-IP") ?? undefined;
+    if (!await verifyTurnstile(captchaToken, ip)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
+
+    const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    const { data: product, error: productError } = await supabase
+      .from("products").select("id,name,daily_price,deposit,active").eq("id", productId).eq("active", true).single();
+    if (productError || !product) return json({ error: "Wybrany produkt jest niedostępny." }, 404);
+
+    const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
+    const totalPrice = Number(product.daily_price) * rentalDays;
+    const { error: insertError } = await supabase.from("rental_inquiries").insert({
+      product_id: product.id, first_name: firstName, last_name: lastName, phone, email,
+      start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays,
+      daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit,
+      status: "pending",
+    });
+    if (insertError) throw insertError;
+
+    const adminEmail = Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com";
+    await sendEmail(adminEmail, "Nowe zapytanie o wynajem – DIAGRENT",
+      `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(product.name)}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Termin: ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p>Liczba dób: ${rentalDays}</p><p>Cena: ${totalPrice.toFixed(2)} zł</p><p>Kaucja: ${Number(product.deposit).toFixed(2)} zł</p>`);
+    return json({ success: true, message: "Dziękujemy za zapytanie! Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą w celu potwierdzenia wynajmu" });
+  } catch (error) {
+    console.error("rental-inquiry:", error);
+    return json({ error: "Nie udało się wysłać zapytania. Spróbuj ponownie później." }, 500);
+  }
+});

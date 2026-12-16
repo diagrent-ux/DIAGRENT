@@ -1,0 +1,7 @@
+// Copy to config.js after creating the Supabase project.
+// This file may contain only the public anon/publishable key.
+// NEVER put the service_role key or other secrets in this file.
+window.DIAGRENT_CONFIG = {
+  supabaseUrl: "https://YOUR-PROJECT.supabase.co",
+  supabaseAnonKey: "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+};
