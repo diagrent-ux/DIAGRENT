@@ -75,15 +75,17 @@ Deno.serve(async(req)=>{
       const result=await response.json(); if(result?.success!==true) throw new Error("Mailer rejected backup email");
     };
     if(jsonBytes.length>15*1024*1024) throw new Error("Plik JSON przekracza bezpieczny limit 15 MB; nie wysłano kopii.");
-    await sendMail("DIAGRENT – kopia bazy danych",`<h2>Kopia bazy danych DIAGRENT</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Załącznik zawiera eksport JSON tabel aplikacji.</p>`,[
-      {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)}
-    ]);
+    // Send storage parts first. The JSON email is the completion marker and is sent only
+    // after every ZIP part has been accepted by the mailer.
     for(let i=0;i<archives.length;i++){
       const part=archives[i];
-      await sendMail("DIAGRENT – pliki "+(i+1)+"/"+archives.length,`<h2>Archiwum plików DIAGRENT</h2><p>Część ${i+1} z ${archives.length}. Zawiera ${part.files} plików.</p><p>Każde archiwum ZIP można rozpakować niezależnie.</p>`,[
+      await sendMail("DIAGRENT – pliki "+(i+1)+"/"+archives.length,`<h2>Archiwum plików DIAGRENT</h2><p>Część ${i+1} z ${archives.length}. Zawiera ${part.files} plików.</p><p>To część ${i+1}/${archives.length} cotygodniowej kopii. Kompletność potwierdza osobny e-mail z kopią bazy JSON.</p>`,[
         {name:part.name,mimeType:"application/zip",base64:b64(part.bytes)}
       ]);
     }
+    await sendMail("DIAGRENT – kopia bazy danych (KONIEC KOPII)",`<h2>Kopia DIAGRENT zakończona</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Eksport JSON zawiera dane tabel aplikacji. Wysłano również ${archives.length} archiwów ZIP zawierających ${fileCount} plików Storage.</p><p>Jeśli nie otrzymałeś wszystkich wiadomości z częściami ZIP, kopia plików jest niekompletna.</p>`,[
+      {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)}
+    ]);
     return json({success:true,records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,archive_parts:archives.length});
   }catch(e){console.error("scheduled-backup",e);return json({error:e instanceof Error?e.message:"Backup failed"},500);}
 });
