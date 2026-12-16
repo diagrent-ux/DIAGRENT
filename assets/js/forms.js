@@ -82,7 +82,7 @@
     if (!token) { message("rental-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
     const button = rentalForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Wysyłanie…";
     const data = new FormData(rentalForm);
-    const payload = { product_id: product.id, first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
+    const payload = { product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
     try {
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
