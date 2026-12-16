@@ -83,7 +83,7 @@
       if (error) throw error;
       message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
       rentalForm.reset(); resetCaptcha("rental-turnstile"); calculate();
-    } catch (err) { message("rental-form-message", err.message || "Nie udało się wysłać zapytania. Spróbuj ponownie.", true); if (window.turnstile) window.turnstile.reset(document.getElementById("rental-turnstile")); captchaTokens["rental-turnstile"] = ""; }
+    } catch (err) { message("rental-form-message", err.message || "Nie udało się wysłać zapytania. Spróbuj ponownie.", true); resetCaptcha("rental-turnstile"); }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
   });
 
@@ -101,7 +101,7 @@
       if (error) throw error;
       message("service-form-message", result?.message || "Dziękujemy za zgłoszenie! Skontaktujemy się z Tobą.");
       serviceForm.reset(); resetCaptcha("service-turnstile");
-    } catch (err) { message("service-form-message", err.message || "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.", true); if (window.turnstile) window.turnstile.reset(document.getElementById("service-turnstile")); captchaTokens["service-turnstile"] = ""; }
+    } catch (err) { message("service-form-message", err.message || "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.", true); resetCaptcha("service-turnstile"); }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie →"; }
   });
   loadReferenceData();
