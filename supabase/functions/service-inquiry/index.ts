@@ -16,8 +16,16 @@ Deno.serve(async (req) => {
     if(files.length>5)return json({error:"Można dodać maksymalnie 5 załączników."},400);
     for(const file of files){if(file.size>8*1024*1024)return json({error:"Każdy załącznik może mieć maksymalnie 8 MB."},400);if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type))return json({error:"Dozwolone są pliki JPG, PNG, WEBP i PDF."},400);const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);const path=`${crypto.randomUUID()}-${safeName}`;const {error}=await supabase.storage.from("service-attachments").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;attachmentPaths.push(path);}
     const {data:service}=serviceId?await supabase.from("services").select("id,name").eq("id",serviceId).eq("active",true).maybeSingle():{data:null};
-    const {error:insertError}=await supabase.from("service_inquiries").insert({service_id:service?.id??null,first_name:firstName,last_name:lastName,phone,email,property_address:propertyAddress,building_type:buildingType,preferred_date:preferredDate,description,attachment_paths:attachmentPaths,status:"new"});if(insertError)throw insertError;
-    await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL")??"diagrent@gmail.com","Nowe zgłoszenie usługi – DIAGRENT", `<h2>Nowe zgłoszenie usługi</h2><p>Usługa: ${escapeHtml(service?.name??"Pomiary termowizyjne")}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Adres nieruchomości: ${escapeHtml(propertyAddress)}</p><p>Rodzaj budynku: ${escapeHtml(buildingType)}</p><p>Preferowany termin: ${escapeHtml(preferredDate)}</p><p>Opis: ${escapeHtml(description)}</p><p>Liczba załączników: ${attachmentPaths.length}</p>`);
-    return json({success:true,message:"Dziękujemy za zgłoszenie! Skontaktujemy się z Tobą w celu omówienia szczegółów."});
+    const {data:inquiry,error:insertError}=await supabase.from("service_inquiries").insert({service_id:service?.id??null,first_name:firstName,last_name:lastName,phone,email,property_address:propertyAddress,building_type:buildingType,preferred_date:preferredDate,description,attachment_paths:attachmentPaths,status:"new",notification_status:"pending"}).select("id").single();if(insertError||!inquiry)throw insertError??new Error("Service inquiry was not created");
+    let notificationStatus="sent";let notificationError:string|null=null;
+    try {
+      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL")??"diagrent@gmail.com","Nowe zgłoszenie usługi – DIAGRENT", `<h2>Nowe zgłoszenie usługi</h2><p>Usługa: ${escapeHtml(service?.name??"Pomiary termowizyjne")}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Adres nieruchomości: ${escapeHtml(propertyAddress)}</p><p>Rodzaj budynku: ${escapeHtml(buildingType)}</p><p>Preferowany termin: ${escapeHtml(preferredDate)}</p><p>Opis: ${escapeHtml(description)}</p><p>Liczba załączników: ${attachmentPaths.length}</p>`);
+    } catch(mailError) {
+      notificationStatus="failed";
+      notificationError=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
+      console.error("Service inquiry saved, but notification email failed:",mailError);
+    }
+    await supabase.from("service_inquiries").update({notification_status:notificationStatus,notification_error:notificationError}).eq("id",inquiry.id);
+    return json({success:true,notification_sent:notificationStatus==="sent",message:"Dziękujemy za zgłoszenie! Skontaktujemy się z Tobą w celu omówienia szczegółów."});
   }catch(error){console.error("service-inquiry:",error);return json({error:"Nie udało się wysłać zgłoszenia. Spróbuj ponownie później."},500);}
 });
