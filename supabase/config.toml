@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.confirm-rental]
 verify_jwt = false
+
+[functions.scheduled-backup]
+verify_jwt = false
