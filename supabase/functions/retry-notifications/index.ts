@@ -1,0 +1,75 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml } from "../_shared/http.ts";
+
+const delays = [5, 30, 120, 360];
+const retryAt = (attempt: number) => new Date(Date.now() + delays[Math.min(attempt - 1, delays.length - 1)] * 60000).toISOString();
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const url = requiredEnv("SUPABASE_URL");
+    const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
+    const admin = createClient(url, serviceKey);
+    const auth = req.headers.get("authorization") ?? "";
+    const secretCall = auth === "Bearer " + requiredEnv("DIAGRENT_BACKUP_SECRET");
+    let manualIds: string[] = [];
+    if (!secretCall) {
+      const token = auth.replace(/^Bearer\s+/i, "");
+      if (!token) return json({ error: "Unauthorized" }, 401);
+      const authClient = createClient(url, requiredEnv("SUPABASE_ANON_KEY"));
+      const { data: { user }, error } = await authClient.auth.getUser(token);
+      if (error || !user) return json({ error: "Unauthorized" }, 401);
+      const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).single();
+      if (profile?.role !== "admin") return json({ error: "Forbidden" }, 403);
+      const body = await req.json().catch(() => ({}));
+      manualIds = Array.isArray(body.ids) ? body.ids.filter((x: unknown) => typeof x === "string").slice(0, 20) : [];
+      if (!manualIds.length) return json({ error: "Podaj identyfikatory zgłoszeń do ponowienia." }, 400);
+    }
+
+    const results: Array<{ table: string; id: string; status: string; error?: string }> = [];
+    for (const table of ["rental_inquiries", "service_inquiries"]) {
+      let query = admin.from(table).select("*,products(name),services(name)").in("notification_status", ["pending", "failed"]).lt("notification_attempts", 5);
+      if (secretCall) query = query.lte("notification_next_attempt_at", new Date().toISOString());
+      else query = query.in("id", manualIds);
+      const { data: rows, error } = await query.limit(20);
+      if (error) throw error;
+      for (const row of rows ?? []) {
+        const attempt = Number(row.notification_attempts ?? 0) + 1;
+        const now = new Date().toISOString();
+        // Claim this attempt before sending, so parallel scheduler invocations do not normally duplicate it.
+        const { data: claimed, error: claimError } = await admin.from(table).update({
+          notification_status: "pending",
+          notification_attempts: attempt,
+          notification_last_attempt_at: now,
+          notification_next_attempt_at: retryAt(attempt),
+          notification_error: null
+        }).eq("id", row.id).in("notification_status", ["pending", "failed"]).eq("notification_attempts", Number(row.notification_attempts ?? 0)).select("id");
+        if (claimError) throw claimError;
+        if (!claimed?.length) continue;
+        try {
+          let subject = "";
+          let html = "";
+          if (table === "rental_inquiries") {
+            subject = "Nowe zapytanie o wynajem – DIAGRENT";
+            html = `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(row.products?.name ?? "—")}</p><p>Klient: ${escapeHtml(row.first_name)} ${escapeHtml(row.last_name)}</p><p>Telefon: ${escapeHtml(row.phone)}</p><p>E-mail: ${escapeHtml(row.email)}</p><p>Termin: ${escapeHtml(new Date(row.start_at).toLocaleString("pl-PL"))} – ${escapeHtml(new Date(row.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${row.rental_days}</p><p>Cena: ${Number(row.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(row.deposit).toFixed(2)} zł</p>`;
+          } else {
+            subject = "Nowe zgłoszenie usługi – DIAGRENT";
+            html = `<h2>Nowe zgłoszenie usługi</h2><p>Usługa: ${escapeHtml(row.services?.name ?? "Pomiary termowizyjne")}</p><p>Klient: ${escapeHtml(row.first_name)} ${escapeHtml(row.last_name)}</p><p>Telefon: ${escapeHtml(row.phone)}</p><p>E-mail: ${escapeHtml(row.email)}</p><p>Adres nieruchomości: ${escapeHtml(row.property_address)}</p><p>Rodzaj budynku: ${escapeHtml(row.building_type)}</p><p>Preferowany termin: ${escapeHtml(row.preferred_date)}</p><p>Opis: ${escapeHtml(row.description)}</p><p>Liczba załączników: ${(row.attachment_paths ?? []).length}</p>`;
+          }
+          await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", subject, html);
+          await admin.from(table).update({ notification_status: "sent", notification_error: null, notification_next_attempt_at: null }).eq("id", row.id);
+          results.push({ table, id: row.id, status: "sent" });
+        } catch (mailError) {
+          const message = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
+          await admin.from(table).update({ notification_status: attempt >= 5 ? "failed" : "pending", notification_error: message }).eq("id", row.id);
+          results.push({ table, id: row.id, status: attempt >= 5 ? "failed" : "retry_scheduled", error: message });
+        }
+      }
+    }
+    return json({ success: true, processed: results.length, results });
+  } catch (error) {
+    console.error("retry-notifications:", error);
+    return json({ error: "Notification retry failed" }, 500);
+  }
+});
