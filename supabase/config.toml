@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.scheduled-backup]
 verify_jwt = false
+
+[functions.retry-notifications]
+verify_jwt = false
