@@ -14,7 +14,22 @@ Deno.serve(async (req) => {
     if (!await enforceRateLimit(supabase, req, "service-inquiry", 3, 900)) return json({ error: "Wysłano już kilka zgłoszeń. Spróbuj ponownie za 15 minut." }, 429);
     const attachmentPaths:string[]=[]; const files=form.getAll("attachments").filter((item):item is File=>item instanceof File);
     if(files.length>5)return json({error:"Można dodać maksymalnie 5 załączników."},400);
-    for(const file of files){if(file.size>8*1024*1024)return json({error:"Każdy załącznik może mieć maksymalnie 8 MB."},400);if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type))return json({error:"Dozwolone są pliki JPG, PNG, WEBP i PDF."},400);const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);const path=`${crypto.randomUUID()}-${safeName}`;const {error}=await supabase.storage.from("service-attachments").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;attachmentPaths.push(path);}
+    for(const file of files){if(file.size>8*1024*1024)return json({error:"Każdy załącznik może mieć maksymalnie 8 MB."},400);if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type))return json({error:"Dozwolone są pliki JPG, PNG, WEBP i PDF."},400);}
+    try {
+      for(const file of files){
+        const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
+        const path=crypto.randomUUID()+"-"+safeName;
+        const {error}=await supabase.storage.from("service-attachments").upload(path,file,{contentType:file.type,upsert:false});
+        if(error) throw error;
+        attachmentPaths.push(path);
+      }
+    } catch(uploadError) {
+      if(attachmentPaths.length){
+        const {error:cleanupError}=await supabase.storage.from("service-attachments").remove(attachmentPaths);
+        if(cleanupError) console.error("Could not clean up partially uploaded attachments:",cleanupError);
+      }
+      throw uploadError;
+    }
     const {data:service}=serviceId?await supabase.from("services").select("id,name").eq("id",serviceId).eq("active",true).maybeSingle():{data:null};
     const {data:inquiry,error:insertError}=await supabase.from("service_inquiries").insert({service_id:service?.id??null,first_name:firstName,last_name:lastName,phone,email,property_address:propertyAddress,building_type:buildingType,preferred_date:preferredDate,description,attachment_paths:attachmentPaths,status:"new",notification_status:"pending"}).select("id").single();if(insertError||!inquiry){if(attachmentPaths.length){const {error:cleanupError}=await supabase.storage.from("service-attachments").remove(attachmentPaths);if(cleanupError)console.error("Could not clean up orphaned service attachments:",cleanupError);}throw insertError??new Error("Service inquiry was not created");}
     let notificationStatus="sent";let notificationError:string|null=null;
