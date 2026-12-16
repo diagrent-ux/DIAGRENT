@@ -26,6 +26,10 @@ Deno.serve(async(req)=>{
   if(req.method==="OPTIONS") return new Response("ok",{headers:corsHeaders});
   if(req.method!=="POST") return json({error:"Method not allowed"},405);
   try{
+    // Cron invokes at 06:00 and 07:00 UTC; proceed only at 08:00 Europe/Warsaw.
+    const localParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const local = Object.fromEntries(localParts.map((part) => [part.type, part.value]));
+    if (local.weekday !== "Sun" || local.hour !== "08") return json({ success: true, skipped: true, reason: "Not 08:00 Europe/Warsaw" });
     const auth=req.headers.get("authorization")??"";
     if(auth!=="Bearer "+env("DIAGRENT_BACKUP_SECRET")) return json({error:"Unauthorized"},401);
     const db=createClient(env("SUPABASE_URL"),env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false}});
