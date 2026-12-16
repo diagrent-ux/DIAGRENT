@@ -45,34 +45,39 @@
   if (rentalForm) setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
 
-  let product = null;
+  let products = [];
   let service = null;
+  const productSelect = document.getElementById("rental-product");
+  const selectedProduct = () => products.find(p => p.id === productSelect?.value) || null;
   async function loadReferenceData() {
-    const { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit").eq("name", "HIKMICRO B20S").eq("active", true).maybeSingle();
-    if (!pe) product = p;
+    const { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit").eq("active", true).order("created_at", { ascending: true });
+    if (!pe) products = p || [];
+    if (productSelect) {
+      productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
+    }
     const { data: s, error: se } = await db.from("services").select("id,name").eq("name", "Pomiary termowizyjne").eq("active", true).maybeSingle();
     if (!se) service = s;
-    if (rentalForm && !product) message("rental-form-message", "Oferta jest chwilowo niedostępna. Skontaktuj się z nami telefonicznie.", true);
-    if (rentalForm && product) {
-      const deposit = rentalForm.querySelector(".notice")?.parentElement?.querySelectorAll("strong");
-      if (deposit?.[2]) deposit[2].textContent = Number(product.deposit).toLocaleString("pl-PL") + " zł";
-    }
+    if (rentalForm && !products.length) message("rental-form-message", "Oferta jest chwilowo niedostępna. Skontaktuj się z nami telefonicznie.", true);
+    calculate();
   }
   const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
   function calculate() {
-    if (!start || !end || !product) return;
+    const product = selectedProduct();
+    if (!start || !end || !product) { const daysEl=document.getElementById("rental-days"), totalEl=document.getElementById("rental-total"), depositEl=document.getElementById("rental-deposit"); if(daysEl)daysEl.textContent="—"; if(totalEl)totalEl.textContent="—"; if(depositEl)depositEl.textContent="—"; return; }
     if (!start.value || !end.value) return;
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
     const daysEl = document.getElementById("rental-days"), totalEl = document.getElementById("rental-total");
     if (daysEl) daysEl.textContent = days ? String(days) : "Sprawdź termin";
     if (totalEl) totalEl.textContent = days ? (days * Number(product.daily_price)).toLocaleString("pl-PL") + " zł" : "—";
+    const depositEl=document.getElementById("rental-deposit"); if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
   }
-  start?.addEventListener("change", calculate); end?.addEventListener("change", calculate);
+  start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
   rentalForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!product) { message("rental-form-message", "Nie znaleziono aktywnego produktu. Skontaktuj się z nami.", true); return; }
+    const product = selectedProduct();
+    if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
     const token = captchaTokens["rental-turnstile"];
     if (!token) { message("rental-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
     const button = rentalForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Wysyłanie…";
