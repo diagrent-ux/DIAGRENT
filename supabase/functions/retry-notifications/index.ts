@@ -29,13 +29,15 @@ Deno.serve(async (req) => {
 
     const results: Array<{ table: string; id: string; status: string; error?: string }> = [];
     for (const table of ["rental_inquiries", "service_inquiries"]) {
-      let query = admin.from(table).select("*,products(name),services(name)").in("notification_status", ["pending", "failed"]).lt("notification_attempts", 5);
-      if (secretCall) query = query.lte("notification_next_attempt_at", new Date().toISOString());
+      const relation = table === "rental_inquiries" ? "*,products(name)" : "*,services(name)";
+      let query = admin.from(table).select(relation).in("notification_status", ["pending", "failed"]);
+      if (secretCall) query = query.lt("notification_attempts", 5).lte("notification_next_attempt_at", new Date().toISOString());
       else query = query.in("id", manualIds);
       const { data: rows, error } = await query.limit(20);
       if (error) throw error;
       for (const row of rows ?? []) {
-        const attempt = Number(row.notification_attempts ?? 0) + 1;
+        // Automatic retries increment the counter; a manual resend starts a fresh retry cycle.
+        const attempt = secretCall ? Number(row.notification_attempts ?? 0) + 1 : 1;
         const now = new Date().toISOString();
         // Claim this attempt before sending, so parallel scheduler invocations do not normally duplicate it.
         const { data: claimed, error: claimError } = await admin.from(table).update({
