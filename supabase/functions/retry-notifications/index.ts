@@ -74,15 +74,17 @@ Deno.serve(async (req) => {
     // Retry customer confirmation emails independently from admin notifications.
     if (secretCall || manualCustomerConfirmationIds.length) {
       const now = new Date().toISOString();
-      const { data: confirmations, error: confirmationError } = await admin
+      let confirmationQuery = admin
         .from("rental_inquiries")
         .select("id,email,first_name,last_name,start_at,end_at,rental_days,total_price,deposit,products(name),customer_confirmation_attempts")
         .eq("status", "confirmed")
-        .in("customer_confirmation_status", ["pending", "failed"])
-        .lt("customer_confirmation_attempts", 5)
-        .lte("customer_confirmation_next_attempt_at", now)
-        .in("id", manualCustomerConfirmationIds.length ? manualCustomerConfirmationIds : ["00000000-0000-0000-0000-000000000000"])
-        .limit(20);
+        .in("customer_confirmation_status", ["pending", "failed"]);
+      if (secretCall) {
+        confirmationQuery = confirmationQuery.lt("customer_confirmation_attempts", 5).lte("customer_confirmation_next_attempt_at", now);
+      } else {
+        confirmationQuery = confirmationQuery.in("id", manualCustomerConfirmationIds);
+      }
+      const { data: confirmations, error: confirmationError } = await confirmationQuery.limit(20);
       if (confirmationError) throw confirmationError;
       for (const row of confirmations ?? []) {
         const attempt = secretCall ? Number(row.customer_confirmation_attempts ?? 0) + 1 : 1;
