@@ -45,32 +45,45 @@ Deno.serve(async(req)=>{
       backup.tables[table]=rows;
     }
     const jsonBytes=new TextEncoder().encode(JSON.stringify(backup,null,2));
-    const zip=new JSZip(); let fileCount=0; let totalBytes=0;
+    const maxPartBytes=8*1024*1024;
+    const archives: {name:string;bytes:Uint8Array;files:number}[]=[];
+    let currentZip=new JSZip(); let currentBytes=0; let currentFiles=0; let fileCount=0;
     for(const bucket of ["product-images","service-attachments"]){
       const paths=await listFiles(db,bucket);
       for(const path of paths){
         const {data,error}=await db.storage.from(bucket).download(path);
         if(error||!data) throw new Error("Storage download "+bucket+"/"+path+": "+(error?.message??"empty file"));
-        const bytes=new Uint8Array(await data.arrayBuffer()); totalBytes+=bytes.length;
-        if(totalBytes>18*1024*1024) throw new Error("Storage archive exceeds safe Gmail attachment limit (18 MB). No email was sent.");
-        zip.file(bucket+"/"+path,bytes); fileCount++;
+        const bytes=new Uint8Array(await data.arrayBuffer());
+        if(bytes.length>maxPartBytes) throw new Error("Pojedynczy plik przekracza 8 MB: "+bucket+"/"+path+". Nie wysłano kopii; plik wymaga osobnego podziału.");
+        if(currentBytes+bytes.length>maxPartBytes && currentFiles>0){
+          const packed=await currentZip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:4}});
+          archives.push({name:"diagrent-storage-"+String(archives.length+1).padStart(2,"0")+".zip",bytes:packed,files:currentFiles});
+          currentZip=new JSZip(); currentBytes=0; currentFiles=0;
+        }
+        currentZip.file(bucket+"/"+path,bytes); currentBytes+=bytes.length; currentFiles++; fileCount++;
       }
     }
-    const zipBytes=await zip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:4}});
-    if(jsonBytes.length+zipBytes.length>18*1024*1024) throw new Error("Combined backup exceeds safe Gmail attachment limit (18 MB). No email was sent.");
-    const attachments=[
-      {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)},
-      {name:"diagrent-storage.zip",mimeType:"application/zip",base64:b64(zipBytes)}
-    ];
+    if(currentFiles>0){
+      const packed=await currentZip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:4}});
+      archives.push({name:"diagrent-storage-"+String(archives.length+1).padStart(2,"0")+".zip",bytes:packed,files:currentFiles});
+    }
     const endpoint=env("GOOGLE_APPS_SCRIPT_URL");
     const mailSecret=env("DIAGRENT_MAIL_SECRET");
-    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-      secret:mailSecret,to:"diagrent@gmail.com",subject:"DIAGRENT – automatyczna kopia zapasowa",
-      html:`<h2>Kopia zapasowa DIAGRENT</h2><p>Automatyczna kopia została przygotowana ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><ul><li>Dane JSON: ${jsonBytes.length} bajtów</li><li>Archiwum Storage: ${fileCount} plików, ${zipBytes.length} bajtów</li></ul><p>Przechowuj tę wiadomość i załączniki w bezpiecznym miejscu.</p>`,
-      attachments
-    }),redirect:"follow"});
-    if(!response.ok) throw new Error("Mailer HTTP "+response.status);
-    const result=await response.json(); if(result?.success!==true) throw new Error("Mailer rejected backup email");
-    return json({success:true,records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,zip_bytes:zipBytes.length});
+    const sendMail=async(subject:string,html:string,attachments:any[])=>{
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:mailSecret,to:"diagrent@gmail.com",subject,html,attachments}),redirect:"follow"});
+      if(!response.ok) throw new Error("Mailer HTTP "+response.status);
+      const result=await response.json(); if(result?.success!==true) throw new Error("Mailer rejected backup email");
+    };
+    if(jsonBytes.length>15*1024*1024) throw new Error("Plik JSON przekracza bezpieczny limit 15 MB; nie wysłano kopii.");
+    await sendMail("DIAGRENT – kopia bazy danych",`<h2>Kopia bazy danych DIAGRENT</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Załącznik zawiera eksport JSON tabel aplikacji.</p>`,[
+      {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)}
+    ]);
+    for(let i=0;i<archives.length;i++){
+      const part=archives[i];
+      await sendMail("DIAGRENT – pliki "+(i+1)+"/"+archives.length,`<h2>Archiwum plików DIAGRENT</h2><p>Część ${i+1} z ${archives.length}. Zawiera ${part.files} plików.</p><p>Każde archiwum ZIP można rozpakować niezależnie.</p>`,[
+        {name:part.name,mimeType:"application/zip",base64:b64(part.bytes)}
+      ]);
+    }
+    return json({success:true,records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,archive_parts:archives.length});
   }catch(e){console.error("scheduled-backup",e);return json({error:e instanceof Error?e.message:"Backup failed"},500);}
 });
