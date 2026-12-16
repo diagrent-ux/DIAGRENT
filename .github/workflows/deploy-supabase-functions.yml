@@ -27,6 +27,6 @@ jobs:
             echo "Missing SUPABASE_ACCESS_TOKEN repository secret."
             exit 1
           fi
-          supabase functions deploy rental-inquiry --project-ref "erggabxyyzpkhbwzjwcs"
-          supabase functions deploy service-inquiry --project-ref "erggabxyyzpkhbwzjwcs"
-          supabase functions deploy confirm-rental --project-ref "erggabxyyzpkhbwzjwcs"
+          supabase functions deploy rental-inquiry --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy service-inquiry --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy confirm-rental --project-ref "erggabxyyzpkhbwzjwcs" --yes
