@@ -24,11 +24,11 @@ Review and merge the pull request into `main`. GitHub Pages should deploy the ma
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server-side only; never commit or expose it)
    - `TURNSTILE_SECRET_KEY`
-   - `RESEND_API_KEY`
-   - `EMAIL_FROM` (a sender address verified with Resend)
+   - `GOOGLE_APPS_SCRIPT_URL` (deployed Apps Script web app URL)
+   - `DIAGRENT_MAIL_SECRET` (same secret stored in Apps Script Script Properties)
    - `ADMIN_NOTIFICATION_EMAIL` (normally `diagrent@gmail.com`)
    - `SITE_ORIGIN` (the exact public GitHub Pages origin)
-6. Configure a Cloudflare Turnstile widget and a Resend sender/domain. Do not publish forms until these are configured.
+6. Configure a Cloudflare Turnstile widget and deploy the Google Apps Script mailer as a web app running as the owner. Restrict its use with the shared `DIAGRENT_MAIL_SECRET`. Do not publish forms until these are configured.
 7. Deploy functions using the Supabase CLI from the repository root:
    ```sh
    supabase functions deploy rental-inquiry
@@ -52,7 +52,7 @@ These functions are an initial backend layer, not a complete production release.
 - Thermal imaging service inquiries are reviewed manually; price is individually quoted.
 
 ## Safety
-Never put Supabase service-role keys, Resend API keys or other secrets in frontend files or public GitHub. Use server-side Edge Function secrets only.
+Never put Supabase service-role keys, Google Apps Script shared secrets or other secrets in frontend files or public GitHub. Use server-side Edge Function secrets only.
 
 
 ## Automatic Edge Function deployment
@@ -60,4 +60,4 @@ The workflow `.github/workflows/deploy-supabase-functions.yml` deploys the three
 - `SUPABASE_ACCESS_TOKEN`: a Supabase personal access token.
 - `SUPABASE_PROJECT_ID`: the project reference ID (not the project display name).
 
-Do not put either value in source files or send them in chat. Function runtime secrets (`TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL`, and the Supabase server keys) must be configured separately in Supabase Edge Function Secrets.
+Do not put either value in source files or send them in chat. Function runtime secrets (`TURNSTILE_SECRET_KEY`, `GOOGLE_APPS_SCRIPT_URL`, `DIAGRENT_MAIL_SECRET`, `ADMIN_NOTIFICATION_EMAIL`, and the Supabase server keys) must be configured separately in Supabase Edge Function Secrets.
