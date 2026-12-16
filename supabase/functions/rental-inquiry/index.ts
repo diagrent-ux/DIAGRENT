@@ -35,9 +35,18 @@ Deno.serve(async (req) => {
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
     const totalPrice = Number(product.daily_price) * rentalDays;
-    const { error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, status: "pending" });
-    if (insertError) throw insertError;
-    await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(product.name)}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Termin: ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p>Liczba dób: ${rentalDays}</p><p>Cena: ${totalPrice.toFixed(2)} zł</p><p>Kaucja: ${Number(product.deposit).toFixed(2)} zł</p>`);
-    return json({ success: true, message: "Dziękujemy za zapytanie! Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą w celu potwierdzenia wynajmu" });
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, status: "pending", notification_status: "pending" }).select("id").single();
+    if (insertError || !inquiry) throw insertError ?? new Error("Rental inquiry was not created");
+    let notificationStatus = "sent";
+    let notificationError: string | null = null;
+    try {
+      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(product.name)}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Termin: ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p>Liczba dób: ${rentalDays}</p><p>Cena: ${totalPrice.toFixed(2)} zł</p><p>Kaucja: ${Number(product.deposit).toFixed(2)} zł</p>`);
+    } catch (mailError) {
+      notificationStatus = "failed";
+      notificationError = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
+      console.error("Rental inquiry saved, but notification email failed:", mailError);
+    }
+    await supabase.from("rental_inquiries").update({ notification_status: notificationStatus, notification_error: notificationError }).eq("id", inquiry.id);
+    return json({ success: true, notification_sent: notificationStatus === "sent", message: "Dziękujemy za zapytanie! Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą w celu potwierdzenia wynajmu" });
   } catch (error) { console.error("rental-inquiry:", error); return json({ error: "Nie udało się wysłać zapytania. Spróbuj ponownie później." }, 500); }
 });
