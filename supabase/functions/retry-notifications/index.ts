@@ -69,6 +69,49 @@ Deno.serve(async (req) => {
         }
       }
     }
+    // Retry customer confirmation emails independently from admin notifications.
+    if (secretCall) {
+      const now = new Date().toISOString();
+      const { data: confirmations, error: confirmationError } = await admin
+        .from("rental_inquiries")
+        .select("id,email,first_name,last_name,start_at,end_at,rental_days,total_price,deposit,products(name),customer_confirmation_attempts")
+        .eq("status", "confirmed")
+        .in("customer_confirmation_status", ["pending", "failed"])
+        .lt("customer_confirmation_attempts", 5)
+        .lte("customer_confirmation_next_attempt_at", now)
+        .limit(20);
+      if (confirmationError) throw confirmationError;
+      for (const row of confirmations ?? []) {
+        const attempt = Number(row.customer_confirmation_attempts ?? 0) + 1;
+        const { data: claimed, error: claimError } = await admin.from("rental_inquiries").update({
+          customer_confirmation_status: "pending",
+          customer_confirmation_attempts: attempt,
+          customer_confirmation_last_attempt_at: now,
+          customer_confirmation_next_attempt_at: retryAt(attempt),
+          customer_confirmation_error: null
+        }).eq("id", row.id)
+          .in("customer_confirmation_status", ["pending", "failed"])
+          .eq("customer_confirmation_attempts", Number(row.customer_confirmation_attempts ?? 0))
+          .select("id");
+        if (claimError) throw claimError;
+        if (!claimed?.length) continue;
+        try {
+          if (!row.email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(row.email)) throw new Error("Invalid customer email");
+          const productName = (row.products as {name:string}|null)?.name ?? "Sprzęt DIAGRENT";
+          const html = `<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(row.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(row.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${row.rental_days}</p><p>Cena całkowita: ${Number(row.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(row.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`;
+          await sendEmail(row.email, "Potwierdzenie wynajmu – DIAGRENT", html);
+          await admin.from("rental_inquiries").update({ customer_confirmation_status: "sent", customer_confirmation_error: null, customer_confirmation_next_attempt_at: null }).eq("id", row.id);
+          results.push({ table: "rental_inquiries", id: row.id, status: "customer_confirmation_sent" });
+        } catch (mailError) {
+          const message = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
+          await admin.from("rental_inquiries").update({
+            customer_confirmation_status: attempt >= 5 ? "failed" : "pending",
+            customer_confirmation_error: message
+          }).eq("id", row.id);
+          results.push({ table: "rental_inquiries", id: row.id, status: attempt >= 5 ? "customer_confirmation_failed" : "customer_confirmation_retry_scheduled", error: message });
+        }
+      }
+    }
     return json({ success: true, processed: results.length, results });
   } catch (error) {
     console.error("retry-notifications:", error);
