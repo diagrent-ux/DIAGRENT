@@ -5,7 +5,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const token=(req.headers.get("Authorization")??"").replace(/^Bearer\\s+/i,"");if(!token)return json({error:"Brak autoryzacji."},401);
+    const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");if(!token)return json({error:"Brak autoryzacji."},401);
     const url=requiredEnv("SUPABASE_URL"),anonKey=requiredEnv("SUPABASE_ANON_KEY"),serviceKey=requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
     const authClient=createClient(url,anonKey);const {data:{user},error:authError}=await authClient.auth.getUser(token);if(authError||!user)return json({error:"Nieprawidłowa sesja."},401);
     const admin=createClient(url,serviceKey);const {data:profile}=await admin.from("profiles").select("role").eq("id",user.id).single();if(profile?.role!=="admin")return json({error:"Brak uprawnień administratora."},403);
