@@ -8,7 +8,7 @@ create extension if not exists pg_net;
 create extension if not exists supabase_vault with schema vault;
 
 select vault.create_secret(
-  'REPLACE_WITH_THE_SAME_LONG_RANDOM_SECRET',
+  '=AyWpYAtuM1H$Tg%oPm%RS0O@8RsDedN',
   'diagrent_backup_secret',
   'Authorization secret for DIAGRENT scheduled backups'
 );
