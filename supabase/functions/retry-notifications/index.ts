@@ -14,6 +14,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("authorization") ?? "";
     const secretCall = auth === "Bearer " + requiredEnv("DIAGRENT_BACKUP_SECRET");
     let manualIds: string[] = [];
+    let manualCustomerConfirmationIds: string[] = [];
     if (!secretCall) {
       const token = auth.replace(/^Bearer\s+/i, "");
       if (!token) return json({ error: "Unauthorized" }, 401);
@@ -24,7 +25,8 @@ Deno.serve(async (req) => {
       if (profile?.role !== "admin") return json({ error: "Forbidden" }, 403);
       const body = await req.json().catch(() => ({}));
       manualIds = Array.isArray(body.ids) ? body.ids.filter((x: unknown) => typeof x === "string").slice(0, 20) : [];
-      if (!manualIds.length) return json({ error: "Podaj identyfikatory zgłoszeń do ponowienia." }, 400);
+      manualCustomerConfirmationIds = Array.isArray(body.customer_confirmation_ids) ? body.customer_confirmation_ids.filter((x: unknown) => typeof x === "string").slice(0, 20) : [];
+      if (!manualIds.length && !manualCustomerConfirmationIds.length) return json({ error: "Podaj identyfikatory zgłoszeń do ponowienia." }, 400);
     }
 
     const results: Array<{ table: string; id: string; status: string; error?: string }> = [];
@@ -70,7 +72,7 @@ Deno.serve(async (req) => {
       }
     }
     // Retry customer confirmation emails independently from admin notifications.
-    if (secretCall) {
+    if (secretCall || manualCustomerConfirmationIds.length) {
       const now = new Date().toISOString();
       const { data: confirmations, error: confirmationError } = await admin
         .from("rental_inquiries")
@@ -79,10 +81,11 @@ Deno.serve(async (req) => {
         .in("customer_confirmation_status", ["pending", "failed"])
         .lt("customer_confirmation_attempts", 5)
         .lte("customer_confirmation_next_attempt_at", now)
+        .in("id", manualCustomerConfirmationIds.length ? manualCustomerConfirmationIds : ["00000000-0000-0000-0000-000000000000"])
         .limit(20);
       if (confirmationError) throw confirmationError;
       for (const row of confirmations ?? []) {
-        const attempt = Number(row.customer_confirmation_attempts ?? 0) + 1;
+        const attempt = secretCall ? Number(row.customer_confirmation_attempts ?? 0) + 1 : 1;
         const { data: claimed, error: claimError } = await admin.from("rental_inquiries").update({
           customer_confirmation_status: "pending",
           customer_confirmation_attempts: attempt,
