@@ -13,7 +13,7 @@
 <body>
 <header class="head"><div class="headin"><a class="logo" href="../index.html">DIA<span>G</span>RENT <small style="font-size:13px;font-weight:500">/ PANEL</small></a><div><a href="../index.html" style="color:#fff;margin-right:14px">Zobacz stronę</a><button id="logout" class="btn secondary hidden" type="button">Wyloguj</button></div></div></header>
 <main class="wrap">
-<section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div></section>
+<section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div><div id="login-diagnostic" class="notice" role="status" style="display:block">Diagnostyka panelu: uruchamianie…</div></section>
 <section id="dashboard" class="hidden"><p class="muted">Strefa administracyjna</p><h1>Panel DIAGRENT</h1><p id="welcome" class="muted"></p><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
 <nav class="nav"><button class="active" data-tab="rentals">Wynajmy</button><button data-tab="services">Zapytania o usługi</button><button data-tab="products">Produkty</button><button data-tab="catalog-services">Usługi</button><button data-tab="calendar">Kalendarz / blokady</button><button data-tab="settings">Ustawienia / kopia</button></nav>
 <section id="pane-rentals" class="pane active card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
@@ -37,7 +37,12 @@
 <div class="notice">Dane i operacje w panelu są pobierane z Supabase. Dostęp jest ograniczony do kont z rolą administratora.</div>
 </section></main>
 <script>
+window.addEventListener('error',function(e){const d=document.getElementById('login-diagnostic');if(d)d.textContent='Błąd JavaScript: '+(e.message||'nieznany')+' ('+(e.filename||'')+':'+(e.lineno||'')+')';});
+window.addEventListener('unhandledrejection',function(e){const d=document.getElementById('login-diagnostic');if(d)d.textContent='Błąd asynchroniczny: '+(e.reason?.message||String(e.reason||'nieznany'));});
 (async()=>{
+const diagnostic=document.getElementById('login-diagnostic');
+try {
+
 const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hidden',!on), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), date=s=>s?new Date(s).toLocaleString('pl-PL'):'—', money=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
 if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);return;}
 const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
@@ -118,6 +123,13 @@ $('new-product').onclick=()=>editProduct(null);$('cancel-product').onclick=()=>s
 $('new-service').onclick=()=>editService(null);$('cancel-service').onclick=()=>show($('service-form'),false);$('service-form').addEventListener('submit',saveService);
 $('block-form').addEventListener('submit',addBlock);$('refresh-rentals').onclick=()=>loadRentals().catch(e=>notice(e.message,false));$('refresh-service-inquiries').onclick=()=>loadServiceInquiries().catch(e=>notice(e.message,false));
 const {data:{session}}=await db.auth.getSession();if(session?.user){try{await enter(session.user);}catch(e){$('login-error').textContent=e.message;show($('login-error'),true);}}
+})();
+
+if(diagnostic)diagnostic.textContent='Panel uruchomiony. Formularz logowania jest gotowy.';
+} catch(err) {
+if(diagnostic)diagnostic.textContent='Błąd uruchamiania panelu: '+(err?.message||String(err));
+console.error('DIAGRENT admin init error',err);
+}
 })();
 </script>
 </body></html>
