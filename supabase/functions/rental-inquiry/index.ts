@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail } from "../_shared/http.ts";
+import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -18,6 +18,7 @@ Deno.serve(async (req) => {
     if (firstName.length > 100 || lastName.length > 100 || phone.length > 40) return json({ error: "Nieprawidłowa długość danych." }, 400);
     if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    if (!await enforceRateLimit(supabase, req, "rental-inquiry", 5, 900)) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
     const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active").eq("id", productId).eq("active", true).single();
     if (productError || !product) return json({ error: "Wybrany produkt jest niedostępny." }, 404);
     // Pending inquiries do not reserve equipment. Only confirmed rentals and manual blocks prevent a new inquiry.
