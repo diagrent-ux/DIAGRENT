@@ -1,0 +1,103 @@
+(() => {
+  const cfg = window;
+  const rentalForm = document.getElementById("rental-inquiry-form");
+  const serviceForm = document.getElementById("service-inquiry-form");
+  if (!rentalForm && !serviceForm) return;
+
+  const message = (id, text, isError = false) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = isError ? "#a32222" : "#17633a";
+    el.style.fontWeight = "700";
+  };
+  const ready = Boolean(cfg.DIAGRENT_SUPABASE_URL && cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY && cfg.DIAGRENT_TURNSTILE_SITE_KEY);
+  if (!window.supabase || !ready) {
+    const text = "Formularz zostanie aktywowany po uzupełnieniu publicznego klucza Cloudflare Turnstile.";
+    if (rentalForm) message("rental-form-message", text, true);
+    if (serviceForm) message("service-form-message", text, true);
+    return;
+  }
+  const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
+  const captchaTokens = {};
+  function setupCaptcha(form, id, messageId) {
+    const holder = document.createElement("div");
+    holder.id = id;
+    holder.style.margin = "12px 0";
+    const button = form.querySelector('button[type="submit"]');
+    button?.parentElement?.insertBefore(holder, button);
+    if (!window.turnstile) {
+      message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę.", true);
+      return;
+    }
+    window.turnstile.render(holder, {
+      sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
+      callback: token => { captchaTokens[id] = token; },
+      "expired-callback": () => { captchaTokens[id] = ""; },
+      "error-callback": () => { captchaTokens[id] = ""; message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true); }
+    });
+  }
+  if (rentalForm) setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
+  if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
+
+  let product = null;
+  let service = null;
+  async function loadReferenceData() {
+    const { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit").eq("name", "HIKMICRO B20S").eq("active", true).maybeSingle();
+    if (!pe) product = p;
+    const { data: s, error: se } = await db.from("services").select("id,name").eq("name", "Pomiary termowizyjne").eq("active", true).maybeSingle();
+    if (!se) service = s;
+    if (rentalForm && !product) message("rental-form-message", "Oferta jest chwilowo niedostępna. Skontaktuj się z nami telefonicznie.", true);
+    if (rentalForm && product) {
+      const deposit = rentalForm.querySelector(".notice")?.parentElement?.querySelectorAll("strong");
+      if (deposit?.[2]) deposit[2].textContent = Number(product.deposit).toLocaleString("pl-PL") + " zł";
+    }
+  }
+  const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
+  function calculate() {
+    if (!start || !end || !product) return;
+    if (!start.value || !end.value) return;
+    const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
+    const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
+    const daysEl = document.getElementById("rental-days"), totalEl = document.getElementById("rental-total");
+    if (daysEl) daysEl.textContent = days ? String(days) : "Sprawdź termin";
+    if (totalEl) totalEl.textContent = days ? (days * Number(product.daily_price)).toLocaleString("pl-PL") + " zł" : "—";
+  }
+  start?.addEventListener("change", calculate); end?.addEventListener("change", calculate);
+
+  rentalForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!product) { message("rental-form-message", "Nie znaleziono aktywnego produktu. Skontaktuj się z nami.", true); return; }
+    const token = captchaTokens["rental-turnstile"];
+    if (!token) { message("rental-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
+    const button = rentalForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Wysyłanie…";
+    const data = new FormData(rentalForm);
+    const payload = { product_id: product.id, first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
+    try {
+      const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
+      if (error) throw error;
+      message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
+      rentalForm.reset(); if (window.turnstile) window.turnstile.reset(document.getElementById("rental-turnstile")); captchaTokens["rental-turnstile"] = ""; calculate();
+    } catch (err) { message("rental-form-message", err.message || "Nie udało się wysłać zapytania. Spróbuj ponownie.", true); if (window.turnstile) window.turnstile.reset(document.getElementById("rental-turnstile")); captchaTokens["rental-turnstile"] = ""; }
+    finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
+  });
+
+  serviceForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const token = captchaTokens["service-turnstile"];
+    if (!token) { message("service-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
+    const files = document.getElementById("service-files")?.files || [];
+    if (files.length > 5) { message("service-form-message", "Możesz dodać maksymalnie 5 plików.", true); return; }
+    for (const file of files) if (file.size > 8 * 1024 * 1024) { message("service-form-message", "Każdy plik może mieć maksymalnie 8 MB.", true); return; }
+    const button = serviceForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Wysyłanie…";
+    const body = new FormData(serviceForm); body.append("turnstile_token", token); if (service?.id) body.append("service_id", service.id);
+    try {
+      const { data: result, error } = await db.functions.invoke("service-inquiry", { body });
+      if (error) throw error;
+      message("service-form-message", result?.message || "Dziękujemy za zgłoszenie! Skontaktujemy się z Tobą.");
+      serviceForm.reset(); if (window.turnstile) window.turnstile.reset(document.getElementById("service-turnstile")); captchaTokens["service-turnstile"] = "";
+    } catch (err) { message("service-form-message", err.message || "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.", true); if (window.turnstile) window.turnstile.reset(document.getElementById("service-turnstile")); captchaTokens["service-turnstile"] = ""; }
+    finally { button.disabled = false; button.textContent = "Wyślij zapytanie →"; }
+  });
+  loadReferenceData();
+})();
