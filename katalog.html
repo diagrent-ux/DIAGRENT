@@ -34,11 +34,11 @@
 <div class="field"><label for="rental-email">Adres e-mail</label><input id="rental-email" name="email" type="email" autocomplete="email" required></div>
 <div class="field full"><div style="background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Liczba dób</span><strong id="rental-days">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Cena wynajmu</span><strong id="rental-total">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Kaucja zwrotna</span><strong>500 zł</strong></div><p class="notice" style="margin-bottom:0">Każde rozpoczęte 24 godziny to pełna doba. Kaucja nie jest wliczona w cenę wynajmu.</p></div></div>
 <div class="field full"><label for="rental-notes">Dodatkowe informacje (opcjonalnie)</label><textarea id="rental-notes" name="notes" placeholder="Jeśli chcesz, dopisz dodatkowe informacje."></textarea></div>
-<div class="field full"><button class="btn" type="submit">Wyślij zapytanie o wynajem →</button><p class="notice">To jest obecnie demonstracyjny formularz — wysyłka zapytania zostanie uruchomiona po podłączeniu backendu. Wysłanie zapytania nie rezerwuje terminu.</p><p id="rental-form-message" class="notice" role="status" aria-live="polite"></p></div>
+<div class="field full"><button class="btn" type="submit">Wyślij zapytanie o wynajem →</button><p class="notice">Wysłanie formularza oznacza zapytanie, a nie rezerwację terminu. Dostępność potwierdzimy po kontakcie.</p><p id="rental-form-message" class="notice" role="status" aria-live="polite"></p></div>
 </div></form></section>
 <p class="notice" style="margin-top:24px">Odbiór i zwrot sprzętu odbywają się osobiście w Grodzisku Wielkopolskim. Dokładne miejsce odbioru podajemy po potwierdzeniu wynajmu.</p>
 </div></section>
 </main>
 <footer><div class="wrap foot"><b>DIAGRENT</b><span>© <span data-year></span> DIAGRENT · Grodzisk Wielkopolski</span></div></footer>
-<script src="assets/js/site.js"></script>
+<script src="assets/js/site.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>\n<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>\n<script src="assets/js/supabase-config.js"></script>\n<script src="assets/js/forms.js"></script>
 </body></html>
