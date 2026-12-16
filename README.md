@@ -53,3 +53,11 @@ These functions are an initial backend layer, not a complete production release.
 
 ## Safety
 Never put Supabase service-role keys, Resend API keys or other secrets in frontend files or public GitHub. Use server-side Edge Function secrets only.
+
+
+## Automatic Edge Function deployment
+The workflow `.github/workflows/deploy-supabase-functions.yml` deploys the three functions to Supabase whenever relevant files are merged/pushed to `main`, or when manually started from GitHub Actions. Before enabling it, add these **GitHub Actions repository secrets** under Settings → Secrets and variables → Actions:
+- `SUPABASE_ACCESS_TOKEN`: a Supabase personal access token.
+- `SUPABASE_PROJECT_ID`: the project reference ID (not the project display name).
+
+Do not put either value in source files or send them in chat. Function runtime secrets (`TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL`, and the Supabase server keys) must be configured separately in Supabase Edge Function Secrets.
