@@ -106,3 +106,13 @@ create policy "Admins manage availability blocks" on public.availability_blocks 
 -- NOTE: public INSERT policies are intentionally not created here.
 -- Form submissions must go through a server-side Edge Function with CAPTCHA validation,
 -- rate limiting and strict input validation. Never expose the Supabase service-role key.
+
+-- Initial service requested for the public DIAGRENT offer.
+insert into public.services (name, description, price_label, service_area, active)
+select
+  'Pomiary termowizyjne',
+  'Profesjonalna diagnostyka termowizyjna budynków i pomieszczeń. Pomiary pozwalają wykryć mostki termiczne, miejsca utraty ciepła oraz potencjalne problemy z izolacją budynku.',
+  'Wycena indywidualna',
+  'Grodzisk Wielkopolski i okolice',
+  true
+where not exists (select 1 from public.services where name = 'Pomiary termowizyjne');
