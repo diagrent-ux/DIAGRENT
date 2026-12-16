@@ -12,13 +12,19 @@ Deno.serve(async (req) => {
     const {inquiry_id,status}=await req.json();if(!inquiry_id||!["confirmed","rejected","completed"].includes(status))return json({error:"Nieprawidłowy identyfikator lub status."},400);
     const {data:inquiry,error:fetchError}=await admin.from("rental_inquiries").select("*,products(name)").eq("id",inquiry_id).single();if(fetchError||!inquiry)return json({error:"Nie znaleziono zapytania."},404);
     if(status==="confirmed"){
-      const {data:overlaps,error:overlapError}=await admin.from("rental_inquiries").select("id").eq("product_id",inquiry.product_id).eq("status","confirmed").neq("id",inquiry_id).lt("start_at",inquiry.end_at).gt("end_at",inquiry.start_at).limit(1);
-      if(overlapError)throw overlapError;
-      const {data:blocks,error:blockError}=await admin.from("availability_blocks").select("id").or(`product_id.is.null,product_id.eq.${inquiry.product_id}`).lt("starts_at",inquiry.end_at).gt("ends_at",inquiry.start_at).limit(1);
-      if(blockError)throw blockError;
-      if(overlaps?.length||blocks?.length)return json({error:"Nie można potwierdzić wynajmu: termin koliduje z innym potwierdzonym wynajmem lub blokadą dostępności."},409);
+      const {data:result,error:confirmError}=await admin.rpc("confirm_rental_atomic",{p_inquiry_id:inquiry_id});
+      if(confirmError)throw confirmError;
+      const outcome=result?.result;
+      if(outcome==="rental_conflict"||outcome==="availability_block")return json({error:"Nie można potwierdzić wynajmu: termin koliduje z innym potwierdzonym wynajmem lub blokadą dostępności."},409);
+      if(outcome==="not_found")return json({error:"Nie znaleziono zapytania."},404);
+      if(outcome==="already_confirmed")return json({success:true,status:"confirmed",already_confirmed:true});
+      if(outcome==="invalid_status"||outcome==="state_changed")return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
+      if(outcome!=="confirmed")throw new Error("Unexpected confirmation result");
+    } else {
+      const {data:updated,error:updateError}=await admin.from("rental_inquiries").update({status}).eq("id",inquiry_id).eq("status","pending").select("id");
+      if(updateError)throw updateError;
+      if(!updated?.length)return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
     }
-    const {error:updateError}=await admin.from("rental_inquiries").update({status}).eq("id",inquiry_id);if(updateError)throw updateError;
     if(status==="confirmed"){const productName=(inquiry.products as {name:string}|null)?.name??"Sprzęt DIAGRENT";if(!validEmail(inquiry.email))throw new Error("Invalid customer email");await sendEmail(inquiry.email,"Potwierdzenie wynajmu – DIAGRENT", `<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(inquiry.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(inquiry.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${inquiry.rental_days}</p><p>Cena całkowita: ${Number(inquiry.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(inquiry.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`);}
     return json({success:true,status});
   }catch(error){console.error("confirm-rental:",error);return json({error:"Nie udało się zmienić statusu wynajmu."},500);}
