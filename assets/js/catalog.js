@@ -68,7 +68,25 @@
         (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
         '<button class="btn" type="button" data-select-product="' + esc(product.id) + '" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;min-height:50px">Wynajmij →</button></article>';
     }).join("");
-    if (typeof window.DIAGRENT_TRACK === "function") normalized.forEach(product => window.DIAGRENT_TRACK("product_view", { id: product.id, name: product.name }));
+    if (typeof window.DIAGRENT_TRACK === "function") {
+      const seenProducts = new Set();
+      const cards = Array.from(target.querySelectorAll("[data-product-id]"));
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const card = entry.target, id = card.dataset.productId;
+          if (!seenProducts.has(id)) {
+            seenProducts.add(id);
+            const product = normalized.find(item => String(item.id) === String(id));
+            if (product) window.DIAGRENT_TRACK("product_view", { id: product.id, name: product.name });
+          }
+          observer.unobserve(card);
+        }), { threshold: 0.35 });
+        cards.forEach(card => observer.observe(card));
+      } else {
+        normalized.forEach(product => window.DIAGRENT_TRACK("product_view", { id: product.id, name: product.name }));
+      }
+    }
     const applyFilter = category => {
       normalized.forEach(product => {
         const card = Array.from(target.querySelectorAll("[data-product-id]")).find(item => item.dataset.productId === product.id);
