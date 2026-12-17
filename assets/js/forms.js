@@ -187,6 +187,7 @@
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
       message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
+      document.dispatchEvent(new Event("diagrent:rental-success"));
       rentalForm.reset(); resetCaptcha("rental-turnstile"); calculate();
     } catch (err) {
       let detail = err?.message || "Nie udało się wysłać zapytania.";
