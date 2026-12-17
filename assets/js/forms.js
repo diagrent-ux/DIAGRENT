@@ -2,7 +2,8 @@
   const cfg = window;
   const rentalForm = document.getElementById("rental-inquiry-form");
   const serviceForm = document.getElementById("service-inquiry-form");
-  if (!rentalForm && !serviceForm) return;
+  const suggestionForm = document.getElementById("equipment-suggestion-form");
+  if (!rentalForm && !serviceForm && !suggestionForm) return;
 
   const message = (id, text, isError = false) => {
     const el = document.getElementById(id);
@@ -16,6 +17,7 @@
     const text = "Formularz zostanie aktywowany po uzupełnieniu publicznego klucza Cloudflare Turnstile.";
     if (rentalForm) message("rental-form-message", text, true);
     if (serviceForm) message("service-form-message", text, true);
+    if (suggestionForm) message("suggestion-form-message", text, true);
     return;
   }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
@@ -44,6 +46,7 @@
   }
   if (rentalForm) setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
+  if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message");
 
   let products = [];
   let service = null;
@@ -108,6 +111,25 @@
       resetCaptcha("rental-turnstile");
     }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
+  });
+
+  suggestionForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const token = captchaTokens["suggestion-turnstile"];
+    if (!token) { message("suggestion-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
+    const button = suggestionForm.querySelector('button[type="submit"]');
+    button.disabled = true; button.textContent = "Wysyłanie…";
+    const data = new FormData(suggestionForm);
+    const payload = { name: String(data.get("name") || "").trim(), email: String(data.get("email") || "").trim(), equipment: String(data.get("equipment") || "").trim(), details: String(data.get("details") || "").trim(), turnstile_token: token };
+    try {
+      const { data: result, error } = await db.functions.invoke("equipment-suggestion", { body: payload });
+      if (error) throw error;
+      message("suggestion-form-message", result?.message || "Dziękujemy za propozycję! Weźmiemy ją pod uwagę przy rozwijaniu oferty.");
+      suggestionForm.reset(); resetCaptcha("suggestion-turnstile");
+    } catch (err) {
+      message("suggestion-form-message", err?.message || "Nie udało się wysłać propozycji. Spróbuj ponownie.", true);
+      resetCaptcha("suggestion-turnstile");
+    } finally { button.disabled = false; button.textContent = "Zaproponuj sprzęt →"; }
   });
 
   serviceForm?.addEventListener("submit", async event => {
