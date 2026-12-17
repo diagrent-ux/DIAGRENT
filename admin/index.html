@@ -318,34 +318,25 @@ async function printRentalContract(x,productName){
   if(!lessor?.full_name||!lessor?.postal_address)throw new Error('Uzupełnij i zapisz dane wynajmującego w zakładce Dokumenty.');
   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
   const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
-  if(!emailKey&&!phoneKey)throw new Error('Brak e-maila i telefonu klienta — nie można odnaleźć danych.');
-  let customerDetails=null,customerError=null,customerKey='';
+  let customerDetails=null;
   if(emailKey){
-   const result=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();
-   customerDetails=result.data;customerError=result.error;if(customerError)throw customerError;
-   if(customerDetails)customerKey=emailKey;
+   const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();
+   if(error)throw error;
+   customerDetails=data;
   }
   if(!customerDetails&&phoneKey){
-   const result=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();
-   customerDetails=result.data;customerError=result.error;if(customerError)throw customerError;
-   if(customerDetails)customerKey=phoneKey;
+   const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();
+   if(error)throw error;
+   customerDetails=data;
   }
-  if(!customerKey)customerKey=emailKey||phoneKey;
-  let customerAddress=customerDetails?.postal_address||'';
-  if(!customerAddress){
-   const entered=window.prompt('Podaj adres zamieszkania lub siedziby klienta. Zostanie zapamiętany do kolejnych umów tego klienta:');
-   if(entered===null)throw new Error('Nie podano adresu klienta. Karta umowy pozostała otwarta — spróbuj ponownie.');
-   customerAddress=entered.trim();
-   if(!customerAddress)throw new Error('Adres klienta jest wymagany do przygotowania umowy.');
-   const {error:saveCustomerError}=await db.from('rental_customer_details').upsert({customer_key:customerKey,full_name:[x.first_name,x.last_name].filter(Boolean).join(' '),postal_address:customerAddress,tax_id:customerDetails?.tax_id||'',phone:x.phone||'',email:x.email||'',updated_at:new Date().toISOString()},{onConflict:'customer_key'});
-   if(saveCustomerError)throw saveCustomerError;
-  }
+  const customerAddress=customerDetails?.postal_address?.trim()||'Nie podano';
+  const customerTaxId=customerDetails?.tax_id?.trim()||'Nie podano';
   const escDoc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const field=(k,v)=>'<div class="field"><small>'+k+'</small><b>'+escDoc(v)+'</b></div>';
   const html='<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Umowa '+escDoc(number)+'</title><style>@page{size:A4;margin:16mm}body{font:11px/1.45 Arial;color:#222}.head{display:flex;justify-content:space-between;border-bottom:3px solid #f28b35;padding-bottom:10px}.head h1{margin:0;font-size:23px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px}.field{border-bottom:1px solid #ddd;padding:5px}.field small{display:block;color:#666;font-size:9px}h2{font-size:14px;margin:17px 0 7px;border-bottom:1px solid #bbb;padding-bottom:4px}.clause{margin:7px 0}.sign{display:grid;grid-template-columns:1fr 1fr;gap:35px;margin-top:45px}.sign div{border-top:1px solid #333;text-align:center;padding-top:6px}.warning{padding:9px;background:#fff4e5;border:1px solid #edc58e;margin:12px 0;font-weight:bold}.foot{margin-top:20px;border-top:1px solid #ddd;padding-top:7px;color:#666;font-size:9px}</style></head><body>'+
   '<div class="head"><div><h1>DIAGRENT</h1>Wynajem sprzętu · Grodzisk Wielkopolski</div><div style="text-align:right"><b>UMOWA NAJMU SPRZĘTU</b><br>Nr '+escDoc(number)+'<br>Data: '+escDoc(new Date().toLocaleDateString('pl-PL'))+'</div></div>'+
   '<div class="warning">WZÓR ROBOCZY — przed użyciem wymaga weryfikacji prawnej i uzupełnienia danych stron.</div>'+
-  '<h2>§1. Strony umowy</h2><div class="grid">'+field('Wynajmujący',lessor.full_name)+field('Adres wynajmującego',lessor.postal_address)+field('Kontakt wynajmującego',(lessor.email||'')+' · '+(lessor.phone||''))+field('Najemca',[x.first_name,x.last_name].filter(Boolean).join(' '))+field('Adres najemcy',customerAddress)+field('Telefon najemcy',x.phone)+field('E-mail najemcy',x.email)+'</div>'+
+  '<h2>§1. Strony umowy</h2><div class="grid">'+field('Wynajmujący',lessor.full_name)+field('Adres wynajmującego',lessor.postal_address)+field('Kontakt wynajmującego',(lessor.email||'')+' · '+(lessor.phone||''))+field('Najemca',[x.first_name,x.last_name].filter(Boolean).join(' '))+field('Adres najemcy',customerAddress)+field('NIP najemcy',customerTaxId)+field('Telefon najemcy',x.phone)+field('E-mail najemcy',x.email)+'</div>'+
   '<h2>§2. Przedmiot i czas najmu</h2><div class="grid">'+field('Przedmiot najmu',productName)+field('Termin odbioru',new Date(x.start_at).toLocaleString('pl-PL'))+field('Termin zwrotu',new Date(x.end_at).toLocaleString('pl-PL'))+field('Liczba dób',x.rental_days)+'</div>'+
   '<h2>§3. Opłaty</h2><div class="grid">'+field('Czynsz za cały okres',Number(x.total_price||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'}))+field('Kaucja',Number(x.deposit||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'}))+'</div>'+
   '<h2>§4. Obowiązki stron</h2><p class="clause">1. Wynajmujący przekazuje Najemcy sprzęt opisany w umowie, a Najemca zobowiązuje się zapłacić uzgodniony czynsz i zwrócić sprzęt w uzgodnionym terminie.</p><p class="clause">2. Najemca zobowiązuje się korzystać ze sprzętu zgodnie z jego przeznaczeniem, instrukcją obsługi i zasadami bezpieczeństwa oraz nie udostępniać go osobom trzecim bez uzgodnienia z Wynajmującym.</p><p class="clause">3. Stan, kompletność i wyposażenie sprzętu strony potwierdzają w protokole wydania i zwrotu, który stanowi załącznik do umowy.</p><p class="clause">4. Kaucja stanowi zabezpieczenie roszczeń wynikających z umowy. Ewentualne potrącenia wymagają wskazania podstawy i rozliczenia z Najemcą.</p><p class="clause">5. W razie awarii, uszkodzenia, utraty lub ryzyka opóźnienia w zwrocie Najemca niezwłocznie kontaktuje się z Wynajmującym.</p><p class="clause">6. Umowa nie wyłącza ani nie ogranicza praw konsumenta wynikających z bezwzględnie obowiązujących przepisów.</p>'+
