@@ -58,7 +58,7 @@
   const productSelect = document.getElementById("rental-product");
   let catalogSelectedProduct = null;
   const selectedProduct = () => {
-    const id = productSelect?.value;
+    const id = productSelect?.value || pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID;
     if (catalogSelectedProduct && String(catalogSelectedProduct.id) === String(id)) {
       const loaded = products.find(p => String(p.id) === String(id));
       return { ...(loaded || {}), ...catalogSelectedProduct };
@@ -82,6 +82,7 @@
         productSelect.value = String(requestedProductId);
         productSelect.dispatchEvent(new Event("change", { bubbles: true }));
       }
+      calculate();
     }
     const { data: s, error: se } = await db.from("services").select("id,name").eq("name", "Pomiary termowizyjne").eq("active", true).maybeSingle();
     if (!se) service = s;
@@ -149,13 +150,17 @@
       };
     }
     window.DIAGRENT_SELECTED_PRODUCT_ID = id;
-    if (!productSelect || !productsLoaded) return;
-    const product = products.find(item => String(item.id) === id);
-    if (!product) return;
-    productSelect.value = String(product.id);
-    // Recalculate after the select value is committed to the DOM.
+    if (productSelect && Array.from(productSelect.options).some(option => option.value === id)) {
+      productSelect.value = id;
+    }
+    // Calculate from the catalog product even before the reference list finishes loading.
     calculate();
-    requestAnimationFrame(calculate);
+    requestAnimationFrame(() => {
+      if (productSelect && Array.from(productSelect.options).some(option => option.value === id)) {
+        productSelect.value = id;
+      }
+      calculate();
+    });
   };
   start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
