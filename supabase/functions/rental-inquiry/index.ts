@@ -42,7 +42,13 @@ Deno.serve(async (req) => {
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
-    const baseDailyPrice = Number(product.daily_price);\n    let totalPrice = 0;\n    for (let day = 1; day <= rentalDays; day++) {\n      const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);\n      totalPrice += baseDailyPrice * (1 - discount / 100);\n    }\n    totalPrice = Number(totalPrice.toFixed(2));
+    const baseDailyPrice = Number(product.daily_price);
+    let totalPrice = 0;
+    for (let day = 1; day <= rentalDays; day++) {
+      const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
+      totalPrice += baseDailyPrice * (1 - discount / 100);
+    }
+    totalPrice = Number(totalPrice.toFixed(2));
     const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
     if (insertError || !inquiry) throw insertError ?? new Error("Rental inquiry was not created");
     let notificationStatus = "sent";
