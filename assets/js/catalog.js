@@ -52,7 +52,7 @@
         '<div><div class="eyebrow">Cena wynajmu</div><strong style="font-size:25px;color:var(--navy)">' + money(product.daily_price) + ' <small style="font-size:13px">/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong style="font-size:25px;color:var(--navy)">' + money(product.deposit) + '</strong></div></div>' +
         (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
-        '<button class="btn" type="button" data-select-product="' + esc(product.id) + '">Zapytaj o ten produkt →</button></article>';
+        '<button class="btn" type="button" data-select-product="' + esc(product.id) + '" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;min-height:50px">Zapytaj o ten produkt →</button></article>';
     }).join("");
     const applyFilter = category => {
       normalized.forEach(product => {
