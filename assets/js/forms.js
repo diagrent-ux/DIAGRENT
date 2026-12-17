@@ -122,7 +122,7 @@
     }
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
-    if (daysEl) daysEl.textContent = days ? String(days) : "Sprawdź termin";
+    if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dób" : last === 1 ? "doba" : last >= 2 && last <= 4 ? "doby" : "dób"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
     let total = 0;
     const dailyPrice = Number(product.daily_price);
     for (let day = 1; day <= days; day++) {
@@ -202,7 +202,7 @@
       message("rental-form-message", detail + " Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
       resetCaptcha("rental-turnstile");
     }
-    finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
+    finally { button.disabled = false; button.textContent = "Wynajmij"; }
   });
 
   contactForm?.addEventListener("submit", async event => {
