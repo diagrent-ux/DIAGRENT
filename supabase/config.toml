@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.equipment-suggestion]
 verify_jwt = false
+
+[functions.contact-message]
+verify_jwt = false
