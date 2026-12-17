@@ -130,7 +130,7 @@ td,th{border-bottom:1px solid #eee8e0}
 <main class="wrap">
 <section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div></section>
 <section id="dashboard" class="hidden"><p class="muted">Strefa administracyjna</p><h1>Panel DIAGRENT</h1><p id="welcome" class="muted"></p><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
-<nav class="nav"><button data-tab="rentals">Wynajmy / akceptacja</button><button class="active" data-tab="dn-records">Ewidencja sprzedaży</button><button data-tab="clients">Klienci</button><button data-tab="services">Zapytania o usługi</button><button data-tab="products">Produkty</button><button data-tab="catalog-services">Usługi</button><button data-tab="calendar">Kalendarz / blokady</button><button data-tab="settings">Ustawienia / kopia</button></nav>
+<nav class="nav"><button data-tab="rentals">Wynajmy / akceptacja</button><button class="active" data-tab="dn-records">Ewidencja sprzedaży</button><button data-tab="clients">Klienci</button><button data-tab="services">Zapytania o usługi</button><button data-tab="products">Produkty</button><button data-tab="catalog-services">Usługi</button><button data-tab="calendar">Kalendarz / blokady</button><button data-tab="settings">Ustawienia / kopia</button><button data-tab="documents">Dokumenty</button></nav>
 <section id="pane-rentals" class="pane card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-clients" class="pane card"><div class="sectionhead"><div><h2>Baza klientów</h2><p class="muted">Klienci z historii zapytań o wynajem, łączeni według adresu e-mail lub numeru telefonu.</p></div><button class="btn secondary" id="refresh-clients" type="button">Odśwież</button></div><div class="field"><label for="client-search">Szukaj klienta</label><input id="client-search" type="search" placeholder="Imię, nazwisko, e-mail lub telefon"></div><div class="tablewrap"><table><thead><tr><th>Klient / kontakt</th><th>Liczba zapytań</th><th>Potwierdzone / zakończone</th><th>Wartość potwierdzonych wynajmów</th><th>Ostatnie zapytanie</th><th>Historia</th></tr></thead><tbody id="clients-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-services" class="pane card"><div class="sectionhead"><h2>Zapytania o usługi</h2><button class="btn secondary" id="refresh-service-inquiries">Odśwież</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klient / kontakt</th><th>Nieruchomość</th><th>Termin / opis</th><th>Załączniki</th><th>Status</th></tr></thead><tbody id="service-inquiries-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
@@ -160,7 +160,37 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="tablewrap"><table><thead><tr><th>Data</th><th>Rodzaj</th><th>Opis / klient</th><th>Kwota należna / koszt</th><th>Otrzymano / zapłacono</th><th>Kaucja</th><th>Dokument</th><th></th></tr></thead><tbody id="dn-table"><tr><td colspan="8">Ładowanie…</td></tr></tbody></table></div>
 <p class="muted">System rozdziela przychód należny (kontrola limitu kwartalnego) od przychodu faktycznie otrzymanego (zestawienie do PIT). Koszty są liczone według daty zapłaty. Wpisy nie zastępują dokumentów źródłowych — przechowuj umowy, potwierdzenia płatności i dowody kosztów.</p>
 </section>
-<section id="pane-settings" class="pane card">
+<section id="pane-documents" class="pane card">
+<div class="sectionhead"><div><h2>Dokumenty i korespondencja</h2><p class="muted">Generowanie dokumentów dla konkretnego klienta. Dane wpisane w tym formularzu pozostają w bieżącej sesji przeglądarki i nie są zapisywane w bazie.</p></div></div>
+<div class="notice"><b>Ważne:</b> to wersja robocza do weryfikacji prawnej. Uzupełnij prawdziwe dane wynajmującego przed wydrukiem. Wygenerowany dokument możesz zapisać jako PDF z okna drukowania, a następnie dołączyć do wiadomości e-mail. Panel nie wysyła obecnie załączników automatycznie.</div>
+<div class="grid2">
+<div class="card"><h3>Dane wynajmującego</h3>
+<div class="field"><label for="doc-lessor-name">Imię i nazwisko</label><input id="doc-lessor-name" autocomplete="off"></div>
+<div class="field"><label for="doc-lessor-address">Adres do korespondencji</label><input id="doc-lessor-address" autocomplete="off" placeholder="Wpisz tylko do dokumentu przekazywanego klientowi"></div>
+<div class="field"><label for="doc-lessor-email">E-mail</label><input id="doc-lessor-email" type="email" value="diagrent@gmail.com"></div>
+<div class="field"><label for="doc-lessor-phone">Telefon</label><input id="doc-lessor-phone" value="536 277 162"></div>
+</div>
+<div class="card"><h3>Dane klienta</h3>
+<div class="field"><label for="doc-customer-name">Imię i nazwisko / nazwa firmy</label><input id="doc-customer-name"></div>
+<div class="field"><label for="doc-customer-address">Adres</label><input id="doc-customer-address"></div>
+<div class="formrow"><div class="field"><label for="doc-customer-email">E-mail</label><input id="doc-customer-email" type="email"></div><div class="field"><label for="doc-customer-phone">Telefon</label><input id="doc-customer-phone"></div></div>
+<div class="formrow"><div class="field"><label for="doc-customer-nip">NIP (firma, jeśli dotyczy)</label><input id="doc-customer-nip"></div><div class="field"><label for="doc-customer-type">Klient</label><select id="doc-customer-type"><option value="consumer">Osoba prywatna</option><option value="business">Firma</option></select></div></div>
+</div></div>
+<div class="card"><h3>Szczegóły wynajmu</h3>
+<div class="formrow"><div class="field"><label for="doc-product">Wynajmowany sprzęt</label><input id="doc-product"></div><div class="field"><label for="doc-serial">Numer seryjny / identyfikator</label><input id="doc-serial"></div>
+<div class="field"><label for="doc-start">Odbiór — data i godzina</label><input id="doc-start" type="datetime-local"></div><div class="field"><label for="doc-end">Zwrot — data i godzina</label><input id="doc-end" type="datetime-local"></div>
+<div class="field"><label for="doc-price">Czynsz za cały okres (zł)</label><input id="doc-price" type="number" min="0" step="0.01"></div><div class="field"><label for="doc-deposit">Kaucja (zł)</label><input id="doc-deposit" type="number" min="0" step="0.01"></div>
+<div class="field"><label for="doc-place">Miejsce wydania i zwrotu</label><input id="doc-place" value="Grodzisk Wielkopolski"></div><div class="field"><label for="doc-number">Numer umowy / dokumentu</label><input id="doc-number" placeholder="np. DR/2026/001"></div>
+</div>
+<div class="field"><label for="doc-equipment">Akcesoria / wyposażenie / stan początkowy</label><textarea id="doc-equipment"></textarea></div>
+<div class="field"><label for="doc-notes">Dodatkowe ustalenia</label><textarea id="doc-notes"></textarea></div>
+</div>
+<div class="card"><h3>Generowanie</h3>
+<div class="formrow"><div class="field"><label for="doc-kind">Rodzaj dokumentu</label><select id="doc-kind"><option value="contract">Umowa najmu sprzętu</option><option value="handover">Protokół wydania i zwrotu</option><option value="withdrawal">Informacja / formularz odstąpienia</option><option value="complaint">Formularz reklamacyjny</option><option value="rules">Regulamin — kopia dla klienta (wersja robocza)</option></select></div><div class="field"><label for="doc-date">Data dokumentu</label><input id="doc-date" type="date"></div></div>
+<div class="actions"><button class="btn" type="button" id="doc-generate">Generuj / drukuj dokument</button><button class="btn secondary" type="button" id="doc-email">Przygotuj e-mail do klienta</button><button class="btn secondary" type="button" id="doc-clear">Wyczyść dane klienta</button></div>
+<p class="muted" id="doc-status" role="status">Wygenerowany dokument otworzy się w osobnym oknie. Wybierz „Zapisz jako PDF”, aby zapisać go i dołączyć do wiadomości.</p>
+</div>
+</section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
 <div class="grid2">
 <div class="card"><h3>Dane kontaktowe</h3><p><b>E-mail:</b> diagrent@gmail.com</p><p><b>Telefon:</b> 536 277 162</p><p><b>Lokalizacja:</b> Grodzisk Wielkopolski</p><p class="muted">Dane kontaktowe są obecnie ustawione w treści strony. Zmiana tutaj nie aktualizuje jeszcze publicznych podstron.</p></div>
@@ -336,4 +366,5 @@ $('block-form').addEventListener('submit',addBlock);$('refresh-rentals').onclick
 const {data:{session}}=await db.auth.getSession();if(session?.user){try{await enter(session.user);}catch(e){$('login-error').textContent=e.message;show($('login-error'),true);}}
 })();
 </script>
+<script src="../assets/js/admin-documents.js?v=20261217-1"></script>
 </body></html>
