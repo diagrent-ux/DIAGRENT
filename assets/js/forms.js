@@ -56,7 +56,7 @@
   const productSelect = document.getElementById("rental-product");
   const selectedProduct = () => products.find(p => p.id === productSelect?.value) || null;
   async function loadReferenceData() {
-    const { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit").eq("active", true).order("created_at", { ascending: true });
+    const { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
     if (!pe) products = p || [];
     if (productSelect) {
       productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
@@ -81,7 +81,7 @@
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
     const daysEl = document.getElementById("rental-days"), totalEl = document.getElementById("rental-total");
     if (daysEl) daysEl.textContent = days ? String(days) : "Sprawdź termin";
-    if (totalEl) totalEl.textContent = days ? (days * Number(product.daily_price)).toLocaleString("pl-PL") + " zł" : "—";
+    if (totalEl) { const discounts=[0,Number(product.day2_discount_percent??10),Number(product.day3_discount_percent??20)]; let total=0; for(let day=1;day<=days;day++){const discount=day===1?0:day===2?discounts[1]:day===3?discounts[2]:Number(product.day4plus_discount_percent??30);total+=Number(product.daily_price)*(1-discount/100);} totalEl.textContent=days?Number(total.toFixed(2)).toLocaleString("pl-PL")+" zł":"—"; }
   }
   start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
