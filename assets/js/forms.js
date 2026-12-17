@@ -122,6 +122,14 @@
     if (savingsRow) savingsRow.style.display = days && savings > 0 ? "flex" : "none";
     if (savingsEl) savingsEl.textContent = Number(savings.toFixed(2)).toLocaleString("pl-PL") + " zł";
   }
+  // Public setter used by catalog cards: set the product and recalculate synchronously.
+  window.DIAGRENT_SET_RENTAL_PRODUCT = productId => {
+    window.DIAGRENT_SELECTED_PRODUCT_ID = String(productId || "");
+    if (productSelect) {
+      productSelect.value = window.DIAGRENT_SELECTED_PRODUCT_ID;
+      calculate();
+    }
+  };
   start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
   rentalForm?.addEventListener("submit", async event => {
