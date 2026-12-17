@@ -74,7 +74,11 @@
         select.value = button.dataset.selectProduct;
         select.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      document.getElementById("zapytanie")?.scrollIntoView({ behavior: "smooth" });
+      const inquirySection = document.getElementById("zapytanie");
+      if (inquirySection) {
+        inquirySection.hidden = false;
+        inquirySection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }));
   }
   render();
