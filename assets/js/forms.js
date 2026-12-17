@@ -52,6 +52,8 @@
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
 
   let products = [];
+  let productsLoaded = false;
+  let pendingRentalProductId = null;
   let service = null;
   const productSelect = document.getElementById("rental-product");
   const selectedProduct = () => products.find(p => p.id === productSelect?.value) || null;
@@ -64,9 +66,10 @@
       pe = fallback.error;
     }
     if (!pe) products = (p || []).map(item => ({ day2_discount_percent: 10, day3_discount_percent: 20, day4plus_discount_percent: 30, ...item }));
+    productsLoaded = true;
     if (productSelect) {
       productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
-      const requestedProductId = window.DIAGRENT_SELECTED_PRODUCT_ID;
+      const requestedProductId = pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID;
       if (requestedProductId && products.some(item => item.id === requestedProductId)) {
         productSelect.value = requestedProductId;
         productSelect.dispatchEvent(new Event("change", { bubbles: true }));
@@ -124,11 +127,16 @@
   }
   // Public setter used by catalog cards: set the product and recalculate synchronously.
   window.DIAGRENT_SET_RENTAL_PRODUCT = productId => {
-    window.DIAGRENT_SELECTED_PRODUCT_ID = String(productId || "");
-    if (productSelect) {
-      productSelect.value = window.DIAGRENT_SELECTED_PRODUCT_ID;
-      calculate();
-    }
+    const id = String(productId || "");
+    pendingRentalProductId = id;
+    window.DIAGRENT_SELECTED_PRODUCT_ID = id;
+    if (!productSelect || !productsLoaded) return;
+    const product = products.find(item => String(item.id) === id);
+    if (!product) return;
+    productSelect.value = String(product.id);
+    // Recalculate after the select value is committed to the DOM.
+    calculate();
+    requestAnimationFrame(calculate);
   };
   start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
