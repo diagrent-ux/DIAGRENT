@@ -57,6 +57,31 @@
   let service = null;
   const productSelect = document.getElementById("rental-product");
   let catalogSelectedProduct = null;
+  const debugPanel = document.getElementById("rental-debug");
+  const renderRentalDebug = () => {
+    if (!debugPanel) return;
+    const id = pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID || productSelect?.value || "";
+    const dbProduct = products.find(item => String(item.id) === String(id));
+    const effectiveProduct = selectedProduct();
+    const rows = [
+      ["ID wybranego produktu", id || "—"],
+      ["Produkt z karty katalogowej", catalogSelectedProduct?.name || "—"],
+      ["Cena przekazana z karty", catalogSelectedProduct ? String(catalogSelectedProduct.daily_price) + " zł" : "—"],
+      ["Cena pobrana z Supabase", dbProduct ? String(dbProduct.daily_price) + " zł" : "brak produktu w załadowanej liście"],
+      ["Cena używana przez kalkulator", effectiveProduct ? String(effectiveProduct.daily_price) + " zł" : "brak"],
+      ["Wartość selecta", productSelect?.value || "—"],
+      ["Produkty załadowane", productsLoaded ? "tak (" + products.length + ")" : "nie"]
+    ];
+    debugPanel.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "Diagnostyka ceny (nie wpływa na wycenę)";
+    debugPanel.appendChild(heading);
+    rows.forEach(([label, value]) => {
+      const line = document.createElement("div");
+      line.textContent = label + ": " + value;
+      debugPanel.appendChild(line);
+    });
+  };
   const selectedProduct = () => {
     // The catalog click is authoritative until the user manually changes the select.
     // This avoids reading the select's stale value while its options are still loading.
@@ -94,6 +119,7 @@
   const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
   function calculate() {
     const product = selectedProduct();
+    renderRentalDebug();
     const daysEl = document.getElementById("rental-days");
     const totalEl = document.getElementById("rental-total");
     const depositEl = document.getElementById("rental-deposit");
@@ -152,6 +178,7 @@
       };
     }
     window.DIAGRENT_SELECTED_PRODUCT_ID = id;
+    renderRentalDebug();
     if (productSelect && Array.from(productSelect.options).some(option => option.value === id)) {
       productSelect.value = id;
     }
@@ -174,6 +201,7 @@
       catalogSelectedProduct = null;
     }
     calculate();
+    renderRentalDebug();
   });
 
   rentalForm?.addEventListener("submit", async event => {
