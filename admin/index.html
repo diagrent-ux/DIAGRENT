@@ -277,14 +277,25 @@ async function printRentalContract(x,productName){
   const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
   if(le)throw le;
   if(!lessor?.full_name||!lessor?.postal_address)throw new Error('Uzupełnij i zapisz dane wynajmującego w zakładce Dokumenty.');
-  const customerKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):('phone:'+String(x.phone||'').replace(/\\D/g,''));
-  if(!customerKey||customerKey==='phone:')throw new Error('Brak e-maila i telefonu klienta — nie można zapamiętać danych.');
-  const {data:customerDetails,error:customerError}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',customerKey).maybeSingle();
-  if(customerError)throw customerError;
+  const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
+  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
+  if(!emailKey&&!phoneKey)throw new Error('Brak e-maila i telefonu klienta — nie można odnaleźć danych.');
+  let customerDetails=null,customerError=null,customerKey='';
+  if(emailKey){
+   const result=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();
+   customerDetails=result.data;customerError=result.error;if(customerError)throw customerError;
+   if(customerDetails)customerKey=emailKey;
+  }
+  if(!customerDetails&&phoneKey){
+   const result=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();
+   customerDetails=result.data;customerError=result.error;if(customerError)throw customerError;
+   if(customerDetails)customerKey=phoneKey;
+  }
+  if(!customerKey)customerKey=emailKey||phoneKey;
   let customerAddress=customerDetails?.postal_address||'';
   if(!customerAddress){
    const entered=window.prompt('Podaj adres zamieszkania lub siedziby klienta. Zostanie zapamiętany do kolejnych umów tego klienta:');
-   if(entered===null){win.close();return;}
+   if(entered===null)throw new Error('Nie podano adresu klienta. Karta umowy pozostała otwarta — spróbuj ponownie.');
    customerAddress=entered.trim();
    if(!customerAddress)throw new Error('Adres klienta jest wymagany do przygotowania umowy.');
    const {error:saveCustomerError}=await db.from('rental_customer_details').upsert({customer_key:customerKey,full_name:[x.first_name,x.last_name].filter(Boolean).join(' '),postal_address:customerAddress,tax_id:customerDetails?.tax_id||'',phone:x.phone||'',email:x.email||'',updated_at:new Date().toISOString()},{onConflict:'customer_key'});
