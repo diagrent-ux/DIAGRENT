@@ -27,3 +27,5 @@ create policy "Admins can read site analytics" on public.site_events
  for select to authenticated using (public.is_admin());
 grant insert on public.site_events to anon, authenticated;
 grant select on public.site_events to authenticated;
+
+grant usage, select on sequence public.site_events_id_seq to anon, authenticated;
