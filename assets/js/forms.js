@@ -56,7 +56,15 @@
   let pendingRentalProductId = null;
   let service = null;
   const productSelect = document.getElementById("rental-product");
-  const selectedProduct = () => products.find(p => p.id === productSelect?.value) || null;
+  let catalogSelectedProduct = null;
+  const selectedProduct = () => {
+    const id = productSelect?.value;
+    if (catalogSelectedProduct && String(catalogSelectedProduct.id) === String(id)) {
+      const loaded = products.find(p => String(p.id) === String(id));
+      return { ...(loaded || {}), ...catalogSelectedProduct };
+    }
+    return products.find(p => String(p.id) === String(id)) || null;
+  };
   async function loadReferenceData() {
     let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
@@ -70,8 +78,8 @@
     if (productSelect) {
       productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
       const requestedProductId = pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID;
-      if (requestedProductId && products.some(item => item.id === requestedProductId)) {
-        productSelect.value = requestedProductId;
+      if (requestedProductId && products.some(item => String(item.id) === String(requestedProductId))) {
+        productSelect.value = String(requestedProductId);
         productSelect.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
@@ -126,9 +134,20 @@
     if (savingsEl) savingsEl.textContent = Number(savings.toFixed(2)).toLocaleString("pl-PL") + " zł";
   }
   // Public setter used by catalog cards: set the product and recalculate synchronously.
-  window.DIAGRENT_SET_RENTAL_PRODUCT = productId => {
+  window.DIAGRENT_SET_RENTAL_PRODUCT = (productId, catalogProduct = null) => {
     const id = String(productId || "");
     pendingRentalProductId = id;
+    if (catalogProduct && String(catalogProduct.id) === id) {
+      catalogSelectedProduct = {
+        id,
+        name: catalogProduct.name,
+        daily_price: Number(catalogProduct.daily_price),
+        deposit: Number(catalogProduct.deposit || 0),
+        day2_discount_percent: 10,
+        day3_discount_percent: 20,
+        day4plus_discount_percent: 30
+      };
+    }
     window.DIAGRENT_SELECTED_PRODUCT_ID = id;
     if (!productSelect || !productsLoaded) return;
     const product = products.find(item => String(item.id) === id);
