@@ -144,9 +144,9 @@
         name: catalogProduct.name,
         daily_price: Number(catalogProduct.daily_price),
         deposit: Number(catalogProduct.deposit || 0),
-        day2_discount_percent: 10,
-        day3_discount_percent: 20,
-        day4plus_discount_percent: 30
+        day2_discount_percent: Number(catalogProduct.day2_discount_percent ?? 10),
+        day3_discount_percent: Number(catalogProduct.day3_discount_percent ?? 20),
+        day4plus_discount_percent: Number(catalogProduct.day4plus_discount_percent ?? 30)
       };
     }
     window.DIAGRENT_SELECTED_PRODUCT_ID = id;
