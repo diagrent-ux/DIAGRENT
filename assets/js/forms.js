@@ -85,6 +85,15 @@
     const depositEl = document.getElementById("rental-deposit");
     const savingsRow = document.getElementById("rental-savings-row");
     const savingsEl = document.getElementById("rental-savings");
+    if (savingsRow) {
+      savingsRow.querySelectorAll("*").forEach(node => {
+        node.childNodes.forEach(child => {
+          if (child.nodeType === Node.TEXT_NODE && child.textContent.includes("Zaoszczędzisz")) {
+            child.textContent = child.textContent.replace("Zaoszczędzisz", "Oszczędzasz");
+          }
+        });
+      });
+    }
     if (!start || !end || !product) {
       if(daysEl) daysEl.textContent="—";
       if(totalEl) totalEl.textContent="0 zł";
