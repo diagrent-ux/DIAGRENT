@@ -74,14 +74,38 @@
   const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
   function calculate() {
     const product = selectedProduct();
-    if (!start || !end || !product) { const daysEl=document.getElementById("rental-days"), totalEl=document.getElementById("rental-total"), depositEl=document.getElementById("rental-deposit"); if(daysEl)daysEl.textContent="—"; if(totalEl)totalEl.textContent="0 zł"; if(depositEl)depositEl.textContent="0 zł"; return; }
-    const depositEl=document.getElementById("rental-deposit"); if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
-    if (!start.value || !end.value) return;
+    const daysEl = document.getElementById("rental-days");
+    const totalEl = document.getElementById("rental-total");
+    const depositEl = document.getElementById("rental-deposit");
+    const savingsRow = document.getElementById("rental-savings-row");
+    const savingsEl = document.getElementById("rental-savings");
+    if (!start || !end || !product) {
+      if(daysEl) daysEl.textContent="—";
+      if(totalEl) totalEl.textContent="0 zł";
+      if(depositEl) depositEl.textContent="0 zł";
+      if(savingsRow) savingsRow.style.display="none";
+      return;
+    }
+    if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
+    if (!start.value || !end.value) {
+      if(daysEl) daysEl.textContent="—";
+      if(totalEl) totalEl.textContent="—";
+      if(savingsRow) savingsRow.style.display="none";
+      return;
+    }
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
-    const daysEl = document.getElementById("rental-days"), totalEl = document.getElementById("rental-total");
     if (daysEl) daysEl.textContent = days ? String(days) : "Sprawdź termin";
-    if (totalEl) { const discounts=[0,Number(product.day2_discount_percent??10),Number(product.day3_discount_percent??20)]; let total=0; for(let day=1;day<=days;day++){const discount=day===1?0:day===2?discounts[1]:day===3?discounts[2]:Number(product.day4plus_discount_percent??30);total+=Number(product.daily_price)*(1-discount/100);} totalEl.textContent=days?Number(total.toFixed(2)).toLocaleString("pl-PL")+" zł":"—"; }
+    let total = 0;
+    const dailyPrice = Number(product.daily_price);
+    for (let day = 1; day <= days; day++) {
+      const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
+      total += dailyPrice * (1 - discount / 100);
+    }
+    const savings = Math.max(0, days * dailyPrice - total);
+    if (totalEl) totalEl.textContent = days ? Number(total.toFixed(2)).toLocaleString("pl-PL") + " zł" : "—";
+    if (savingsRow) savingsRow.style.display = days && savings > 0 ? "flex" : "none";
+    if (savingsEl) savingsEl.textContent = Number(savings.toFixed(2)).toLocaleString("pl-PL") + " zł";
   }
   start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
 
