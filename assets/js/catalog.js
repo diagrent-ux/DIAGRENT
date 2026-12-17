@@ -52,7 +52,7 @@
         '<div><div class="eyebrow">Cena wynajmu</div><strong style="font-size:25px;color:var(--navy)">' + money(product.daily_price) + ' <small style="font-size:13px">/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong style="font-size:25px;color:var(--navy)">' + money(product.deposit) + '</strong></div></div>' +
         (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
-        '</article>';
+        '<button class="btn" type="button" data-select-product="' + esc(product.id) + '">Zapytaj o ten produkt →</button></article>';
     }).join("");
     const applyFilter = category => {
       normalized.forEach(product => {
@@ -67,6 +67,15 @@
     };
     if (filter) filter.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => applyFilter(button.dataset.category)));
 
+    target.querySelectorAll("[data-select-product]").forEach(button => button.addEventListener("click", () => {
+      const select = document.getElementById("rental-product");
+      if (select) {
+        window.DIAGRENT_SELECTED_PRODUCT_ID = button.dataset.selectProduct;
+        select.value = button.dataset.selectProduct;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.getElementById("zapytanie")?.scrollIntoView({ behavior: "smooth" });
+    }));
   }
   render();
 })();
