@@ -303,7 +303,7 @@ async function printRentalContract(x,productName){
   '<h2>§5. Postanowienia końcowe</h2><p>W sprawach nieuregulowanych zastosowanie mają właściwe przepisy prawa polskiego. Zmiany ustaleń wymagają utrwalenia w formie pozwalającej odtworzyć ich treść.</p>'+
   '<div class="sign"><div>Wynajmujący — podpis</div><div>Najemca — podpis</div></div><div class="foot">DIAGRENT · '+escDoc(lessor.email)+' · '+escDoc(lessor.phone)+' · Dokument wygenerowany w panelu administracyjnym.</div><p><button onclick="window.print()">Drukuj / Zapisz jako PDF</button></p></body></html>';
   win.document.open();win.document.write(html);win.document.close();
- }catch(e){win.close();notice('Nie udało się przygotować umowy: '+(e.message||e),false);}
+ }catch(e){console.error('DIAGRENT — błąd generowania umowy:',e);const msg=String(e?.message||e||'Nieznany błąd');try{win.document.open();win.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><title>Błąd generowania umowy</title><body style="font:16px Arial;padding:24px;color:#222"><h2>Nie udało się wygenerować umowy</h2><p>'+msg.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</p><p>Przekaż ten komunikat do administratora.</p></body></html>');win.document.close();}catch(renderError){console.error('Nie udało się wyświetlić błędu:',renderError);}notice('Nie udało się przygotować umowy: '+msg,false);}
 }
 async function printRentalProtocol(x,productName='Sprzęt'){
  if(!x)return;
