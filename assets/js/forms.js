@@ -122,7 +122,7 @@
     }
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
-    if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dób" : last === 1 ? "doba" : last >= 2 && last <= 4 ? "doby" : "dób"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
+    if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dni" : last === 1 ? "dzień" : "dni"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
     let total = 0;
     const dailyPrice = Number(product.daily_price);
     for (let day = 1; day <= days; day++) {
