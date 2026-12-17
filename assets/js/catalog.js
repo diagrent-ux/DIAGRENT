@@ -64,7 +64,7 @@
         '<div><div class="eyebrow">Cena wynajmu</div><strong style="font-size:25px;color:var(--navy)">' + money(product.daily_price) + ' <small style="font-size:13px">/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong style="font-size:25px;color:var(--navy)">' + money(product.deposit) + '</strong></div></div>' +
         (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
-        '<button class="btn" type="button" data-select-product="' + esc(product.id) + '" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;min-height:50px">Zapytaj o ten produkt →</button></article>';
+        '<button class="btn" type="button" data-select-product="' + esc(product.id) + '" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;min-height:50px">Wynajmij →</button></article>';
     }).join("");
     const applyFilter = category => {
       normalized.forEach(product => {
@@ -88,10 +88,17 @@
       }
       const inquirySection = document.getElementById("zapytanie");
       if (inquirySection) {
+        const product = normalized.find(item => item.id === button.dataset.selectProduct);
+        const eyebrow = inquirySection.querySelector(".intro .eyebrow");
+        const heading = inquirySection.querySelector(".intro h2");
+        const description = inquirySection.querySelector(".intro p");
+        if (eyebrow) eyebrow.textContent = "Wybrany produkt";
+        if (heading) heading.textContent = product ? "Wynajem: " + product.name : "Wynajem produktu";
+        if (description) description.textContent = "Wybrano produkt „" + (product ? product.name : "produkt") + "”. Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
-        inquirySection.scrollIntoView({ behavior: "smooth", block: "start" });
+        requestAnimationFrame(() => inquirySection.scrollIntoView({ behavior: "smooth", block: "start" }));
       }
     }));
   }
