@@ -20,8 +20,15 @@ Deno.serve(async (req) => {
     if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
     if (!await enforceRateLimit(supabase, req, "rental-inquiry", 5, 900)) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
-    const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active").eq("id", productId).eq("active", true).single();
-    if (productError || !product) return json({ error: "Wybrany produkt jest niedostępny." }, 404);
+    const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active").eq("id", productId).maybeSingle();
+    if (productError) {
+      console.error("Rental product lookup failed", { productId, code: productError.code, message: productError.message, details: productError.details });
+      throw new Error("Product lookup failed: " + productError.message);
+    }
+    if (!product || !product.active) {
+      console.warn("Rental product unavailable", { receivedProductId: productId, found: Boolean(product), active: product?.active ?? null });
+      return json({ error: "Wybrany produkt jest niedostępny.", diagnostic: !product ? "PRODUCT_ID_NOT_FOUND" : "PRODUCT_INACTIVE" }, 404);
+    }
     // Pending inquiries do not reserve equipment. Only confirmed rentals and manual blocks prevent a new inquiry.
     const { data: overlaps, error: overlapError } = await supabase
       .from("rental_inquiries").select("id")
