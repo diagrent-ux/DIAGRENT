@@ -11,10 +11,12 @@
     inquirySection.hidden = true;
     inquirySection.style.display = "none";
   };
-  // Reset the opt-in form on every fresh visit and when the browser restores
-  // this page from its back-forward cache.
+  // Hide the opt-in form on initial load and only reset it when restored
+  // from the back-forward cache. A normal pageshow must not override a click.
   hideInquiry();
-  window.addEventListener("pageshow", hideInquiry);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) hideInquiry();
+  });
 
   const categories = ["Sprzęt pomiarowy i diagnostyczny","Elektronarzędzia","Sprzęt budowlany","Sprzęt czyszczący","Sprzęt ogrodowy","Agregaty i urządzenia techniczne"];
   const categoryFor = value => {
