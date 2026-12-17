@@ -271,11 +271,10 @@ async function printRentalContract(x,productName){
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
  win.document.write('<!doctype html><title>Przygotowywanie umowy…</title><p>Przygotowywanie dokumentu…</p>');
  try{
-  const [{data:number,error:ne},{data:lessor,error:le}]=await Promise.all([
-   db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id}),
-   db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle()
-  ]);
+  // Pobieraj dane kolejno — uproszczenie obsługi zapytań w przeglądarkach mobilnych.
+  const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
+  const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
   if(le)throw le;
   if(!lessor?.full_name||!lessor?.postal_address)throw new Error('Uzupełnij i zapisz dane wynajmującego w zakładce Dokumenty.');
   const customerKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):('phone:'+String(x.phone||'').replace(/\\D/g,''));
