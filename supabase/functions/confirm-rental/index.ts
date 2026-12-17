@@ -8,7 +8,7 @@ Deno.serve(async (req) => {
     const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");if(!token)return json({error:"Brak autoryzacji."},401);
     const url=requiredEnv("SUPABASE_URL"),anonKey=requiredEnv("SUPABASE_ANON_KEY"),serviceKey=requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
     const authClient=createClient(url,anonKey);const {data:{user},error:authError}=await authClient.auth.getUser(token);if(authError||!user)return json({error:"Nieprawidłowa sesja."},401);
-    const admin=createClient(url,serviceKey);const {data:profile}=await admin.from("profiles").select("role").eq("id",user.id).single();if(profile?.role!=="admin")return json({error:"Brak uprawnień administratora."},403);
+    const admin=createClient(url,serviceKey);const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;const userRole=String(profile?.role??"").trim().toLowerCase();if(userRole!=="admin")return json({error:"Brak uprawnień administratora. Konto: "+user.email+"; ID: "+user.id+"; odczytana rola: "+(userRole||"brak profilu")},403);
     const {inquiry_id,status}=await req.json();if(!inquiry_id||!["confirmed","rejected","completed"].includes(status))return json({error:"Nieprawidłowy identyfikator lub status."},400);
     const {data:inquiry,error:fetchError}=await admin.from("rental_inquiries").select("*,products(name)").eq("id",inquiry_id).single();if(fetchError||!inquiry)return json({error:"Nie znaleziono zapytania."},404);
     if(status==="confirmed"){
