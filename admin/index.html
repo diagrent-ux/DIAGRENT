@@ -130,7 +130,7 @@ td,th{border-bottom:1px solid #eee8e0}
 <main class="wrap">
 <section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div></section>
 <section id="dashboard" class="hidden"><p class="muted">Strefa administracyjna</p><h1>Panel DIAGRENT</h1><p id="welcome" class="muted"></p><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
-<nav class="nav"><button data-tab="rentals">Wynajmy / akceptacja</button><button class="active" data-tab="dn-records">Ewidencja sprzedaży</button><button data-tab="clients">Klienci</button><button data-tab="services">Zapytania o usługi</button><button data-tab="products">Produkty</button><button data-tab="catalog-services">Usługi</button><button data-tab="calendar">Kalendarz / blokady</button><button data-tab="settings">Ustawienia / kopia</button><button data-tab="documents">Dokumenty</button></nav>
+<nav class="nav"><button data-tab="rentals">Wynajmy / akceptacja</button><button class="active" data-tab="dn-records">Ewidencja sprzedaży</button><button data-tab="clients">Klienci</button><button data-tab="services">Zapytania o usługi</button><button data-tab="products">Produkty</button><button data-tab="catalog-services">Usługi</button><button data-tab="calendar">Kalendarz / blokady</button><button data-tab="settings">Ustawienia / kopia</button><button data-tab="analytics">Statystyki</button><button data-tab="documents">Dokumenty</button></nav>
 <section id="pane-rentals" class="pane card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-clients" class="pane card"><div class="sectionhead"><div><h2>Baza klientów</h2><p class="muted">Klienci z historii zapytań o wynajem, łączeni według adresu e-mail lub numeru telefonu.</p></div><button class="btn secondary" id="refresh-clients" type="button">Odśwież</button></div><div class="field"><label for="client-search">Szukaj klienta</label><input id="client-search" type="search" placeholder="Imię, nazwisko, e-mail lub telefon"></div><div class="tablewrap"><table><thead><tr><th>Klient / kontakt</th><th>Liczba zapytań</th><th>Potwierdzone / zakończone</th><th>Wartość potwierdzonych wynajmów</th><th>Ostatnie zapytanie</th><th>Historia</th></tr></thead><tbody id="clients-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-services" class="pane card"><div class="sectionhead"><h2>Zapytania o usługi</h2><button class="btn secondary" id="refresh-service-inquiries">Odśwież</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klient / kontakt</th><th>Nieruchomość</th><th>Termin / opis</th><th>Załączniki</th><th>Status</th></tr></thead><tbody id="service-inquiries-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
@@ -159,6 +159,19 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="sectionhead"><h3>Historia ewidencji</h3><div class="actions"><select id="dn-filter"><option value="all">Wszystkie wpisy</option><option value="income">Przychody</option><option value="expense">Koszty</option><option value="refund">Zwroty / korekty</option></select><button class="btn secondary" id="dn-refresh" type="button">Odśwież</button></div></div>
 <div class="tablewrap"><table><thead><tr><th>Data</th><th>Rodzaj</th><th>Opis / klient</th><th>Kwota należna / koszt</th><th>Otrzymano / zapłacono</th><th>Kaucja</th><th>Dokument</th><th></th></tr></thead><tbody id="dn-table"><tr><td colspan="8">Ładowanie…</td></tr></tbody></table></div>
 <p class="muted">System rozdziela przychód należny (kontrola limitu kwartalnego) od przychodu faktycznie otrzymanego (zestawienie do PIT). Koszty są liczone według daty zapłaty. Wpisy nie zastępują dokumentów źródłowych — przechowuj umowy, potwierdzenia płatności i dowody kosztów.</p>
+</section>
+<section id="pane-analytics" class="pane card">
+<div class="sectionhead"><div><h2>Statystyki strony</h2><p class="muted">Anonimowe dane o ruchu i działaniach użytkowników. Zbieranie danych rozpoczyna się po wdrożeniu analityki.</p></div><button class="btn secondary" id="analytics-refresh" type="button">Odśwież raport</button></div>
+<div class="formrow"><div class="field"><label for="analytics-from">Od dnia</label><input id="analytics-from" type="date"></div><div class="field"><label for="analytics-to">Do dnia</label><input id="analytics-to" type="date"></div></div>
+<p id="analytics-status" class="muted" role="status">Wybierz zakres i odśwież raport.</p>
+<div class="stats" style="margin:16px 0">
+<div class="stat">Odsłony stron<strong id="an-pageviews">—</strong></div><div class="stat">Unikalne sesje<strong id="an-sessions">—</strong></div><div class="stat">Odsłony kart produktów<strong id="an-products">—</strong></div><div class="stat">Kliknięcia „Wynajmij”<strong id="an-rentclicks">—</strong></div>
+<div class="stat">Otwarcia formularza<strong id="an-formstarts">—</strong></div><div class="stat">Wysłane zapytania<strong id="an-submits">—</strong></div><div class="stat">Konwersja klik → zapytanie<strong id="an-conversion">—</strong></div><div class="stat">Zarejestrowane zdarzenia<strong id="an-events">—</strong></div></div>
+<div class="grid2"><div class="card"><h3>Najczęściej oglądane produkty</h3><div class="tablewrap"><table><thead><tr><th>Produkt</th><th>Odsłony</th><th>Kliknięcia „Wynajmij”</th></tr></thead><tbody id="an-top-products"><tr><td colspan="3">—</td></tr></tbody></table></div></div>
+<div class="card"><h3>Najpopularniejsze podstrony</h3><div class="tablewrap"><table><thead><tr><th>Podstrona</th><th>Odsłony</th></tr></thead><tbody id="an-top-pages"><tr><td colspan="2">—</td></tr></tbody></table></div></div></div>
+<div class="grid2"><div class="card"><h3>Źródła wejść</h3><div class="tablewrap"><table><thead><tr><th>Źródło</th><th>Sesje</th></tr></thead><tbody id="an-sources"><tr><td colspan="2">—</td></tr></tbody></table></div></div>
+<div class="card"><h3>Lejek wynajmu</h3><div class="tablewrap"><table><tbody id="an-funnel"><tr><td>—</td></tr></tbody></table></div></div></div>
+<p class="muted">„Unikalne sesje” oznaczają unikalne sesje przeglądarki w danym zakresie, a nie zweryfikowane osoby. Odsłona produktu oznacza wyświetlenie jego karty w katalogu. Zdarzenia nie zawierają imion, e-maili ani numerów telefonów.</p>
 </section>
 <section id="pane-documents" class="pane card">
 <div class="sectionhead"><div><h2>Dokumenty i korespondencja</h2><p class="muted">Generowanie dokumentów dla konkretnego klienta. Dane wpisane w tym formularzu pozostają w bieżącej sesji przeglądarki i nie są zapisywane w bazie.</p></div></div>
@@ -210,6 +223,43 @@ function notice(msg,ok=true){const el=$('message');el.textContent=msg;el.classNa
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
 async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('dn-records');await refreshAll();await loadLessorSettings();}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
+function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function loadSiteAnalytics(){
+ const status=$('analytics-status'),from=$('analytics-from').value,to=$('analytics-to').value;
+ if(!from||!to){status.textContent='Wybierz datę początkową i końcową.';return;}
+ if(from>to){status.textContent='Data początkowa nie może być późniejsza niż końcowa.';return;}
+ status.textContent='Pobieranie danych…';
+ try{
+  const start=new Date(from+'T00:00:00'),end=new Date(to+'T23:59:59.999');
+  const {data,error}=await db.from('site_events').select('event_type,page_path,product_id,product_name,session_id,referrer_host,created_at').gte('created_at',start.toISOString()).lte('created_at',end.toISOString()).order('created_at',{ascending:false}).limit(10000);
+  if(error)throw error;
+  const rows=data||[],count=t=>rows.filter(x=>x.event_type===t).length;
+  const sessions=new Set(rows.map(x=>x.session_id).filter(Boolean));
+  $('an-pageviews').textContent=count('page_view').toLocaleString('pl-PL');
+  $('an-sessions').textContent=sessions.size.toLocaleString('pl-PL');
+  $('an-products').textContent=count('product_view').toLocaleString('pl-PL');
+  $('an-rentclicks').textContent=count('rent_click').toLocaleString('pl-PL');
+  $('an-formstarts').textContent=count('rental_form_start').toLocaleString('pl-PL');
+  $('an-submits').textContent=count('rental_submit_success').toLocaleString('pl-PL');
+  $('an-events').textContent=rows.length.toLocaleString('pl-PL');
+  const clicks=count('rent_click'),submits=count('rental_submit_success');
+  $('an-conversion').textContent=(clicks?((submits/clicks)*100).toFixed(1).replace('.',','):'0,0')+'%';
+  const productMap=new Map();
+  rows.filter(x=>['product_view','rent_click'].includes(x.event_type)).forEach(x=>{const key=x.product_id||x.product_name||'unknown';const item=productMap.get(key)||{name:x.product_name||'Produkt bez nazwy',views:0,clicks:0};if(x.event_type==='product_view')item.views++;if(x.event_type==='rent_click')item.clicks++;productMap.set(key,item);});
+  const products=[...productMap.values()].sort((a,b)=>b.views-a.views||b.clicks-a.clicks).slice(0,10);
+  $('an-top-products').innerHTML=products.length?products.map(x=>'<tr><td>'+analyticsCell(x.name)+'</td><td>'+x.views+'</td><td>'+x.clicks+'</td></tr>').join(''):'<tr><td colspan="3">Brak danych w wybranym okresie.</td></tr>';
+  const pages=new Map();rows.filter(x=>x.event_type==='page_view').forEach(x=>pages.set(x.page_path,(pages.get(x.page_path)||0)+1));
+  $('an-top-pages').innerHTML=[...pages].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([p,n])=>'<tr><td>'+analyticsCell(p)+'</td><td>'+n+'</td></tr>').join('')||'<tr><td colspan="2">Brak danych.</td></tr>';
+  const sourceSessions=new Map();const firstBySession=new Map();
+  rows.filter(x=>x.event_type==='page_view').forEach(x=>{if(!firstBySession.has(x.session_id))firstBySession.set(x.session_id,x.referrer_host||'Wejście bezpośrednie');});
+  firstBySession.forEach(source=>sourceSessions.set(source,(sourceSessions.get(source)||0)+1));
+  $('an-sources').innerHTML=[...sourceSessions].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([source,n])=>'<tr><td>'+analyticsCell(source)+'</td><td>'+n+'</td></tr>').join('')||'<tr><td colspan="2">Brak danych.</td></tr>';
+  const funnel=[['Kliknięcia „Wynajmij”',clicks],['Otwarcia formularza',count('rental_form_start')],['Wysłane zapytania',submits]];
+  $('an-funnel').innerHTML=funnel.map(([label,n])=>'<tr><td>'+label+'</td><td><b>'+n+'</b></td></tr>').join('');
+  status.textContent='Raport obejmuje '+rows.length.toLocaleString('pl-PL')+' zdarzeń. '+(rows.length===10000?'Osiągnięto limit 10 000 zdarzeń — zawęź zakres dat.':'');
+ }catch(e){status.textContent='Nie udało się pobrać statystyk: '+(e.message||e);}
+}
+
 async function loadLessorSettings(){
  const status=$('lessor-status');if(!status)return;
  status.textContent='Wczytywanie danych…';
@@ -234,6 +284,9 @@ async function saveLessorSettings(){
 $('lessor-save')?.addEventListener('click',saveLessorSettings);
 $('lessor-reload')?.addEventListener('click',loadLessorSettings);
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+$('analytics-refresh').addEventListener('click',loadSiteAnalytics);
+$('analytics-from').value=new Date(Date.now()-29*86400000).toISOString().slice(0,10);$('analytics-to').value=new Date().toISOString().slice(0,10);
+document.querySelector('[data-tab="analytics"]').addEventListener('click',()=>loadSiteAnalytics());
 async function refreshStats(){const [a,b,c,d]=await Promise.all([db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','confirmed'),db.from('service_inquiries').select('id',{count:'exact',head:true}).eq('status','new'),db.from('products').select('id',{count:'exact',head:true}).eq('active',true)]);$('pending-count').textContent=a.count??'—';$('confirmed-count').textContent=b.count??'—';$('service-count').textContent=c.count??'—';$('product-count').textContent=d.count??'—';}
 async function retryNotification(btn){btn.disabled=true;btn.textContent='Wysyłanie…';try{const body=btn.dataset.retryKind==='customer'?{customer_confirmation_ids:[btn.dataset.retryNotice]}:{ids:[btn.dataset.retryNotice]};const {data,error}=await db.functions.invoke('retry-notifications',{body});if(error)throw error;if(data?.error)throw new Error(data.error);notice('Ponowienie wysyłki zakończone.');await refreshAll();}catch(e){notice(e.message||'Nie udało się ponowić wysyłki.',false);btn.disabled=false;btn.textContent='Wyślij ponownie';}}
 let clientsCache=[];
