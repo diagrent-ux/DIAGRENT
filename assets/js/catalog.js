@@ -4,6 +4,18 @@
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
+  const categories = ["Sprzęt pomiarowy i diagnostyczny","Elektronarzędzia","Sprzęt budowlany","Sprzęt czyszczący","Sprzęt ogrodowy","Agregaty i urządzenia techniczne"];
+  const categoryFor = value => {
+    const raw = String(value || "").trim();
+    if (categories.includes(raw)) return raw;
+    if (/kamera|termowiz|miernik|detektor|dalmierz|wilgotno/i.test(raw)) return categories[0];
+    if (/wiert|szlifier|pił|młotowiert/i.test(raw)) return categories[1];
+    if (/budow|zagęsz|mieszark|rusztow|przecinark/i.test(raw)) return categories[2];
+    if (/czysz|odkurz|myjk|szorow|osuszacz/i.test(raw)) return categories[3];
+    if (/ogród|kosiark|podkasz|wertyk|żywopłot/i.test(raw)) return categories[4];
+    if (/agregat|kompres|nagrzew/i.test(raw)) return categories[5];
+    return raw || "Pozostały sprzęt";
+  };
   async function render() {
     const { data, error } = await db.from("products")
       .select("id,name,category,description,specifications,daily_price,deposit,image_path,availability_note")
@@ -16,7 +28,11 @@
       target.innerHTML = '<p class="notice">Obecnie nie ma aktywnych produktów w katalogu. Skontaktuj się z nami, aby zapytać o ofertę.</p>';
       return;
     }
-    target.innerHTML = data.map(product => {
+    const normalized = data.map(product => ({ ...product, displayCategory: categoryFor(product.category) }));
+    const presentCategories = categories.filter(category => normalized.some(product => product.displayCategory === category));
+    const filter = document.getElementById("catalog-filters");
+    if (filter) filter.innerHTML = ['<button type="button" class="btn small" data-category="all" aria-pressed="true">Wszystkie</button>', ...presentCategories.map(category => '<button type="button" class="btn small secondary" data-category="' + esc(category) + '" aria-pressed="false">' + esc(category) + '</button>')].join("");
+    target.innerHTML = normalized.map(product => {
       const specs = product.specifications && typeof product.specifications === "object"
         ? Object.entries(product.specifications).map(([key, value]) => '<li><b>' + esc(key) + ':</b> ' + esc(value) + '</li>').join("")
         : "";
@@ -26,8 +42,8 @@
       const image = imageUrl
         ? '<img src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy" style="width:100%;height:220px;object-fit:contain;background:#f5f7fa;border-radius:12px">'
         : '<div class="product-placeholder" style="height:220px">🔧</div>';
-      return '<article class="card">' + image +
-        '<span class="tag">' + esc(product.category || "Sprzęt") + '</span>' +
+      return '<article class="card" data-product-id="' + esc(product.id) + '">' + image +
+        '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 style="font-size:25px;margin:12px 0">' + esc(product.name) + '</h2>' +
         '<p class="muted">' + esc(product.description) + '</p>' +
         (specs ? '<ul class="list">' + specs + '</ul>' : '') +
@@ -37,6 +53,18 @@
         (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
         '<button class="btn" type="button" data-select-product="' + esc(product.id) + '">Zapytaj o ten produkt →</button></article>';
     }).join("");
+    const applyFilter = category => {
+      normalized.forEach(product => {
+        const card = Array.from(target.querySelectorAll("[data-product-id]")).find(item => item.dataset.productId === product.id);
+        if (card) card.hidden = category !== "all" && product.displayCategory !== category;
+      });
+      if (filter) filter.querySelectorAll("[data-category]").forEach(button => {
+        const active = button.dataset.category === category;
+        button.setAttribute("aria-pressed", String(active));
+        button.classList.toggle("secondary", !active);
+      });
+    };
+    if (filter) filter.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => applyFilter(button.dataset.category)));
     target.querySelectorAll("[data-select-product]").forEach(button => button.addEventListener("click", () => {
       const select = document.getElementById("rental-product");
       if (select) {
