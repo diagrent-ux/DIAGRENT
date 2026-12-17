@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
     if (!await enforceRateLimit(supabase, req, "rental-inquiry", 5, 900)) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
-    const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active").eq("id", productId).maybeSingle();
+    const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("id", productId).maybeSingle();
     if (productError) {
       console.error("Rental product lookup failed", { productId, code: productError.code, message: productError.message, details: productError.details });
       throw new Error("Product lookup failed: " + productError.message);
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
-    const totalPrice = Number(product.daily_price) * rentalDays;
+    const baseDailyPrice = Number(product.daily_price);\n    let totalPrice = 0;\n    for (let day = 1; day <= rentalDays; day++) {\n      const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);\n      totalPrice += baseDailyPrice * (1 - discount / 100);\n    }\n    totalPrice = Number(totalPrice.toFixed(2));
     const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
     if (insertError || !inquiry) throw insertError ?? new Error("Rental inquiry was not created");
     let notificationStatus = "sent";
