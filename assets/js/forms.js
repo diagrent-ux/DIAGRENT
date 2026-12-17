@@ -68,7 +68,7 @@
   const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
   function calculate() {
     const product = selectedProduct();
-    if (!start || !end || !product) { const daysEl=document.getElementById("rental-days"), totalEl=document.getElementById("rental-total"), depositEl=document.getElementById("rental-deposit"); if(daysEl)daysEl.textContent="—"; if(totalEl)totalEl.textContent="—"; if(depositEl)depositEl.textContent="—"; return; }
+    if (!start || !end || !product) { const daysEl=document.getElementById("rental-days"), totalEl=document.getElementById("rental-total"), depositEl=document.getElementById("rental-deposit"); if(daysEl)daysEl.textContent="—"; if(totalEl)totalEl.textContent="0 zł"; if(depositEl)depositEl.textContent="0 zł"; return; }
     const depositEl=document.getElementById("rental-deposit"); if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
     if (!start.value || !end.value) return;
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
