@@ -4,6 +4,18 @@
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
+  const inquirySection = document.getElementById("zapytanie");
+  const hideInquiry = () => {
+    if (!inquirySection) return;
+    inquirySection.removeAttribute("data-open");
+    inquirySection.hidden = true;
+    inquirySection.style.display = "none";
+  };
+  // Reset the opt-in form on every fresh visit and when the browser restores
+  // this page from its back-forward cache.
+  hideInquiry();
+  window.addEventListener("pageshow", hideInquiry);
+
   const categories = ["Sprzęt pomiarowy i diagnostyczny","Elektronarzędzia","Sprzęt budowlany","Sprzęt czyszczący","Sprzęt ogrodowy","Agregaty i urządzenia techniczne"];
   const categoryFor = value => {
     const raw = String(value || "").trim();
