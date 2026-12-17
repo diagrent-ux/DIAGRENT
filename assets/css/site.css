@@ -11,3 +11,7 @@
 
 /* Rental inquiry is opt-in on the catalog page. */
 #zapytanie:not([data-open="true"]){display:none!important}
+
+/* Temporary rental price diagnostics */
+.rental-debug{padding:12px 14px;border:1px dashed #b9a58f;border-radius:10px;background:#fffaf4;color:#51483f;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.rental-debug strong{display:block;margin-bottom:5px;font:700 12px/1.5 "DM Sans",Arial,sans-serif;color:#8a4c1d}
