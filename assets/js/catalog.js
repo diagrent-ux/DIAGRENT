@@ -77,6 +77,7 @@
       const inquirySection = document.getElementById("zapytanie");
       if (inquirySection) {
         inquirySection.hidden = false;
+        inquirySection.style.display = "block";
         inquirySection.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }));
