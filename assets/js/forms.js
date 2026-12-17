@@ -58,7 +58,9 @@
   const productSelect = document.getElementById("rental-product");
   let catalogSelectedProduct = null;
   const selectedProduct = () => {
-    const id = productSelect?.value || pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID;
+    // The catalog click is authoritative until the user manually changes the select.
+    // This avoids reading the select's stale value while its options are still loading.
+    const id = pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID || productSelect?.value;
     if (catalogSelectedProduct && String(catalogSelectedProduct.id) === String(id)) {
       const loaded = products.find(p => String(p.id) === String(id));
       return { ...(loaded || {}), ...catalogSelectedProduct };
@@ -162,7 +164,17 @@
       calculate();
     });
   };
-  start?.addEventListener("change", calculate); end?.addEventListener("change", calculate); productSelect?.addEventListener("change", calculate);
+  start?.addEventListener("change", calculate);
+  end?.addEventListener("change", calculate);
+  productSelect?.addEventListener("change", () => {
+    // A manual product choice in the form supersedes the last catalog selection.
+    pendingRentalProductId = productSelect.value || null;
+    window.DIAGRENT_SELECTED_PRODUCT_ID = pendingRentalProductId;
+    if (!pendingRentalProductId || String(catalogSelectedProduct?.id) !== String(pendingRentalProductId)) {
+      catalogSelectedProduct = null;
+    }
+    calculate();
+  });
 
   rentalForm?.addEventListener("submit", async event => {
     event.preventDefault();
