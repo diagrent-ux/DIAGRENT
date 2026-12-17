@@ -251,7 +251,7 @@ async function loadSiteAnalytics(){
   const pages=new Map();rows.filter(x=>x.event_type==='page_view').forEach(x=>pages.set(x.page_path,(pages.get(x.page_path)||0)+1));
   $('an-top-pages').innerHTML=[...pages].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([p,n])=>'<tr><td>'+analyticsCell(p)+'</td><td>'+n+'</td></tr>').join('')||'<tr><td colspan="2">Brak danych.</td></tr>';
   const sourceSessions=new Map();const firstBySession=new Map();
-  rows.filter(x=>x.event_type==='page_view').forEach(x=>{if(!firstBySession.has(x.session_id))firstBySession.set(x.session_id,x.referrer_host||'Wejście bezpośrednie');});
+  rows.slice().reverse().filter(x=>x.event_type==='page_view').forEach(x=>{if(!firstBySession.has(x.session_id))firstBySession.set(x.session_id,x.referrer_host||'Wejście bezpośrednie');});
   firstBySession.forEach(source=>sourceSessions.set(source,(sourceSessions.get(source)||0)+1));
   $('an-sources').innerHTML=[...sourceSessions].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([source,n])=>'<tr><td>'+analyticsCell(source)+'</td><td>'+n+'</td></tr>').join('')||'<tr><td colspan="2">Brak danych.</td></tr>';
   const funnel=[['Kliknięcia „Wynajmij”',clicks],['Otwarcia formularza',count('rental_form_start')],['Wysłane zapytania',submits]];
