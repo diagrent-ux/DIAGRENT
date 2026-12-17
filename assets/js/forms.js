@@ -56,8 +56,14 @@
   const productSelect = document.getElementById("rental-product");
   const selectedProduct = () => products.find(p => p.id === productSelect?.value) || null;
   async function loadReferenceData() {
-    const { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
-    if (!pe) products = p || [];
+    let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
+    // Fallback keeps product selection available until the discount migration is applied in Supabase.
+    if (pe) {
+      const fallback = await db.from("products").select("id,name,daily_price,deposit").eq("active", true).order("created_at", { ascending: true });
+      p = fallback.data;
+      pe = fallback.error;
+    }
+    if (!pe) products = (p || []).map(item => ({ day2_discount_percent: 10, day3_discount_percent: 20, day4plus_discount_percent: 30, ...item }));
     if (productSelect) {
       productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
       const requestedProductId = window.DIAGRENT_SELECTED_PRODUCT_ID;
