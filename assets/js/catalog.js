@@ -24,16 +24,15 @@
       target.innerHTML = '<p class="notice">Nie udało się teraz pobrać oferty. Spróbuj ponownie później lub skontaktuj się telefonicznie.</p>';
       return;
     }
-    if (!data?.length) {
-      const filter = document.getElementById("catalog-filters");
-      if (filter) filter.innerHTML = ['<button type="button" class="btn small" data-category="all" aria-pressed="true">Wszystkie</button>', ...categories.map(category => '<button type="button" class="btn small secondary" data-category="' + esc(category) + '" aria-pressed="false">' + esc(category) + '</button>')].join("");
+    const normalized = (data || []).map(product => ({ ...product, displayCategory: categoryFor(product.category) }));
+    const filter = document.getElementById("catalog-filters");
+    const countFor = category => category === "all" ? normalized.length : normalized.filter(product => product.displayCategory === category).length;
+    const buttonFor = (category, label) => '<button type="button" class="category-filter' + (category === "all" ? ' is-active' : '') + '" data-category="' + esc(category) + '" aria-pressed="' + (category === "all" ? 'true' : 'false') + '"><span>' + esc(label) + '</span><span class="category-count">' + countFor(category) + '</span></button>';
+    if (filter) filter.innerHTML = '<div class="category-filter-grid">' + buttonFor("all", "Wszystkie") + categories.map(category => buttonFor(category, category)).join("") + '</div>';
+    if (!normalized.length) {
       target.innerHTML = '<p class="notice">Obecnie nie ma aktywnych produktów w katalogu. Skontaktuj się z nami, aby zapytać o ofertę.</p>';
       return;
     }
-    const normalized = data.map(product => ({ ...product, displayCategory: categoryFor(product.category) }));
-    const presentCategories = categories;
-    const filter = document.getElementById("catalog-filters");
-    if (filter) filter.innerHTML = ['<button type="button" class="btn small" data-category="all" aria-pressed="true">Wszystkie</button>', ...presentCategories.map(category => '<button type="button" class="btn small secondary" data-category="' + esc(category) + '" aria-pressed="false">' + esc(category) + '</button>')].join("");
     target.innerHTML = normalized.map(product => {
       const specs = product.specifications && typeof product.specifications === "object"
         ? Object.entries(product.specifications).map(([key, value]) => '<li><b>' + esc(key) + ':</b> ' + esc(value) + '</li>').join("")
@@ -63,7 +62,7 @@
       if (filter) filter.querySelectorAll("[data-category]").forEach(button => {
         const active = button.dataset.category === category;
         button.setAttribute("aria-pressed", String(active));
-        button.classList.toggle("secondary", !active);
+        button.classList.toggle("is-active", active);
       });
     };
     if (filter) filter.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => applyFilter(button.dataset.category)));
