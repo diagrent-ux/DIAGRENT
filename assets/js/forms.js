@@ -54,6 +54,11 @@
     if (!pe) products = p || [];
     if (productSelect) {
       productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
+      const requestedProductId = window.DIAGRENT_SELECTED_PRODUCT_ID;
+      if (requestedProductId && products.some(item => item.id === requestedProductId)) {
+        productSelect.value = requestedProductId;
+        productSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     }
     const { data: s, error: se } = await db.from("services").select("id,name").eq("name", "Pomiary termowizyjne").eq("active", true).maybeSingle();
     if (!se) service = s;
