@@ -3,7 +3,8 @@
   const rentalForm = document.getElementById("rental-inquiry-form");
   const serviceForm = document.getElementById("service-inquiry-form");
   const suggestionForm = document.getElementById("equipment-suggestion-form");
-  if (!rentalForm && !serviceForm && !suggestionForm) return;
+  const contactForm = document.getElementById("contact-message-form");
+  if (!rentalForm && !serviceForm && !suggestionForm && !contactForm) return;
 
   const message = (id, text, isError = false) => {
     const el = document.getElementById(id);
@@ -18,6 +19,7 @@
     if (rentalForm) message("rental-form-message", text, true);
     if (serviceForm) message("service-form-message", text, true);
     if (suggestionForm) message("suggestion-form-message", text, true);
+    if (contactForm) message("contact-form-message", text, true);
     return;
   }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
@@ -47,6 +49,7 @@
   if (rentalForm) setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
   if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message");
+  if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
 
   let products = [];
   let service = null;
@@ -111,6 +114,25 @@
       resetCaptcha("rental-turnstile");
     }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
+  });
+
+  contactForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const token = captchaTokens["contact-turnstile"];
+    if (!token) { message("contact-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
+    const button = contactForm.querySelector('button[type="submit"]');
+    button.disabled = true; button.textContent = "Wysyłanie…";
+    const data = new FormData(contactForm);
+    const payload = { name: String(data.get("name") || "").trim(), email: String(data.get("email") || "").trim(), message: String(data.get("message") || "").trim(), turnstile_token: token };
+    try {
+      const { data: result, error } = await db.functions.invoke("contact-message", { body: payload });
+      if (error) throw error;
+      message("contact-form-message", result?.message || "Dziękujemy za wiadomość. Skontaktujemy się z Tobą.");
+      contactForm.reset(); resetCaptcha("contact-turnstile");
+    } catch (err) {
+      message("contact-form-message", err?.message || "Nie udało się wysłać wiadomości. Spróbuj ponownie.", true);
+      resetCaptcha("contact-turnstile");
+    } finally { button.disabled = false; button.textContent = "Wyślij wiadomość →"; }
   });
 
   suggestionForm?.addEventListener("submit", async event => {
