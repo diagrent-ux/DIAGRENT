@@ -12,7 +12,7 @@
   } catch (_) { return; }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const pagePath = location.pathname + location.search.slice(0, 100);
-  const referrerHost = (() => { try { return document.referrer ? new URL(document.referrer).hostname : null; } catch (_) { return null; } })();
+  const referrerHost = (() => { try { const host = document.referrer ? new URL(document.referrer).hostname : null; return host && host !== location.hostname && host !== 'www.' + location.hostname ? host : null; } catch (_) { return null; } })();
   window.DIAGRENT_TRACK = async (eventType, product = null) => {
     const allowed = ['page_view','product_view','rent_click','rental_form_start','rental_submit_success'];
     if (!allowed.includes(eventType)) return;
@@ -38,9 +38,12 @@
       });
       return;
     }
-    if (event.target.closest('#rental-inquiry-form button[type="submit"]')) {
-      window.DIAGRENT_TRACK('rental_form_start');
-    }
+  });
+  let rentalFormStarted = false;
+  document.getElementById('rental-inquiry-form')?.addEventListener('focusin', () => {
+    if (rentalFormStarted) return;
+    rentalFormStarted = true;
+    window.DIAGRENT_TRACK('rental_form_start');
   });
   document.addEventListener('diagrent:rental-success', () => window.DIAGRENT_TRACK('rental_submit_success'));
 })();
