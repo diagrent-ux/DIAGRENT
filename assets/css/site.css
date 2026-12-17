@@ -8,3 +8,6 @@
 .category-count{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:27px;padding:0 7px;border-radius:20px;background:#f4eee7;color:#9b5729;font-size:12px;font-weight:800}
 .category-filter.is-active .category-count{background:#f28b35;color:#fff}
 @media(max-width:420px){.category-filter-grid{grid-template-columns:1fr;gap:8px}.category-filter{min-height:44px;padding:10px 13px}}
+
+/* Rental inquiry is opt-in on the catalog page. */
+#zapytanie:not([data-open="true"]){display:none!important}
