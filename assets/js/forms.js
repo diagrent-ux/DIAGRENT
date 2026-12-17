@@ -88,7 +88,20 @@
       if (error) throw error;
       message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
       rentalForm.reset(); resetCaptcha("rental-turnstile"); calculate();
-    } catch (err) { message("rental-form-message", err.message || "Nie udało się wysłać zapytania. Spróbuj ponownie.", true); resetCaptcha("rental-turnstile"); }
+    } catch (err) {
+      let detail = err?.message || "Nie udało się wysłać zapytania.";
+      try {
+        const response = err?.context;
+        if (response && typeof response.json === "function") {
+          const body = await response.clone().json();
+          if (body?.error) detail = body.error;
+          if (body?.diagnostic) detail += " (" + body.diagnostic + ")";
+        }
+      } catch (_) {}
+      console.error("DIAGRENT rental inquiry failed", err);
+      message("rental-form-message", detail + " Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
+      resetCaptcha("rental-turnstile");
+    }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie o wynajem →"; }
   });
 
