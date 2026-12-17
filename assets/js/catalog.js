@@ -69,6 +69,7 @@
     target.querySelectorAll("[data-select-product]").forEach(button => button.addEventListener("click", () => {
       const select = document.getElementById("rental-product");
       if (select) {
+        window.DIAGRENT_SELECTED_PRODUCT_ID = button.dataset.selectProduct;
         select.value = button.dataset.selectProduct;
         select.dispatchEvent(new Event("change", { bubbles: true }));
       }
