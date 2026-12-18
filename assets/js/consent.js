@@ -76,6 +76,7 @@
     if (action === "save") publish({ analytics: analyticsBox.checked });
   });
   manage.addEventListener("click", open);
+  document.querySelectorAll("[data-privacy-settings]").forEach(link => link.addEventListener("click", event => { event.preventDefault(); open(); }));
   window.DIAGRENT_CONSENT = consent || { necessary: true, analytics: false, marketing: false, updatedAt: null };
   if (!consent) open();
   else manage.hidden = false;
