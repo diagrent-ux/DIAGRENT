@@ -11,3 +11,5 @@
 
 /* Rental inquiry is opt-in on the catalog page. */
 #zapytanie:not([data-open="true"]){display:none!important}
+
+/* DIAGRENT privacy consent UI */
