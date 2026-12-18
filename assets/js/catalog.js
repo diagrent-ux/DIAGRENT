@@ -81,7 +81,13 @@
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
-        requestAnimationFrame(() => inquirySection.scrollIntoView({ behavior: "smooth", block: "start" }));
+        const productSelect = document.getElementById("rental-product");
+        if (productSelect) {
+          productSelect.value = String(requestedProduct.id);
+          productSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const rentalForm = document.getElementById("rental-inquiry-form");
+        window.setTimeout(() => (rentalForm || inquirySection).scrollIntoView({ behavior: "smooth", block: "start" }), 150);
       }
     }
     if (typeof window.DIAGRENT_TRACK === "function") {
