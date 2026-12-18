@@ -59,10 +59,7 @@
   const update = event => {
     active = event.detail?.analytics === true;
     if (active) init();
-    else {
-      window.DIAGRENT_TRACK = undefined;
-      try { sessionStorage.removeItem('diagrent_analytics_session'); } catch (_) {}
-    }
+
   };
   window.addEventListener('diagrent:consent-change', update);
   if (window.DIAGRENT_CONSENT?.analytics === true) { active = true; init(); }
