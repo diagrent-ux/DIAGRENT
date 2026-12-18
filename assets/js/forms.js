@@ -52,6 +52,15 @@
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
 
   let rentalSubmitting = false;
+  const createRentalSubmissionKey = () => {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  };
+  let rentalSubmissionKey = rentalForm ? createRentalSubmissionKey() : null;
   let products = [];
   let pendingRentalProductId = null;
   let service = null;
@@ -189,13 +198,15 @@
     if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
     message("rental-form-message", "Wysyłanie zapytania…");
     const data = new FormData(rentalForm);
-    const payload = { product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
+    const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
     try {
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
       message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
       document.dispatchEvent(new Event("diagrent:rental-success"));
-      rentalForm.reset(); resetCaptcha("rental-turnstile"); calculate();
+      rentalForm.reset();
+      rentalSubmissionKey = createRentalSubmissionKey();
+      resetCaptcha("rental-turnstile"); calculate();
     } catch (err) {
       let detail = err?.message || "Nie udało się wysłać zapytania.";
       try {
