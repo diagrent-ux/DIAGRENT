@@ -217,8 +217,12 @@
           if (body?.diagnostic) detail += " (" + body.diagnostic + ")";
         }
       } catch (_) {}
+      const errorName = err?.name || "Error";
+      const cause = err?.cause?.message ? " | przyczyna: " + err.cause.message : "";
+      const status = err?.context?.status ? " | HTTP " + err.context.status : "";
+      const diagnostic = (errorName + ": " + detail + status + cause).slice(0, 260);
       console.error("DIAGRENT rental inquiry failed", err);
-      message("rental-form-message", detail + " Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
+      message("rental-form-message", "DIAGNOSTYKA (tymczasowo): " + diagnostic + ". Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
       resetCaptcha("rental-turnstile");
     }
     finally {
