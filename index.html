@@ -22,11 +22,8 @@
       <div>
         <div class="eyebrow">Oferta DIAGRENT</div>
         <h2 id="featured-title">Sprzęt dostępny na wynajem</h2>
-        <p class="muted">Przesuń listę, aby zobaczyć kolejne urządzenia i ceny.</p>
       </div>
       <div class="featured-controls">
-        <button type="button" class="featured-arrow" data-featured-prev aria-label="Poprzednie produkty">←</button>
-        <button type="button" class="featured-arrow" data-featured-next aria-label="Następne produkty">→</button>
         <a class="featured-all" href="katalog.html">Cały katalog ↗</a>
       </div>
     </div>
@@ -53,9 +50,6 @@
 .featured-heading .intro{margin:0}
 .featured-heading h2{margin:8px 0}
 .featured-heading p{margin:0}
-.featured-controls{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.featured-arrow{width:42px;height:42px;border:1px solid #ded6ca;border-radius:50%;background:#fff;color:#292929;font-size:23px;cursor:pointer}
-.featured-arrow:hover{background:#ffc21a;border-color:#ffc21a}
 .featured-all{font-size:14px;font-weight:800;color:#292929;margin-left:8px}
 .featured-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,calc((100% - 36px)/3));gap:18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 18px;scrollbar-width:thin}
 .featured-product{min-width:0;background:#fff;border:1px solid #e8e1d8;border-radius:17px;padding:14px;scroll-snap-align:start;box-shadow:0 10px 28px #34291d0a}
@@ -66,7 +60,7 @@
 .featured-price small{font-size:12px;font-weight:500;color:#777}
 .featured-deposit{font-size:12px;color:#777;margin-top:3px}
 .featured-product .btn{width:100%;margin-top:14px;padding:11px 14px}
-@media(max-width:700px){.featured-heading{align-items:flex-start;flex-direction:column}.featured-controls{width:100%}.featured-track{grid-auto-columns:minmax(76%,300px);gap:13px}.featured-product img,.featured-placeholder{height:165px}}
+@media(max-width:700px){.featured-heading{align-items:flex-start;flex-direction:column}.featured-track{grid-auto-columns:minmax(76%,300px);gap:13px}.featured-product img,.featured-placeholder{height:165px}}
 </style>
 <script>
 window.addEventListener("load", () => {
