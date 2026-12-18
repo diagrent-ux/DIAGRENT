@@ -487,3 +487,8 @@
     aspect-ratio:3 / 2 !important;
   }
 }
+
+
+/* DIAGRENT — delikatnie niższy biały pasek nagłówka */
+.nav{min-height:74px}
+@media(max-width:640px){.nav{min-height:64px;padding:8px 0}.logo img{width:214px}}
