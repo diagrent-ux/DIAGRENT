@@ -14,11 +14,27 @@ Deno.serve(async (req) => {
     const startAt = new Date(payload.start_at);
     const endAt = new Date(payload.end_at);
     const captchaToken = String(payload.turnstile_token ?? "");
+    const submissionKey = String(payload.submission_key ?? "").toLowerCase();
     const notes = String(payload.notes ?? "").trim();
-    if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
+    const validSubmissionKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(submissionKey);
+    if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
     if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
-    if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
+
+    // A retry with the same key returns the already-created inquiry without
+    // inserting a second row or sending another notification email.
+    const { data: existingInquiry, error: existingError } = await supabase
+      .from("rental_inquiries").select("id")
+      .eq("submission_key", submissionKey).maybeSingle();
+    if (existingError) throw existingError;
+    if (existingInquiry) return json({
+      success: true,
+      duplicate: true,
+      notification_sent: null,
+      message: "To zapytanie zostało już przyjęte. Nie wysłaliśmy go ponownie."
+    });
+
+    if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     if (!await enforceRateLimit(supabase, req, "rental-inquiry", 5, 900)) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
     const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("id", productId).maybeSingle();
     if (productError) {
@@ -49,7 +65,19 @@ Deno.serve(async (req) => {
       totalPrice += baseDailyPrice * (1 - discount / 100);
     }
     totalPrice = Number(totalPrice.toFixed(2));
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
+    if (insertError?.code === "23505") {
+      const { data: duplicateInquiry, error: duplicateError } = await supabase
+        .from("rental_inquiries").select("id")
+        .eq("submission_key", submissionKey).maybeSingle();
+      if (duplicateError) throw duplicateError;
+      if (duplicateInquiry) return json({
+        success: true,
+        duplicate: true,
+        notification_sent: null,
+        message: "To zapytanie zostało już przyjęte. Nie wysłaliśmy go ponownie."
+      });
+    }
     if (insertError || !inquiry) throw insertError ?? new Error("Rental inquiry was not created");
     let notificationStatus = "sent";
     let notificationError: string | null = null;
