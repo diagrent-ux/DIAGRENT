@@ -62,7 +62,7 @@
   };
   let rentalSubmissionKey = rentalForm ? createRentalSubmissionKey() : null;
   let products = [];
-  let pendingRentalProductId = null;
+  let pendingRentalProductId = new URLSearchParams(window.location.search).get("product_id") || null;
   let service = null;
   const productSelect = document.getElementById("rental-product");
   let catalogSelectedProduct = null;
