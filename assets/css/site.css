@@ -315,3 +315,20 @@
 @media(max-width:420px){
  .thermo-process-photo{min-height:155px}
 }
+
+
+/* DIAGRENT — ilustracyjne ikony procesu zamiast zdjęć */
+.thermo-process-icon-panel{height:210px;position:relative;display:grid;place-items:center;overflow:hidden}
+.thermo-process-icon-panel svg{width:112px;height:112px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1}
+.panel-house{background:radial-gradient(circle at 75% 22%,#fff0bd 0 12%,transparent 13%),linear-gradient(145deg,#fff8e6,#f1e8d2);color:#d5a000}
+.panel-house:after,.panel-camera:after,.panel-report:after{content:"";position:absolute;width:170px;height:170px;border:1px solid currentColor;border-radius:50%;opacity:.16}
+.panel-camera{background:linear-gradient(145deg,#15243a,#263d59);color:#ffd044}
+.panel-camera svg{width:122px;height:122px;filter:drop-shadow(0 10px 12px #0005)}
+.camera-flash{position:absolute;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#4059c8,#b33bb2,#ff9b38);opacity:.85}
+.panel-report{background:linear-gradient(145deg,#fff7df,#eee8d7);color:#26303a}
+.panel-report svg{fill:#fff;filter:drop-shadow(0 8px 12px #26303a18)}
+.report-accent{position:absolute;width:50px;height:50px;border:7px solid #e8b51d;border-left-color:#26303a;border-radius:50%;right:25%;bottom:24%}
+.thermo-outcome-icon{width:46px;height:46px;display:grid;place-items:center;flex-shrink:0;border-radius:15px;background:#fff0c1;color:#d49b00}
+.thermo-outcome-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:800px){.thermo-process-icon-panel{height:100%;min-height:160px}}
+@media(max-width:420px){.thermo-process-icon-panel{min-height:155px}.thermo-process-icon-panel svg{width:88px;height:88px}}
