@@ -21,7 +21,7 @@
     <div class="featured-heading">
       <div>
         
-        <h2 id="featured-title">Wybierz urządzenie</h2>
+        <h2 id="featured-title">Polecane</h2>
       </div>
       <div class="featured-controls">
       </div>
@@ -68,7 +68,7 @@ window.addEventListener("load", () => {
   const next = document.querySelector("[data-featured-next]");
   prev?.addEventListener("click", () => track.scrollBy({left:-track.clientWidth * .85,behavior:"smooth"}));
   next?.addEventListener("click", () => track.scrollBy({left:track.clientWidth * .85,behavior:"smooth"}));
-  db.from("products").select("id,name,description,daily_price,deposit,image_path").eq("active",true).order("created_at",{ascending:true}).limit(10).then(({data,error}) => {
+  db.from("products").select("id,name,description,daily_price,deposit,image_path,featured_order").eq("active",true).eq("featured_on_home",true).order("featured_order",{ascending:true}).order("created_at",{ascending:true}).limit(10).then(({data,error}) => {
     if (error || !data?.length) {
       track.innerHTML = '<p class="notice">Sprawdź pełną ofertę w katalogu DIAGRENT.</p>';
       return;
