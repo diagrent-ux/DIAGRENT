@@ -42,7 +42,7 @@
     const filter = document.getElementById("catalog-filters");
     const countFor = category => category === "all" ? normalized.length : normalized.filter(product => product.displayCategory === category).length;
     const buttonFor = (category, label) => '<button type="button" class="category-filter' + (category === "all" ? ' is-active' : '') + '" data-category="' + esc(category) + '" aria-pressed="' + (category === "all" ? 'true' : 'false') + '"><span>' + esc(label) + '</span><span class="category-count">' + countFor(category) + '</span></button>';
-    if (filter) filter.innerHTML = '<div class="category-filter-grid">' + buttonFor("all", "Wszystkie") + categories.map(category => buttonFor(category, category)).join("") + '</div>';
+    if (filter) { const availableCategories = categories.filter(category => countFor(category) > 0); filter.innerHTML = '<div class="category-filter-grid">' + buttonFor("all", "Wszystkie") + availableCategories.map(category => buttonFor(category, category)).join("") + '</div>'; }
     if (!normalized.length) {
       target.innerHTML = '<p class="notice">Obecnie nie ma aktywnych produktów w katalogu. Skontaktuj się z nami, aby zapytać o ofertę.</p>';
       return;
