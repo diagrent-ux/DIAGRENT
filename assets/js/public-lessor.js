@@ -36,8 +36,7 @@
       if (!row) throw new Error("Dane DIAGRENT nie zostały jeszcze uzupełnione w panelu.");
       ["full_name", "postal_address", "email", "phone"].forEach(key => setText(key, row[key]));
       const pickupPlace = row.pickup_place || "Grodzisk Wielkopolski";
-      const pickupPlaceLocative = pickupPlace.trim() === "Grodzisk Wielkopolski" ? "Grodzisku Wielkopolskim" : pickupPlace;
-      setText("pickup_place", pickupPlaceLocative);
+      setText("pickup_place", pickupPlace);
       setEmail(row.email);
       setPhone(row.phone);
       document.querySelectorAll("[data-lessor-loading]").forEach(node => { node.hidden = true; });
