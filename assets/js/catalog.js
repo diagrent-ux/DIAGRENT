@@ -77,7 +77,7 @@
         const description = inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = "Wynajem: " + requestedProduct.name;
-        if (description) description.textContent = "Wybrano produkt „" + requestedProduct.name + "”. Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
+        if (description) description.textContent = requestedProduct.description || "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
@@ -140,7 +140,7 @@
         const description = inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = product ? "Wynajem: " + product.name : "Wynajem produktu";
-        if (description) description.textContent = "Wybrano produkt „" + (product ? product.name : "produkt") + "”. Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
+        if (description) description.textContent = (product && product.description) || "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
