@@ -402,3 +402,54 @@
  .thermo-process-text h4{font-size:19px}
  .thermo-process-text p{font-size:14px}
 }
+
+
+/* FIX: pełna szerokość treści kart procesu na telefonach i komputerach */
+.thermo-process-grid{
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  width:100% !important;
+  max-width:920px !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+}
+.thermo-process-card{
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
+  padding:30px 32px !important;
+}
+.thermo-process-text{
+  display:block !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  padding:0 !important;
+  box-sizing:border-box !important;
+}
+.thermo-process-step{
+  display:block !important;
+  width:auto !important;
+  max-width:100% !important;
+  white-space:normal !important;
+  overflow-wrap:normal !important;
+  line-height:1.5 !important;
+}
+.thermo-process-text h4,
+.thermo-process-text p{
+  width:100% !important;
+  max-width:none !important;
+  overflow-wrap:break-word;
+}
+@media(max-width:800px){
+  .thermo-process-card{padding:24px 22px !important}
+  .thermo-process-text h4{font-size:20px !important}
+  .thermo-process-text p{font-size:15px !important;line-height:1.6 !important}
+}
+@media(max-width:420px){
+  .thermo-process-card{padding:22px 20px !important}
+  .thermo-process-step{font-size:11px !important}
+  .thermo-process-text h4{font-size:19px !important}
+  .thermo-process-text p{font-size:14px !important}
+}
