@@ -44,12 +44,6 @@
       <div class="dc-actions"><button type="button" class="primary" data-dc="save">Zapisz wybór</button><button type="button" data-dc="back">Wróć</button></div>
     </div>`;
   document.body.appendChild(root);
-  const manage = document.createElement("button");
-  manage.id = "diagrent-privacy-open";
-  manage.type = "button";
-  manage.textContent = "Ustawienia prywatności";
-  manage.setAttribute("aria-label","Otwórz ustawienia prywatności");
-  document.body.appendChild(manage);
   const settings = root.querySelector(".dc-settings");
   const analyticsBox = root.querySelector("[data-dc-analytics]");
   const publish = next => {
@@ -59,13 +53,11 @@
     window.dispatchEvent(new CustomEvent("diagrent:consent-change", { detail: consent }));
     root.hidden = true;
     settings.hidden = true;
-    manage.hidden = false;
   };
   const open = () => {
     analyticsBox.checked = consent?.analytics === true;
     root.hidden = false;
     settings.hidden = true;
-    manage.hidden = true;
   };
   root.addEventListener("click", event => {
     const action = event.target.closest("[data-dc]")?.dataset.dc;
@@ -75,9 +67,7 @@
     if (action === "back") settings.hidden = true;
     if (action === "save") publish({ analytics: analyticsBox.checked });
   });
-  manage.addEventListener("click", open);
   document.querySelectorAll("[data-privacy-settings]").forEach(link => link.addEventListener("click", event => { event.preventDefault(); open(); }));
   window.DIAGRENT_CONSENT = consent || { necessary: true, analytics: false, marketing: false, updatedAt: null };
   if (!consent) open();
-  else manage.hidden = false;
 })();
