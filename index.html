@@ -14,7 +14,7 @@
 
 <header><div class="wrap nav"><a class="logo" href="index.html" aria-label="DIAGRENT — strona główna"><img src="assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><button class="menu" aria-label="Menu">☰</button><nav><a href="index.html" class="active">Strona główna</a><a href="katalog.html">Oferta wynajmu</a><a href="uslugi.html">Usługi</a><a href="zasady-wynajmu.html">Zasady wynajmu</a><a href="o-nas.html">O nas</a><a href="faq.html">FAQ</a><a href="kontakt.html">Kontakt</a></nav><a class="navbtn" href="katalog.html">Wybierz sprzęt ↗</a></div></header>
 <main>
-<section class="page-hero"><div class="wrap"><h1>Sprzęt do zadań specjalnych.</h1><p>Wybierz urządzenie, sprawdź cenę i wynajmij na dogodny termin. Odbiór osobisty w <span data-site-field="pickup_place">Grodzisku Wielkopolskim</span>.</p><div class="hero-actions"><a class="btn" href="#featured-title">Przejdź do oferty ↓</a></div></div></section>
+<section class="page-hero"><div class="wrap"><h1>Sprzęt do zadań specjalnych.</h1><p>Wybierz urządzenie, sprawdź cenę i wynajmij na dogodny termin. Odbiór osobisty w <span data-site-field="pickup_place">Grodzisku Wielkopolskim</span>.</p><div class="hero-actions"><a class="btn" href="#catalog-title">Przejdź do oferty ↓</a></div></div></section>
 
 <section class="section home-featured" aria-labelledby="featured-title" hidden>
   <div class="wrap">
@@ -37,6 +37,7 @@
 
 
 <style>
+.home-catalog{padding-top:34px !important}.home-catalog .intro{margin-bottom:20px}.home-catalog #catalog-filters{margin-bottom:18px !important}.home-catalog .category-filter-grid{display:flex;flex-wrap:wrap;gap:8px}.home-catalog .category-filter{min-height:40px;padding:8px 13px;border-radius:999px;font-size:13px}.home-catalog .category-count{margin-left:3px}
 .home-featured{background:#f7f4ef;overflow:hidden;padding:18px 0 14px !important}
 .featured-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:0 0 2px !important;padding:0}
 .featured-heading .intro{margin:0}
@@ -85,8 +86,8 @@ window.addEventListener("load", () => {
 </script>
 
 <!-- Pełna oferta wynajmu przeniesiona także na stronę główną; katalog.html pozostaje bez zmian. -->
-<section class="section"><div class="wrap">
-<div class="intro"><h2>Dostępne produkty</h2></div><div id="catalog-filters" class="actions" aria-label="Filtruj produkty według kategorii" style="margin:0 0 24px;flex-wrap:wrap"></div>
+<section class="section home-catalog"><div class="wrap">
+<div class="intro"><h2 id="catalog-title">Wynajem sprzętu</h2><p>Wybierz urządzenie i sprawdź warunki wynajmu.</p></div><div id="catalog-filters" class="actions" aria-label="Filtruj produkty według kategorii" style="margin:0 0 24px;flex-wrap:wrap"></div>
 <div id="public-products" class="grid" aria-live="polite"><p class="notice">Ładowanie aktualnej oferty…</p></div>
 <section id="zapytanie" class="section" style="padding-bottom:0;display:none" hidden><div class="intro"><div class="eyebrow">Zapytanie o wynajem</div><h2>Wyślij zapytanie</h2><p>Wybierz termin i podaj dane kontaktowe. Sprawdzimy dostępność i skontaktujemy się z Tobą.</p></div>
 <form id="rental-inquiry-form" class="formbox">
