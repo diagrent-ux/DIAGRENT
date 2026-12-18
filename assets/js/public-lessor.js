@@ -16,9 +16,9 @@
     });
   };
   const setPhone = value => {
-    document.querySelectorAll("[data-site-phone-link]").forEach(node => {
+    document.querySelectorAll("[data-site-phone-link], [data-site-whatsapp-link]").forEach(node => {
       if (value) {
-        node.href = "tel:" + String(value).replace(/[^+\\d]/g, "");
+        node.href = node.hasAttribute("data-site-whatsapp-link") ? "https://wa.me/" + String(value).replace(/\\D/g, "") : "tel:" + String(value).replace(/[^+\\d]/g, "");
         node.textContent = value;
       } else {
         node.removeAttribute("href");
