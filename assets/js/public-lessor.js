@@ -1,14 +1,29 @@
 (() => {
-  const fields = ["full_name", "postal_address", "email", "phone"];
   const setText = (key, value) => {
-    document.querySelectorAll('[data-lessor-field="' + key + '"]').forEach(node => {
+    document.querySelectorAll('[data-lessor-field="' + key + '"], [data-site-field="' + key + '"]').forEach(node => {
       node.textContent = value || "Nie uzupełniono";
     });
   };
   const setEmail = value => {
-    document.querySelectorAll('[data-lessor-email-link]').forEach(node => {
-      if (value) { node.href = "mailto:" + value; node.textContent = value; }
-      else { node.removeAttribute("href"); node.textContent = "Nie uzupełniono"; }
+    document.querySelectorAll('[data-lessor-email-link], [data-site-email-link]').forEach(node => {
+      if (value) {
+        node.href = "mailto:" + value;
+        if (node.hasAttribute("data-site-email-link")) node.textContent = value;
+      } else {
+        node.removeAttribute("href");
+        node.textContent = "Nie uzupełniono";
+      }
+    });
+  };
+  const setPhone = value => {
+    document.querySelectorAll("[data-site-phone-link]").forEach(node => {
+      if (value) {
+        node.href = "tel:" + String(value).replace(/[^+\\d]/g, "");
+        node.textContent = value;
+      } else {
+        node.removeAttribute("href");
+        node.textContent = "Nie uzupełniono";
+      }
     });
   };
   async function load() {
@@ -18,18 +33,20 @@
       const { data, error } = await db.rpc("public_lessor_details");
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
-      if (!row) throw new Error("Dane usługodawcy nie zostały jeszcze uzupełnione w panelu.");
-      fields.forEach(key => setText(key, row[key]));
+      if (!row) throw new Error("Dane DIAGRENT nie zostały jeszcze uzupełnione w panelu.");
+      ["full_name", "postal_address", "email", "phone"].forEach(key => setText(key, row[key]));
+      setText("pickup_place", row.pickup_place || "Grodzisk Wielkopolski");
       setEmail(row.email);
+      setPhone(row.phone);
       document.querySelectorAll("[data-lessor-loading]").forEach(node => { node.hidden = true; });
       document.querySelectorAll("[data-lessor-error]").forEach(node => { node.hidden = true; });
     } catch (error) {
       document.querySelectorAll("[data-lessor-loading]").forEach(node => { node.hidden = true; });
       document.querySelectorAll("[data-lessor-error]").forEach(node => {
         node.hidden = false;
-        node.textContent = "Nie udało się pobrać danych usługodawcy. " + (error?.message || "");
+        node.textContent = "Nie udało się pobrać danych DIAGRENT. " + (error?.message || "");
       });
-      console.error("DIAGRENT public lessor details unavailable", error);
+      console.error("DIAGRENT public settings unavailable", error);
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load, { once: true });
