@@ -48,3 +48,23 @@
 .thermo-savings-points span{font-size:14px;color:#666}
 .thermo-savings .thermo-savings-note{font-size:12px;margin:0;color:#777}
 @media(max-width:850px){.thermo-savings{min-height:0}}
+
+/* DIAGRENT — mocna sekcja korzyści pomiaru termowizyjnego */
+.thermo-savings{min-height:0;padding:clamp(25px,4vw,54px);border-radius:24px;background:linear-gradient(135deg,#202020 0%,#30302d 68%,#454035 100%);color:#fff;overflow:hidden;position:relative}
+.thermo-savings:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,190,0,.2);border-radius:50%;right:-100px;top:-120px;box-shadow:0 0 0 35px rgba(255,190,0,.035),0 0 0 75px rgba(255,190,0,.025);pointer-events:none}
+.thermo-savings-top{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:32px;position:relative;z-index:1}
+.thermo-savings-kicker{font-size:12px;font-weight:800;letter-spacing:.13em;color:#ffc21a}
+.thermo-savings-mark{font-size:10px;letter-spacing:.1em;color:#aaa}
+.thermo-savings-main{display:grid;grid-template-columns:minmax(210px,.85fr) 1.15fr;gap:clamp(24px,5vw,64px);align-items:center;position:relative;z-index:1}
+.thermo-savings-stat{border-right:1px solid rgba(255,255,255,.18);padding-right:25px}
+.thermo-savings-stat strong{font-size:clamp(66px,10vw,112px);line-height:.95;letter-spacing:-.07em;color:#ffc21a;white-space:nowrap}
+.thermo-savings-stat strong span{font-size:.48em;letter-spacing:-.03em}
+.thermo-savings-stat p{font-size:17px;line-height:1.45;color:#eee;max-width:290px;margin:18px 0 0}
+.thermo-savings-copy h3{font-size:clamp(25px,3.2vw,38px);line-height:1.12;margin:0 0 17px;color:#fff}
+.thermo-savings-copy p{font-size:15px;line-height:1.65;color:#d0d0ce;margin:0 0 12px}
+.thermo-savings-bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:38px;position:relative;z-index:1}
+.thermo-savings-bottom>div{border-top:2px solid #ffc21a;padding:15px 12px 0 0;display:flex;gap:12px;align-items:flex-start}
+.thermo-savings-bottom b{font-size:13px;color:#ffc21a}
+.thermo-savings-bottom span{font-size:13px;line-height:1.45;color:#f1f1ef}
+.thermo-savings .thermo-savings-note{font-size:10px;line-height:1.5;color:#aaa;margin:24px 0 0;position:relative;z-index:1}
+@media(max-width:700px){.thermo-savings{padding:25px 22px;border-radius:18px}.thermo-savings-top{align-items:flex-start;flex-direction:column;margin-bottom:25px}.thermo-savings-main{grid-template-columns:1fr;gap:22px}.thermo-savings-stat{border-right:0;border-bottom:1px solid rgba(255,255,255,.18);padding:0 0 20px}.thermo-savings-stat strong{font-size:82px}.thermo-savings-stat p{max-width:none;font-size:15px;margin-top:8px}.thermo-savings-bottom{grid-template-columns:1fr;gap:10px;margin-top:28px}.thermo-savings-bottom>div{padding-top:10px}.thermo-savings-copy h3{font-size:27px}}
