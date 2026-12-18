@@ -453,3 +453,37 @@
   .thermo-process-text h4{font-size:19px !important}
   .thermo-process-text p{font-size:14px !important}
 }
+
+
+/* FIX: zdjęcie główne termowizji — bez pustego pola i przycinania do paska */
+.thermo-visual.thermo-visual-image{
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:3 / 2 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#202733 !important;
+}
+.thermo-visual.thermo-visual-image img{
+  position:static !important;
+  display:block !important;
+  width:100% !important;
+  max-width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  aspect-ratio:3 / 2 !important;
+  object-fit:cover !important;
+  object-position:center 42% !important;
+}
+@media(max-width:800px){
+  .thermo-visual.thermo-visual-image{
+    width:100% !important;
+    max-width:100% !important;
+    aspect-ratio:3 / 2 !important;
+  }
+  .thermo-visual.thermo-visual-image img{
+    aspect-ratio:3 / 2 !important;
+  }
+}
