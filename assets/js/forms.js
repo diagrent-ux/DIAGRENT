@@ -196,7 +196,6 @@
     rentalForm.setAttribute("aria-busy", "true");
     const button = rentalForm.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
-    message("rental-form-message", "Wysyłanie zapytania…");
     const data = new FormData(rentalForm);
     const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
     try {
