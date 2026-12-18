@@ -370,7 +370,7 @@ async function printRentalContract(x,productName){
  try{
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
-  const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
+  const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone,default_pickup_place').eq('id',1).maybeSingle();
   if(le)throw le;
   if(!lessor?.full_name||!lessor?.postal_address)throw new Error('Uzupełnij i zapisz dane wynajmującego w zakładce Ustawienia.');
   const {data:product,error:pe}=await db.from('products').select('name,daily_price,deposit').eq('id',x.product_id).maybeSingle();
