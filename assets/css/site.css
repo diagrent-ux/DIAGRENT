@@ -36,3 +36,15 @@
 .thermo-visual-caption span{width:8px;height:8px;background:#f2a900;border-radius:50%}
 @media(max-width:850px){.thermo-card{grid-template-columns:1fr;gap:22px}.thermo-copy{padding:12px 8px 0}.thermo-visual,.thermo-visual svg{min-height:420px}}
 @media(max-width:520px){.thermo-section{padding-top:30px}.thermo-card{padding:15px;border-radius:19px;gap:18px}.thermo-copy h2{font-size:32px}.thermo-lead{font-size:17px}.thermo-benefit{grid-template-columns:44px 1fr;gap:11px}.thermo-benefit-icon{width:43px;height:43px}.thermo-benefit h3{font-size:15px}.thermo-benefit p{font-size:13px}.thermo-visual,.thermo-visual svg{min-height:340px}}
+
+/* DIAGRENT — sekcja korzyści z pomiaru termowizyjnego */
+.thermo-savings{min-height:580px;border-radius:19px;padding:clamp(28px,4vw,48px);background:#f5f2eb;display:flex;flex-direction:column;justify-content:center;color:#252525}
+.thermo-savings-label{font-size:12px;font-weight:800;letter-spacing:.12em;color:#a87900;margin-bottom:18px}
+.thermo-savings h3{font-size:clamp(27px,3vw,38px);line-height:1.12;margin:0 0 18px}
+.thermo-savings>p{font-size:16px;line-height:1.65;color:#555;margin:0 0 24px}
+.thermo-savings-points{display:grid;gap:14px;margin:4px 0 22px}
+.thermo-savings-points>div{border-left:4px solid #f2b600;padding:5px 0 5px 14px;display:grid;gap:3px}
+.thermo-savings-points strong{font-size:17px}
+.thermo-savings-points span{font-size:14px;color:#666}
+.thermo-savings .thermo-savings-note{font-size:12px;margin:0;color:#777}
+@media(max-width:850px){.thermo-savings{min-height:0}}
