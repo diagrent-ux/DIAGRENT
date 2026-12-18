@@ -344,3 +344,26 @@
 .thermo-process-icon-panel svg{
   stroke-width:4 !important;
 }
+
+
+/* DIAGRENT — proste, czytelne ikony procesu pomiarowego */
+.thermo-process-grid{align-items:stretch}
+.thermo-process-card{display:flex;flex-direction:column;align-items:flex-start;padding:26px;gap:18px;min-height:0}
+.thermo-process-icon{width:64px;height:64px;display:grid;place-items:center;flex:0 0 64px;border-radius:18px;background:#fff3c9;color:#d4a000}
+.thermo-process-icon svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.thermo-process-text{padding:0}
+.thermo-process-text h4{font-size:18px}
+.thermo-process-text p{font-size:14px}
+@media(max-width:800px){
+ .thermo-process-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;padding:20px;gap:16px;min-height:0}
+ .thermo-process-icon{width:56px;height:56px;flex-basis:56px;border-radius:16px}
+ .thermo-process-icon svg{width:32px;height:32px}
+ .thermo-process-text{padding:0}
+ .thermo-process-text h4{font-size:16px}
+ .thermo-process-text p{font-size:13px}
+}
+@media(max-width:420px){
+ .thermo-process-card{grid-template-columns:52px minmax(0,1fr);padding:16px;gap:13px}
+ .thermo-process-icon{width:50px;height:50px;flex-basis:50px}
+ .thermo-process-icon svg{width:29px;height:29px}
+}
