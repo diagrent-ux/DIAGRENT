@@ -20,7 +20,7 @@
         <div class="thermo-new-label"><span></span> TERMOWIZJA BUDYNKÓW · DIAGRENT</div>
         <h2>Nie zgaduj,<br><em>sprawdź</em> swój dom.</h2>
         <p class="thermo-new-lead">Zobacz rozkład temperatur i dowiedz się, które miejsca w budynku wymagają uwagi — zanim zaczniesz remontować lub ponosić kolejne koszty ogrzewania.</p>
-        <a class="thermo-new-button" href="#formularz">Umów pomiar <b aria-hidden="true">↗</b></a>
+        <a class="thermo-new-button" href="#formularz" data-reveal-service-form>Umów pomiar <b aria-hidden="true">↗</b></a>
         <div class="thermo-new-proof"><span class="thermo-proof-check">✓</span> Bez kucia i ingerencji w ściany <i></i> <span class="thermo-proof-check">✓</span> Obraz termiczny i omówienie wyników</div>
       </div>
       <div class="thermo-visual thermo-visual-image">
@@ -37,7 +37,7 @@
     <p class="thermo-new-disclaimer">Termowizja obrazuje temperaturę powierzchni. Może wskazać obszary związane z wilgocią lub kondensacją, ale sama nie mierzy wilgotności i nie potwierdza przyczyny problemu.</p>
   </div>
 </section>
-<section class="section alt" id="formularz"><div class="wrap"><div class="intro"><div class="eyebrow">Kontakt / Zlecenie</div><h2>Zapytanie o pomiary termowizyjne</h2><p>Podaj podstawowe informacje o nieruchomości i opisz, czego dotyczy problem. Wycena jest indywidualna.</p></div>
+<section class="section alt" id="formularz" hidden><div class="wrap"><div class="intro"><div class="eyebrow">Kontakt / Zlecenie</div><h2>Zapytanie o pomiary termowizyjne</h2><p>Podaj podstawowe informacje o nieruchomości i opisz, czego dotyczy problem. Wycena jest indywidualna.</p></div>
 <form id="service-inquiry-form" class="formbox">
 <div class="formgrid">
 <div class="field"><label for="service-first-name">Imię</label><input id="service-first-name" name="first_name" autocomplete="given-name" required></div>
@@ -54,6 +54,18 @@
 </main>
 <footer><div class="wrap foot"><b>DIAGRENT</b><span>© <span data-year></span> DIAGRENT · <span data-site-field="pickup_place">Grodzisk Wielkopolski</span> · <a href="polityka-prywatnosci.html">Polityka prywatności</a> · <a href="polityka-cookies.html">Polityka cookies</a> · <a href="#" data-privacy-settings>Ustawienia prywatności</a></span></div></footer>
 <script src="assets/js/site.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const trigger = document.querySelector("[data-reveal-service-form]");
+  const formSection = document.getElementById("formularz");
+  if (!trigger || !formSection) return;
+  trigger.addEventListener("click", function (event) {
+    event.preventDefault();
+    formSection.hidden = false;
+    formSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+});
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
 <script src="assets/js/supabase-config.js"></script>
