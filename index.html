@@ -16,7 +16,7 @@
 <main>
 <section class="page-hero"><div class="wrap"><h1>Sprzęt do zadań specjalnych.</h1><p>Wybierz urządzenie, sprawdź cenę i wynajmij na dogodny termin. Odbiór osobisty w <span data-site-field="pickup_place">Grodzisku Wielkopolskim</span>.</p><div class="hero-actions"><a class="btn" href="#featured-title">Przejdź do oferty ↓</a></div></div></section>
 
-<section class="section home-featured" aria-labelledby="featured-title">
+<section class="section home-featured" aria-labelledby="featured-title" hidden>
   <div class="wrap">
     <div class="featured-heading">
       <div>
@@ -56,9 +56,10 @@
 <script>
 window.addEventListener("load", () => {
   const track = document.getElementById("featured-products");
-  if (!track) return;
+  const section = track?.closest(".home-featured");
+  if (!track || !section) return;
   if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) {
-    track.innerHTML = '<p class="notice">Nie udało się połączyć z katalogiem. Odśwież stronę lub przejdź do <a href="katalog.html">pełnego katalogu</a>.</p>';
+    section.hidden = true;
     return;
   }
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
@@ -70,7 +71,7 @@ window.addEventListener("load", () => {
   next?.addEventListener("click", () => track.scrollBy({left:track.clientWidth * .85,behavior:"smooth"}));
   db.from("products").select("id,name,description,daily_price,deposit,image_path,featured_order").eq("active",true).eq("featured_on_home",true).order("featured_order",{ascending:true}).order("created_at",{ascending:true}).limit(10).then(({data,error}) => {
     if (error || !data?.length) {
-      track.innerHTML = '<p class="notice">Sprawdź pełną ofertę w katalogu DIAGRENT.</p>';
+      section.hidden = true;
       return;
     }
     track.innerHTML = data.map(product => {
@@ -78,6 +79,7 @@ window.addEventListener("load", () => {
       const visual = url ? '<img src="' + esc(url) + '" alt="' + esc(product.name) + '" loading="lazy">' : '<div class="featured-placeholder" aria-hidden="true">⌁</div>';
       return '<article class="featured-product">' + visual + '<h3>' + esc(product.name) + '</h3><div class="featured-price">' + money(product.daily_price) + ' <small>/ doba</small></div><div class="featured-deposit">Kaucja zwrotna: ' + money(product.deposit) + '</div><a class="btn" href="katalog.html?product_id=' + encodeURIComponent(product.id) + '#rental-inquiry-form">Wynajmij →</a></article>';
     }).join("");
+    section.hidden = false;
   });
 })();
 </script>
