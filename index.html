@@ -92,7 +92,7 @@ window.addEventListener("load", () => {
 <section id="zapytanie" class="section" style="padding-bottom:0;display:none" hidden><div class="intro"><div class="eyebrow">Zapytanie o wynajem</div><h2>Wyślij zapytanie</h2><p>Wybierz termin i podaj dane kontaktowe. Sprawdzimy dostępność i skontaktujemy się z Tobą.</p></div>
 <form id="rental-inquiry-form" class="formbox">
 <div class="formgrid">
-<div class="field full"><label for="rental-product">Wybierz produkt</label><select id="rental-product" name="product_id" required><option value="">Ładowanie produktów…</option></select></div>
+<select id="rental-product" name="product_id" aria-hidden="true" tabindex="-1" hidden><option value="">Wybierz produkt</option></select>
 <div class="field"><label for="rental-start">Data i godzina odbioru</label><input id="rental-start" name="start_at" type="datetime-local" required></div>
 <div class="field"><label for="rental-end">Data i godzina zwrotu</label><input id="rental-end" name="end_at" type="datetime-local" required></div>
 <div class="field"><label for="rental-first-name">Imię</label><input id="rental-first-name" name="first_name" autocomplete="given-name" required></div>
