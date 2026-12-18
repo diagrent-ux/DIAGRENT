@@ -51,6 +51,7 @@
   if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message");
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
 
+  let rentalSubmitting = false;
   let products = [];
   let pendingRentalProductId = null;
   let service = null;
@@ -176,11 +177,17 @@
 
   rentalForm?.addEventListener("submit", async event => {
     event.preventDefault();
+    // Block repeated submit events, including Enter-key and programmatic submissions.
+    if (rentalSubmitting) return;
     const product = selectedProduct();
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
     const token = captchaTokens["rental-turnstile"];
     if (!token) { message("rental-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
-    const button = rentalForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Wysyłanie…";
+    rentalSubmitting = true;
+    rentalForm.setAttribute("aria-busy", "true");
+    const button = rentalForm.querySelector('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
+    message("rental-form-message", "Wysyłanie zapytania…");
     const data = new FormData(rentalForm);
     const payload = { product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
     try {
@@ -203,7 +210,11 @@
       message("rental-form-message", detail + " Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
       resetCaptcha("rental-turnstile");
     }
-    finally { button.disabled = false; button.textContent = "Wynajmij"; }
+    finally {
+      rentalSubmitting = false;
+      rentalForm.removeAttribute("aria-busy");
+      if (button) { button.disabled = false; button.textContent = "Wynajmij"; }
+    }
   });
 
   contactForm?.addEventListener("submit", async event => {
