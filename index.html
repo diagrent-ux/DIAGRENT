@@ -67,9 +67,13 @@
 @media(max-width:700px){.featured-heading{align-items:flex-start;flex-direction:column}.featured-controls{width:100%}.featured-track{grid-auto-columns:minmax(76%,300px);gap:13px}.featured-product img,.featured-placeholder{height:165px}}
 </style>
 <script>
-(() => {
+window.addEventListener("load", () => {
   const track = document.getElementById("featured-products");
-  if (!track || !window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) return;
+  if (!track) return;
+  if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) {
+    track.innerHTML = '<p class="notice">Nie udało się połączyć z katalogiem. Odśwież stronę lub przejdź do <a href="katalog.html">pełnego katalogu</a>.</p>';
+    return;
+  }
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
