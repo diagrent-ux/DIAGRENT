@@ -32,7 +32,7 @@
   };
   async function render() {
     const { data, error } = await db.from("products")
-      .select("id,name,category,description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
+      .select("id,name,category,description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
       .eq("active", true).order("created_at", { ascending: true });
     if (error) {
       target.innerHTML = '<p class="notice">Nie udało się teraz pobrać oferty. Spróbuj ponownie później lub skontaktuj się telefonicznie.</p>';
@@ -60,7 +60,8 @@
       return '<article class="card" data-product-id="' + esc(product.id) + '">' + image +
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 style="font-size:25px;margin:12px 0">' + esc(product.name) + '</h2>' +
-        '<p class="muted">' + esc(product.description) + '</p>' +
+        (product.description ? '<p class="muted">' + esc(product.description) + '</p>' : '') +
+        (product.rental_description ? '<p>' + esc(product.rental_description) + '</p>' : '') +
         (specs ? '<ul class="list">' + specs + '</ul>' : '') +
         '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:18px 0">' +
         '<div><div class="eyebrow">Cena wynajmu</div><strong style="font-size:25px;color:var(--navy)">' + money(product.daily_price) + ' <small style="font-size:13px">/ doba</small></strong></div>' +
@@ -77,7 +78,7 @@
         const description = inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = "Wynajem: " + requestedProduct.name;
-        if (description) description.textContent = requestedProduct.description || "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
+        if (description) description.textContent = requestedProduct.rental_description || "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
@@ -140,7 +141,7 @@
         const description = inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = product ? "Wynajem: " + product.name : "Wynajem produktu";
-        if (description) description.textContent = (product && product.description) || "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
+        if (description) description.textContent = (product && product.rental_description) || "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
