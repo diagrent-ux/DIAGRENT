@@ -26,15 +26,23 @@ Deno.serve(async(req)=>{
   if(req.method==="OPTIONS") return new Response("ok",{headers:corsHeaders});
   if(req.method!=="POST") return json({error:"Method not allowed"},405);
   try{
-    // Cron invokes at 06:00 and 07:00 UTC; proceed only at 08:00 Europe/Warsaw.
-    const localParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-    const local = Object.fromEntries(localParts.map((part) => [part.type, part.value]));
-    if (local.weekday !== "Sun" || local.hour !== "08") return json({ success: true, skipped: true, reason: "Not 08:00 Europe/Warsaw" });
     const auth=req.headers.get("authorization")??"";
     if(auth!=="Bearer "+env("DIAGRENT_BACKUP_SECRET")) return json({error:"Unauthorized"},401);
+    const requestBody = await req.json().catch(() => ({}));
+    const manual = requestBody?.manual === true;
+    // Scheduled runs proceed only at 08:00 Europe/Warsaw. An authenticated manual
+    // invocation may bypass this time gate without changing the cron schedule.
+    if (!manual) {
+      const localParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      const local = Object.fromEntries(localParts.map((part) => [part.type, part.value]));
+      if (local.weekday !== "Sun" || local.hour !== "08") return json({ success: true, skipped: true, reason: "Not 08:00 Europe/Warsaw" });
+    }
     const db=createClient(env("SUPABASE_URL"),env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false}});
-    const tables=["products","services","rental_inquiries","service_inquiries","availability_blocks"];
-    const backup:any={application:"DIAGRENT",format_version:1,created_at:new Date().toISOString(),tables:{}};
+    // Include all persistent application tables found in the repository migrations.
+    // request_rate_limits is intentionally excluded: it contains short-lived hashed
+    // rate-limit state, not business records, and is automatically cleaned up.
+    const tables=["profiles","products","services","rental_inquiries","service_inquiries","availability_blocks","dn_records","rental_contracts","rental_protocols","rental_customer_details","rental_documents","lessor_settings","site_events"];
+    const backup:any={application:"DIAGRENT",format_version:2,created_at:new Date().toISOString(),manual_run:manual,tables:{}};
     for(const table of tables){
       const rows:any[]=[]; let from=0;
       while(true){
@@ -48,7 +56,7 @@ Deno.serve(async(req)=>{
     const maxPartBytes=8*1024*1024;
     const archives: {name:string;bytes:Uint8Array;files:number}[]=[];
     let currentZip=new JSZip(); let currentBytes=0; let currentFiles=0; let fileCount=0;
-    for(const bucket of ["product-images","service-attachments"]){
+    for(const bucket of ["product-images","service-attachments","rental-documents"]){
       const paths=await listFiles(db,bucket);
       for(const path of paths){
         const {data,error}=await db.storage.from(bucket).download(path);
@@ -79,13 +87,13 @@ Deno.serve(async(req)=>{
     // after every ZIP part has been accepted by the mailer.
     for(let i=0;i<archives.length;i++){
       const part=archives[i];
-      await sendMail("DIAGRENT – pliki "+(i+1)+"/"+archives.length,`<h2>Archiwum plików DIAGRENT</h2><p>Część ${i+1} z ${archives.length}. Zawiera ${part.files} plików.</p><p>To część ${i+1}/${archives.length} cotygodniowej kopii. Kompletność potwierdza osobny e-mail z kopią bazy JSON.</p>`,[
+      await sendMail("DIAGRENT – pliki "+(i+1)+"/"+archives.length,`<h2>Archiwum plików DIAGRENT</h2><p>Część ${i+1} z ${archives.length}. Zawiera ${part.files} plików.</p><p>To część ${i+1}/${archives.length} kopii DIAGRENT. Kompletność potwierdza osobny e-mail z kopią bazy JSON.</p>`,[
         {name:part.name,mimeType:"application/zip",base64:b64(part.bytes)}
       ]);
     }
-    await sendMail("DIAGRENT – kopia bazy danych (KONIEC KOPII)",`<h2>Kopia DIAGRENT zakończona</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Eksport JSON zawiera dane tabel aplikacji. Wysłano również ${archives.length} archiwów ZIP zawierających ${fileCount} plików Storage.</p><p>Jeśli nie otrzymałeś wszystkich wiadomości z częściami ZIP, kopia plików jest niekompletna.</p>`,[
+    await sendMail("DIAGRENT – kopia bazy danych (KONIEC KOPII)",`<h2>Kopia DIAGRENT zakończona</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Eksport JSON zawiera ${Object.keys(backup.tables).length} tabel aplikacji. Wysłano również ${archives.length} archiwów ZIP zawierających ${fileCount} plików z bucketów product-images, service-attachments i rental-documents.</p><p>Jeśli nie otrzymałeś wszystkich wiadomości z częściami ZIP, kopia plików jest niekompletna.</p>`,[
       {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)}
     ]);
-    return json({success:true,records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,archive_parts:archives.length});
+    return json({success:true,manual,format_version:2,table_counts:Object.fromEntries(Object.entries(backup.tables).map(([name,rows]:[string,any])=>[name,rows.length])),records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,archive_parts:archives.length});
   }catch(e){console.error("scheduled-backup",e);return json({error:e instanceof Error?e.message:"Backup failed"},500);}
 });
