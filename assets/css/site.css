@@ -492,3 +492,11 @@
 /* DIAGRENT — delikatnie niższy biały pasek nagłówka */
 .nav{min-height:74px}
 @media(max-width:640px){.nav{min-height:64px;padding:8px 0}.logo img{width:214px}}
+
+
+/* DIAGRENT — ciaśniejszy hero na telefonach */
+@media(max-width:640px){
+  .page-hero{padding:20px 0 !important}
+  .page-hero h1{margin-top:4px;margin-bottom:12px}
+  .page-hero .hero-actions{margin-top:18px}
+}
