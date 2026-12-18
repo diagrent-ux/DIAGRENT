@@ -177,9 +177,9 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="sectionhead"><div><h2>Dokumenty i korespondencja</h2><p class="muted">Generowanie dokumentów dla konkretnego klienta. Dane wpisane w tym formularzu pozostają w bieżącej sesji przeglądarki i nie są zapisywane w bazie.</p></div></div>
 <div class="notice"><b>Ważne:</b> to wersja robocza do weryfikacji prawnej. Uzupełnij prawdziwe dane wynajmującego przed wydrukiem. Wygenerowany dokument możesz zapisać jako PDF z okna drukowania, a następnie dołączyć do wiadomości e-mail. Panel nie wysyła obecnie załączników automatycznie.</div>
 <div class="grid2">
-<div class="card"><h3>Dane wynajmującego</h3>
+<div class="card"><h3>Dane wynajmującego</h3><p class="notice">Uwaga: imię i nazwisko oraz adres z tych pól są pobierane przez publiczne dokumenty DIAGRENT. Każdy odwiedzający stronę może je zobaczyć. Zapisuj tu wyłącznie dane, które mają być publicznie udostępnione.</p>
 <div class="field"><label for="doc-lessor-name">Imię i nazwisko</label><input id="doc-lessor-name" autocomplete="off"></div>
-<div class="field"><label for="doc-lessor-address">Adres do korespondencji</label><input id="doc-lessor-address" autocomplete="off" placeholder="Wpisz tylko do dokumentu przekazywanego klientowi"></div>
+<div class="field"><label for="doc-lessor-address">Adres publikowany w dokumentach informacyjnych</label><input id="doc-lessor-address" autocomplete="off" placeholder="Adres widoczny publicznie na stronie DIAGRENT"></div>
 <div class="field"><label for="doc-lessor-email">E-mail</label><input id="doc-lessor-email" type="email" value="diagrent@gmail.com"></div>
 <div class="field"><label for="doc-lessor-phone">Telefon</label><input id="doc-lessor-phone" value="536 277 162"></div>
 <div class="actions"><button class="btn" type="button" id="lessor-save">Zapisz dane wynajmującego</button><button class="btn secondary" type="button" id="lessor-reload">Wczytaj zapisane dane</button></div><p id="lessor-status" class="muted" role="status">Dane zostaną pobrane z prywatnej tabeli Supabase.</p>
