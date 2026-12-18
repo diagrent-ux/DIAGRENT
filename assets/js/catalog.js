@@ -68,6 +68,22 @@
         (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
         '<button class="btn" type="button" data-select-product="' + esc(product.id) + '" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;min-height:50px">Wynajmij →</button></article>';
     }).join("");
+    const requestedProductId = new URLSearchParams(window.location.search).get("product_id");
+    if (requestedProductId) {
+      const requestedProduct = normalized.find(product => String(product.id) === String(requestedProductId));
+      if (requestedProduct && inquirySection) {
+        const eyebrow = inquirySection.querySelector(".intro .eyebrow");
+        const heading = inquirySection.querySelector(".intro h2");
+        const description = inquirySection.querySelector(".intro p");
+        if (eyebrow) eyebrow.textContent = "Wybrany produkt";
+        if (heading) heading.textContent = "Wynajem: " + requestedProduct.name;
+        if (description) description.textContent = "Wybrano produkt „" + requestedProduct.name + "”. Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
+        inquirySection.dataset.open = "true";
+        inquirySection.hidden = false;
+        inquirySection.style.display = "block";
+        requestAnimationFrame(() => inquirySection.scrollIntoView({ behavior: "smooth", block: "start" }));
+      }
+    }
     if (typeof window.DIAGRENT_TRACK === "function") {
       const seenProducts = new Set();
       const cards = Array.from(target.querySelectorAll("[data-product-id]"));
