@@ -448,7 +448,7 @@ let rentalEmailTemplateCache={};
 function renderEmailTemplatePreview(){
  const code=$('email-template-code')?.value,subject=$('email-template-subject')?.value||'',html=$('email-template-html')?.value||'';
  const sample={customer_name:'Jan Kowalski',product_name:'Odkurzacz piorący',start_date:'20.12.2026, 10:00',end_date:'21.12.2026, 10:00',total_price:'180,00 zł',deposit:'300,00 zł',company_phone:'536 277 162',company_email:'diagrent@gmail.com',review_url:$('email-review-url')?.value||'https://example.com/opinie'};
- const render=x=>String(x).replace(/{{\\s*([a-z_]+)\\s*}}/gi,(_m,k)=>sample[String(k).toLowerCase()]||'');
+ const render=x=>String(x).replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,k)=>sample[String(k).toLowerCase()]||'');
  const frame=$('email-template-preview-frame');if(frame)frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><body style="font:14px Arial,sans-serif;padding:22px;color:#222"><p style="color:#777;font-size:12px">Temat: '+esc(render(subject))+'</p><hr>'+render(html)+'</body></html>';
 }
 function loadSelectedEmailTemplate(){
