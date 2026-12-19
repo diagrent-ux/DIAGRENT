@@ -131,8 +131,8 @@
     if (availabilityMessage) { availabilityMessage.style.color = "#805b00"; availabilityMessage.textContent = "Sprawdzam dostępność całych dni…"; }
     try {
       const [{ data: rentals, error: rentalError }, { data: blocks, error: blockError }] = await Promise.all([
-        db.from("rental_inquiries").select("id,start_at,end_at").eq("product_id", product.id).in("status", ["pending", "confirmed"]).lt("start_at", until).gt("end_at", from).limit(1),
-        db.from("availability_blocks").select("id,reason").or("product_id.is.null,product_id.eq." + product.id).lt("starts_at", until).gt("ends_at", from).limit(1)
+        db.from("rental_inquiries").select("id,start_at,end_at").eq("product_id", product.id).in("status", ["pending", "confirmed"]).lt("start_at", until).gte("end_at", from).limit(1),
+        db.from("availability_blocks").select("id,reason").or("product_id.is.null,product_id.eq." + product.id).lt("starts_at", until).gte("ends_at", from).limit(1)
       ]);
       if (rentalError) throw rentalError;
       if (blockError) throw blockError;
