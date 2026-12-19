@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
       let emailStatus="sent",emailError:string|null=null;
       try{
         const result=await sendRentalTemplateEmail(admin,inquiry_id,code,code+":"+inquiry_id);
-        if(result.duplicate&&status==="confirmed")emailStatus="sent";
+        if(!result.sent){emailStatus="failed";emailError=result.error||"Wiadomość nie została wysłana — sprawdź historię wysyłek."; }
       }catch(mailError){
         emailStatus="failed";
         emailError=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
