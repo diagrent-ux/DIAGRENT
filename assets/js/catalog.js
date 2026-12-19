@@ -32,7 +32,7 @@
   };
   async function render() {
     const { data, error } = await db.from("products")
-      .select("id,name,category,description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
+      .select("id,name,category,description,rental_description,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
       .eq("active", true).order("created_at", { ascending: true });
     if (error) {
       target.innerHTML = '<p class="notice">Nie udało się teraz pobrać oferty. Spróbuj ponownie później lub skontaktuj się telefonicznie.</p>';
@@ -48,9 +48,13 @@
       return;
     }
     target.innerHTML = normalized.map(product => {
-      const specs = product.specifications && typeof product.specifications === "object"
-        ? Object.entries(product.specifications).map(([key, value]) => '<li>' + (value ? '<b>' + esc(key) + ':</b> ' + esc(value) : esc(key)) + '</li>').join("")
-        : "";
+      const specs = (product.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+        .map(line => {
+          const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
+          if (!separator) return "<li>" + esc(line) + "</li>";
+          const index = line.indexOf(separator);
+          return "<li><b>" + esc(line.slice(0, index).trim()) + ":</b> " + esc(line.slice(index + separator.length).trim()) + "</li>";
+        }).join("");
       const imageUrl = product.image_path
         ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
         : "";
