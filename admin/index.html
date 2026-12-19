@@ -216,34 +216,12 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="card"><h3>Bezpieczeństwo konta</h3><p class="muted">Zmień hasło do aktualnie zalogowanego konta administratora.</p><form id="password-form"><div class="field"><label for="new-password">Nowe hasło (min. 10 znaków)</label><input id="new-password" type="password" minlength="10" autocomplete="new-password" required></div><div class="field"><label for="confirm-password">Powtórz nowe hasło</label><input id="confirm-password" type="password" minlength="10" autocomplete="new-password" required></div><button class="btn" type="submit">Zmień hasło</button></form></div>
 <div class="card"><h3>Kopia zapasowa danych</h3><p class="muted">Eksportuj produkty, usługi, wynajmy, zapytania i blokady do pliku JSON. Profile logowania nie są eksportowane.</p><button class="btn" id="backup-download" type="button">Pobierz kopię zapasową</button><hr><h3>Odtwarzanie danych</h3><p class="muted">Wybierz wcześniejszy plik kopii DIAGRENT. Istniejące rekordy o tych samych identyfikatorach zostaną zaktualizowane; brakujące zostaną dodane. Pozostałe rekordy nie zostaną usunięte.</p><input id="backup-file" type="file" accept="application/json,.json"><button class="btn secondary" id="backup-restore" type="button">Odtwórz dane z pliku</button><hr><h3>Zdjęcia i załączniki (Storage)</h3><p class="muted">Utwórz osobny plik ZIP ze zdjęciami produktów i prywatnymi załącznikami klientów. Możesz też odtworzyć pliki z takiego archiwum.</p><div class="actions"><button class="btn secondary" id="storage-backup" type="button">Pobierz kopię plików ZIP</button><input id="storage-restore-file" type="file" accept=".zip,application/zip"><button class="btn secondary" id="storage-restore" type="button">Odtwórz pliki z ZIP</button></div><p class="notice">Archiwum może zawierać prywatne dokumenty klientów. Przechowuj je poza publicznymi repozytoriami i udostępniaj wyłącznie upoważnionym osobom.</p></div>
 <div class="card" id="retention-info">
-<h3>Retencja — dokładny zakres i termin usuwania</h3>
-<p>Obecnie skonfigurowana jest <strong>jedna automatyczna reguła usuwania</strong>. Nie ma innych aktywnych terminów retencji w opisanym harmonogramie.</p>
-<div class="notice">
-<h4>1. Zapytania o wynajem — po 12 miesiącach od zamknięcia</h4>
-<p><strong>Tabela:</strong> <code>public.rental_inquiries</code></p>
-<p><strong>Usuwany rekord:</strong> cały wiersz zapytania, czyli m.in. imię i nazwisko klienta, telefon, e-mail, produkt, daty wynajmu, liczbę dni, ceny, kaucję, status, notatkę administratora oraz zapisane dane kodu rabatowego i powiadomień, jeśli występują w rekordzie.</p>
-<p><strong>Warunek:</strong> <code>status</code> ma wartość <code>rejected</code> albo <code>completed</code>, <code>closed_at</code> nie jest pusty i jest starszy niż 12 miesięcy.</p>
-<p><strong>Kiedy:</strong> codziennie o 03:17 czasu serwera Supabase. Rekord zostanie usunięty podczas pierwszego uruchomienia po przekroczeniu 12 miesięcy od <code>closed_at</code>.</p>
-</div>
-<div class="notice">
-<h4>2. Zapytania o usługi — po 12 miesiącach od zamknięcia</h4>
-<p><strong>Tabela:</strong> <code>public.service_inquiries</code></p>
-<p><strong>Usuwany rekord:</strong> cały wiersz zapytania, w tym imię i nazwisko, telefon, e-mail, adres nieruchomości, rodzaj budynku, preferowany termin, opis, status, notatkę administratora oraz listę ścieżek załączników.</p>
-<p><strong>Warunek:</strong> <code>status</code> ma wartość <code>completed</code> albo <code>rejected</code>, <code>closed_at</code> nie jest pusty i jest starszy niż 12 miesięcy.</p>
-<p><strong>Kiedy:</strong> codziennie o 03:17 czasu serwera Supabase. Rekord zostanie usunięty podczas pierwszego uruchomienia po przekroczeniu 12 miesięcy od <code>closed_at</code>.</p>
-</div>
-<div class="notice">
-<h4>Co pozostaje — nie jest usuwane przez tę funkcję</h4>
-<ul>
-<li>Pliki załączników w Storage <code>service-attachments</code> — nawet po usunięciu wiersza zgłoszenia. Zniknie tylko zapis ścieżek z tabeli, nie sam plik.</li>
-<li>Umowy i protokoły PDF w Storage <code>rental-documents</code> oraz rekordy archiwum dokumentów.</li>
-<li>Zdjęcia produktów w Storage <code>product-images</code>.</li>
-<li>Zdarzenia statystyczne w <code>public.site_events</code>.</li>
-<li>Wpisy ewidencji sprzedaży, produkty, usługi, ustawienia i kody rabatowe.</li>
-</ul>
-</div>
-<p><strong>Nie zostaną usunięte:</strong> zapytania o innych statusach niż wymienione powyżej ani rekordy, w których <code>closed_at</code> jest puste. Zmiana statusu na otwarty/w trakcie realizacji zeruje <code>closed_at</code>; ponowne zamknięcie rozpoczyna nowy okres 12 miesięcy.</p>
-<p class="muted">Harmonogram: <code>diagrent-inquiry-retention-12m</code> · <code>17 3 * * *</code> · funkcja <code>public.cleanup_expired_inquiries()</code>.</p>
+<h3>Retencja — konkretne rekordy do usunięcia</h3>
+<p>Lista jest pobierana na bieżąco z bazy. Pokazuje osoby i zgłoszenia, których rekordy spełniają warunek automatycznego usunięcia po 12 miesiącach od zamknięcia. Pozycje są uporządkowane od najbliższego terminu.</p>
+<div class="actions"><button class="btn secondary" id="retention-refresh" type="button">Odśwież listę</button></div>
+<p id="retention-status" class="muted">Oczekiwanie na pobranie danych…</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Termin usunięcia</th><th>Rodzaj</th><th>Nr zgłoszenia</th><th>Osoba</th><th>Przedmiot zgłoszenia</th><th>Status</th><th>Zamknięto</th></tr></thead><tbody id="retention-rows"><tr><td colspan="7">Pobieranie…</td></tr></tbody></table></div>
+<p class="muted">Termin wyliczany jest jako 12 miesięcy od pola <code>closed_at</code>. Zadanie automatyczne sprawdza rekordy codziennie o 03:17 czasu serwera Supabase. Jeśli termin już minął, rekord powinien zostać usunięty przy najbliższym wykonaniu zadania. Lista nie obejmuje plików w Storage ani dokumentów umów i protokołów.</p>
 </div>
 <div class="card"><h3>Ważne informacje</h3><p>Strona publiczna: <a href="../index.html">DIAGRENT</a></p><p>Powiadomienia e-mail: diagrent@gmail.com</p><p class="muted">Nie udostępniaj nikomu hasła administratora ani kluczy Supabase.</p></div>
 </div></section>
@@ -267,9 +245,52 @@ if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PU
 const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY); window.__diagrentLoginDiag?.('klient Supabase utworzony; inicjalizacja panelu…');
 function notice(msg,ok=true){const el=$('message');el.textContent=msg;el.className=ok?'success':'error';show(el,true);window.scrollTo({top:0,behavior:'smooth'});}
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('dn-records');await refreshAll();await loadLessorSettings();}
+async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('dn-records');await refreshAll();await loadLessorSettings();await loadRetentionPreview();}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
+async function loadRetentionPreview(){
+ const status=$('retention-status'),body=$('retention-rows'),btn=$('retention-refresh');
+ if(!status||!body)return;
+ if(btn)btn.disabled=true;
+ status.textContent='Pobieranie rzeczywistych rekordów z Supabase…';
+ body.innerHTML='<tr><td colspan="7">Pobieranie…</td></tr>';
+ try{
+  const [rentalsResult,servicesResult,productsResult]=await Promise.all([
+   db.from('rental_inquiries').select('id,first_name,last_name,phone,email,product_id,start_at,end_at,status,closed_at').in('status',['rejected','completed']).not('closed_at','is',null),
+   db.from('service_inquiries').select('id,first_name,last_name,phone,email,property_address,description,status,closed_at').in('status',['rejected','completed']).not('closed_at','is',null),
+   db.from('products').select('id,name')
+  ]);
+  if(rentalsResult.error)throw rentalsResult.error;
+  if(servicesResult.error)throw servicesResult.error;
+  if(productsResult.error)throw productsResult.error;
+  const productNames=new Map((productsResult.data||[]).map(p=>[p.id,p.name]));
+  const rows=[];
+  for(const x of rentalsResult.data||[]){
+   const due=addRetentionMonths(x.closed_at);
+   rows.push({due,kind:'Wynajem',id:x.id,person:[x.first_name,x.last_name].filter(Boolean).join(' '),contact:[x.phone,x.email].filter(Boolean).join(' · '),subject:(productNames.get(x.product_id)||'Produkt nieznany')+' · '+date(x.start_at)+' – '+date(x.end_at),status:x.status,closed:x.closed_at});
+  }
+  for(const x of servicesResult.data||[]){
+   const due=addRetentionMonths(x.closed_at);
+   rows.push({due,kind:'Usługa',id:x.id,person:[x.first_name,x.last_name].filter(Boolean).join(' '),contact:[x.phone,x.email].filter(Boolean).join(' · '),subject:(x.property_address||'Brak adresu')+' · '+String(x.description||'').slice(0,120),status:x.status,closed:x.closed_at});
+  }
+  rows.sort((a,b)=>a.due-b.due);
+  if(!rows.length){
+   body.innerHTML='<tr><td colspan="7">Brak rekordów spełniających obecnie warunek usunięcia.</td></tr>';
+   status.textContent='Liczba rekordów oczekujących na usunięcie: 0.';
+   return;
+  }
+  body.innerHTML=rows.map(x=>{
+   const dueLabel=x.due<=new Date()?'Do usunięcia przy najbliższym uruchomieniu':date(x.due);
+   const id=String(x.id||'');
+   return '<tr><td><strong>'+esc(dueLabel)+'</strong></td><td>'+esc(x.kind)+'</td><td><span title="'+esc(id)+'">'+esc(id.slice(0,8))+'</span></td><td><strong>'+esc(x.person||'Brak danych')+'</strong><br><small>'+esc(x.contact)+'</small></td><td>'+esc(x.subject)+'</td><td>'+esc(x.status)+'</td><td>'+esc(date(x.closed))+'</td></tr>';
+  }).join('');
+  status.textContent='Znaleziono '+rows.length+' rekordów oczekujących na usunięcie. Pełny identyfikator zgłoszenia zobaczysz po najechaniu na skrócony numer.';
+ }catch(e){
+  body.innerHTML='<tr><td colspan="7">Nie udało się pobrać listy.</td></tr>';
+  status.textContent='Błąd pobierania danych: '+(e.message||'nieznany błąd')+'.';
+ }finally{if(btn)btn.disabled=false;}
+}
 async function loadSiteAnalytics(){
  const status=$('analytics-status'),from=$('analytics-from').value,to=$('analytics-to').value;
  if(!from||!to){status.textContent='Wybierz datę początkową i końcową.';return;}
@@ -616,6 +637,7 @@ async function refreshAll(){try{await Promise.all([refreshStats(),loadRentals(),
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('login-button');b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{window.__diagrentLoginDiag?.('wysyłam żądanie logowania do Supabase…');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;window.__diagrentLoginDiag?.('Supabase zalogował; sprawdzam uprawnienia administratora…');await enter(data.user);window.__diagrentLoginDiag?.('logowanie i kontrola uprawnień zakończone; panel otwarty.');}catch(e){window.__diagrentLoginDiag?.('BŁĄD LOGOWANIA: '+(e.message||String(e)));$('login-error').textContent=e.message||'Nie udało się zalogować.';show($('login-error'),true);}finally{b.disabled=false;b.textContent='Zaloguj się';}});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('password-form').addEventListener('submit',async e=>{e.preventDefault();const p=$('new-password').value,q=$('confirm-password').value;if(p.length<10){notice('Hasło musi mieć co najmniej 10 znaków.',false);return;}if(p!==q){notice('Podane hasła nie są identyczne.',false);return;}try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;$('password-form').reset();notice('Hasło administratora zostało zmienione.');}catch(err){notice(err.message||'Nie udało się zmienić hasła.',false);}});
+$('retention-refresh')?.addEventListener('click',loadRetentionPreview);
 $('backup-download').addEventListener('click',async()=>{const btn=$('backup-download');btn.disabled=true;btn.textContent='Przygotowywanie kopii…';try{const tables=['products','services','rental_coupons','rental_inquiries','service_inquiries','availability_blocks','lessor_settings','rental_customer_details','rental_contracts','rental_protocols','rental_documents'];const backup={application:'DIAGRENT',format_version:1,created_at:new Date().toISOString(),tables:{}};for(const table of tables){let rows=[],from=0;while(true){const {data,error}=await db.from(table).select('*').range(from,from+999);if(error)throw new Error('Nie udało się pobrać '+table+': '+error.message);rows=rows.concat(data||[]);if(!data||data.length<1000)break;from+=1000;}backup.tables[table]=rows;}const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='diagrent-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Utworzono kopię zapasową. Przechowuj ją w bezpiecznym miejscu.');}catch(err){notice(err.message||'Nie udało się utworzyć kopii zapasowej.',false);}finally{btn.disabled=false;btn.textContent='Pobierz kopię zapasową';}});
 
 async function listStorageFiles(bucket,path=''){
