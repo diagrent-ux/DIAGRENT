@@ -1,0 +1,136 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function listAllFiles(
+  bucket: ReturnType<ReturnType<typeof createClient>["storage"]["from"]>,
+  prefix = "",
+): Promise<string[]> {
+  const files: string[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await bucket.list(prefix, { limit: 100, offset, sortBy: { column: "name", order: "asc" } });
+    if (error) throw error;
+    const entries = data ?? [];
+    for (const entry of entries) {
+      const path = prefix ? prefix + "/" + entry.name : entry.name;
+      if (entry.id === null) {
+        files.push(...await listAllFiles(bucket, path));
+      } else {
+        files.push(path);
+      }
+    }
+    if (entries.length < 100) break;
+    offset += entries.length;
+  }
+  return files;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const expectedSecret = Deno.env.get("RETENTION_CRON_SECRET") ?? "";
+  const suppliedSecret = req.headers.get("x-retention-secret") ?? "";
+  if (!expectedSecret || !safeEqual(suppliedSecret, expectedSecret)) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+
+    const cutoff = new Date();
+    cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+    const cutoffIso = cutoff.toISOString();
+    const bucket = supabase.storage.from("rental-documents");
+
+    let scanned = 0;
+    let deleted = 0;
+    const failures: Array<{ inquiry_id: string; error: string }> = [];
+    let offset = 0;
+
+    while (true) {
+      const { data: inquiries, error } = await supabase
+        .from("rental_inquiries")
+        .select("id,end_at,status")
+        .eq("status", "completed")
+        .lt("end_at", cutoffIso)
+        .order("end_at", { ascending: true })
+        .range(offset, offset + 99);
+      if (error) throw error;
+      const batch = inquiries ?? [];
+      if (!batch.length) break;
+
+      for (const inquiry of batch) {
+        scanned++;
+        try {
+          const prefix = inquiry.id;
+          const [documentRows, storageFiles] = await Promise.all([
+            supabase.from("rental_documents").select("storage_path").eq("inquiry_id", inquiry.id),
+            listAllFiles(bucket, prefix),
+          ]);
+          if (documentRows.error) throw documentRows.error;
+
+          const paths = [...new Set([
+            ...(documentRows.data ?? []).map((row) => row.storage_path).filter(Boolean),
+            ...storageFiles,
+          ])];
+
+          // Storage API first. If it fails, leave all DB records intact for retry.
+          for (let i = 0; i < paths.length; i += 100) {
+            const { error: storageError } = await bucket.remove(paths.slice(i, i + 100));
+            if (storageError) throw storageError;
+          }
+
+          const { error: docsError } = await supabase.from("rental_documents").delete().eq("inquiry_id", inquiry.id);
+          if (docsError) throw docsError;
+          const { error: contractsError } = await supabase.from("rental_contracts").delete().eq("inquiry_id", inquiry.id);
+          if (contractsError) throw contractsError;
+          const { error: protocolsError } = await supabase.from("rental_protocols").delete().eq("inquiry_id", inquiry.id);
+          if (protocolsError) throw protocolsError;
+          const { error: inquiryError } = await supabase.from("rental_inquiries").delete().eq("id", inquiry.id);
+          if (inquiryError) throw inquiryError;
+
+          deleted++;
+        } catch (error) {
+          failures.push({
+            inquiry_id: inquiry.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+
+      if (batch.length < 100) break;
+      offset += batch.length;
+    }
+
+    return json({
+      success: failures.length === 0,
+      cutoff: cutoffIso,
+      retention_years: 5,
+      date_basis: "rental_inquiries.end_at",
+      scanned_inquiries: scanned,
+      deleted_inquiries: deleted,
+      failed_inquiries: failures.length,
+      failures,
+      executed_at: new Date().toISOString(),
+    }, failures.length ? 207 : 200);
+  } catch (error) {
+    console.error("retention-cleanup:", error);
+    return json({ error: error instanceof Error ? error.message : "Retention cleanup failed" }, 500);
+  }
+});
