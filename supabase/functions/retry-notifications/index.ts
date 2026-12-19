@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     if(secretCall){
       const {data:failedCompletion,error:failedCompletionError}=await admin.from("rental_email_log")
         .select("rental_id,event_key,attempts")
-        .eq("template_code","completion").eq("status","failed").lt("attempts",5)
+        .eq("template_code","completion").eq("status","failed").lt("attempts",5).lte("next_attempt_at",new Date().toISOString())
         .order("created_at",{ascending:true}).limit(20);
       if(failedCompletionError)throw failedCompletionError;
       for(const row of failedCompletion||[]){
