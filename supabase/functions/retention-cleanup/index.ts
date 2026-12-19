@@ -61,15 +61,17 @@ Deno.serve(async (req) => {
     let scanned = 0;
     let deleted = 0;
     const failures: Array<{ inquiry_id: string; error: string }> = [];
-    const candidates: Array<{ id: string; end_at: string; status: string }> = [];
+    // Completed rentals use end_at; rejected inquiries use closed_at.
+    // This also catches rejected inquiries whose linked documents caused the
+    // daily 12-month cleanup to preserve the parent record.
+    const candidates: Array<{ id: string; end_at: string | null; closed_at: string | null; status: string }> = [];
     let offset = 0;
     while (true) {
       const { data: inquiries, error } = await supabase
         .from("rental_inquiries")
-        .select("id,end_at,status")
-        .eq("status", "completed")
-        .lt("end_at", cutoffIso)
-        .order("end_at", { ascending: true })
+        .select("id,end_at,closed_at,status")
+        .or(`and(status.eq.completed,end_at.lt.${cutoffIso}),and(status.eq.rejected,closed_at.lt.${cutoffIso})`)
+        .order("id", { ascending: true })
         .range(offset, offset + 499);
       if (error) throw error;
       const batch = inquiries ?? [];
@@ -164,7 +166,7 @@ Deno.serve(async (req) => {
       success: failures.length === 0,
       cutoff: cutoffIso,
       retention_years: 5,
-      date_basis: "rental_inquiries.end_at",
+      date_basis: "completed rentals: end_at; rejected inquiries: closed_at",
       scanned_inquiries: scanned,
       deleted_inquiries: deleted,
       deleted_service_inquiries: deletedServiceInquiries,
