@@ -52,6 +52,7 @@
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
 
   let rentalSubmitting = false;
+  let appliedCoupon = null;
   const createRentalSubmissionKey = () => {
     const bytes = new Uint8Array(16);
     window.crypto.getRandomValues(bytes);
@@ -107,6 +108,8 @@
     const depositEl = document.getElementById("rental-deposit");
     const savingsRow = document.getElementById("rental-savings-row");
     const savingsEl = document.getElementById("rental-savings");
+    const couponRow = document.getElementById("rental-coupon-savings-row");
+    const couponSavingsEl = document.getElementById("rental-coupon-savings");
     if (savingsRow) {
       savingsRow.querySelectorAll("*").forEach(node => {
         node.childNodes.forEach(child => {
@@ -140,6 +143,10 @@
       total += dailyPrice * (1 - discount / 100);
     }
     const savings = Math.max(0, days * dailyPrice - total);
+    const couponSavings = appliedCoupon ? Number((total * appliedCoupon.discount_percent / 100).toFixed(2)) : 0;
+    total = Math.max(0, total - couponSavings);
+    if (couponRow) couponRow.style.display = couponSavings > 0 ? "flex" : "none";
+    if (couponSavingsEl) couponSavingsEl.textContent = couponSavings.toLocaleString("pl-PL") + " zł";
     if (totalEl) totalEl.textContent = days ? Number(total.toFixed(2)).toLocaleString("pl-PL") + " zł" : "—";
     if (savingsRow) savingsRow.style.display = days && savings > 0 ? "flex" : "none";
     if (savingsEl) savingsEl.textContent = Number(savings.toFixed(2)).toLocaleString("pl-PL") + " zł";
@@ -174,6 +181,27 @@
   };
   start?.addEventListener("change", calculate);
   end?.addEventListener("change", calculate);
+  const couponInput = document.getElementById("rental-coupon-code");
+  const couponButton = document.getElementById("apply-rental-coupon");
+  couponButton?.addEventListener("click", async () => {
+    const code = String(couponInput?.value || "").trim().toUpperCase();
+    const status = document.getElementById("rental-coupon-message");
+    appliedCoupon = null;
+    if (!code) { if(status) status.textContent = "Wpisz kod rabatowy."; calculate(); return; }
+    couponButton.disabled = true;
+    try {
+      const { data, error } = await db.rpc("validate_rental_coupon", { p_code: code });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      if (!result?.valid) throw new Error(result?.message || "Kod jest nieprawidłowy.");
+      appliedCoupon = { code, discount_percent: Number(result.discount_percent) };
+      if (status) status.textContent = "Kod aktywny — rabat " + appliedCoupon.discount_percent + "% został naliczony.";
+    } catch (err) {
+      appliedCoupon = null;
+      if (status) status.textContent = err.message || "Nie udało się sprawdzić kodu.";
+    } finally { couponButton.disabled = false; calculate(); }
+  });
+  couponInput?.addEventListener("input", () => { appliedCoupon = null; const status=document.getElementById("rental-coupon-message"); if(status)status.textContent="Zastosuj kod, aby naliczyć rabat."; calculate(); });
   productSelect?.addEventListener("change", () => {
     // A manual product choice in the form supersedes the last catalog selection.
     pendingRentalProductId = productSelect.value || null;
@@ -197,7 +225,7 @@
     const button = rentalForm.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
     const data = new FormData(rentalForm);
-    const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token };
+    const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "" };
     try {
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
