@@ -8,12 +8,14 @@ const dt=s=>{if(!s)return '—';const d=new Date(s);return Number.isNaN(d.getTim
 const date=s=>{if(!s)return '—';const d=new Date(s);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('pl-PL');};
 const val=id=>esc(v('doc-'+id)||'—');
 const selected=()=>Array.from(document.querySelectorAll('.doc-pack-item:checked')).map(x=>x.value);
-function fillRentals(){
+function fillRentals(autoSelectLatest=false){
  const select=$('doc-rental-select');if(!select)return;
  const current=select.value;
- const rows=(window.__diagrentRentalCache||[]).filter(x=>['confirmed','completed'].includes(x.status));
+ const rows=(window.__diagrentRentalCache||[]).filter(x=>['confirmed','completed'].includes(x.status)).sort((a,b)=>new Date(b.created_at||b.start_at)-new Date(a.created_at||a.start_at));
  select.innerHTML='<option value="">— wybierz wynajem —</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc((x.first_name||'')+' '+(x.last_name||''))+' · '+esc(x.product_name||'Sprzęt')+' · '+esc(date(x.start_at))+' · '+esc(x.status==='completed'?'zakończony':'potwierdzony')+'</option>').join('');
  if(rows.some(x=>String(x.id)===current))select.value=current;
+ else if(autoSelectLatest&&rows.length)select.value=String(rows[0].id);
+ if(select.value)loadRental();
 }
 function loadRental(){
  const id=v('doc-rental-select');
@@ -81,15 +83,15 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('doc-email').addEventListener('click',emailDraft);
  $('doc-clear').addEventListener('click',clearCustomer);
  $('doc-rental-select')?.addEventListener('change',loadRental);
- document.querySelector('[data-tab="documents"]')?.addEventListener('click',fillRentals);
- setTimeout(fillRentals,0);
+ document.querySelector('[data-tab="documents"]')?.addEventListener('click',()=>fillRentals(true));
+ setTimeout(()=>fillRentals(true),0);
 });
-window.addEventListener('diagrent:rentals-updated',fillRentals);
+window.addEventListener('diagrent:rentals-updated',()=>fillRentals(true));
 window.addEventListener('diagrent:rental-confirmed',event=>{
  const id=String(event.detail?.id||'');if(!id)return;
- fillRentals();const select=$('doc-rental-select');if(!select)return;
+ fillRentals(false);const select=$('doc-rental-select');if(!select)return;
  select.value=id;loadRental();
  const tab=document.querySelector('[data-tab="documents"]');if(tab)tab.click();
- $('doc-status').textContent='Wynajem został potwierdzony. Dane zostały automatycznie wczytane — sprawdź i uzupełnij brakujące informacje, a następnie wygeneruj pakiet dokumentów.';
+ $('doc-status').textContent='Wynajem został potwierdzony. Dane dostępne w rezerwacji zostały automatycznie wczytane.';
 });
 })();
