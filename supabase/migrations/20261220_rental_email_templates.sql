@@ -1,6 +1,6 @@
 -- DIAGRENT: edytowalne szablony wiadomości i rejestr wysyłek.
 create table if not exists public.rental_email_templates (
-  code text primary key check (code in ('confirmation','documents','completion')),
+  code text primary key check (code in ('confirmation','documents','completion','rejection')),
   name text not null,
   subject text not null,
   html_body text not null,
