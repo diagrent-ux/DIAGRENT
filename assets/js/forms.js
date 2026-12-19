@@ -136,14 +136,20 @@
     const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
     const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
     if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dni" : last === 1 ? "dzień" : "dni"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
-    let total = 0;
     const dailyPrice = Number(product.daily_price);
-    for (let day = 1; day <= days; day++) {
-      const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
-      total += dailyPrice * (1 - discount / 100);
+    const undiscountedTotal = days * dailyPrice;
+    let total = 0;
+    if (appliedCoupon) {
+      // Coupon replaces the multi-day discount: percentage is calculated from the full rental price.
+      total = undiscountedTotal;
+    } else {
+      for (let day = 1; day <= days; day++) {
+        const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
+        total += dailyPrice * (1 - discount / 100);
+      }
     }
-    const savings = Math.max(0, days * dailyPrice - total);
-    const couponSavings = appliedCoupon ? Number((total * appliedCoupon.discount_percent / 100).toFixed(2)) : 0;
+    const savings = appliedCoupon ? 0 : Math.max(0, undiscountedTotal - total);
+    const couponSavings = appliedCoupon ? Number((undiscountedTotal * appliedCoupon.discount_percent / 100).toFixed(2)) : 0;
     total = Math.max(0, total - couponSavings);
     if (couponRow) couponRow.style.display = couponSavings > 0 ? "flex" : "none";
     if (couponSavingsEl) couponSavingsEl.textContent = couponSavings.toLocaleString("pl-PL") + " zł";
