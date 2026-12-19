@@ -1,0 +1,34 @@
+name: Validate DIAGRENT rental email functions
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-rental-email.yml"
+  push:
+    branches: [feature/customer-email-templates]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/validate-rental-email.yml"
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check rental email functions
+        run: |
+          deno check \
+            supabase/functions/_shared/rental-emails.ts \
+            supabase/functions/rental-inquiry/index.ts \
+            supabase/functions/confirm-rental/index.ts \
+            supabase/functions/retry-notifications/index.ts \
+            supabase/functions/send-rental-documents/index.ts
