@@ -31,12 +31,19 @@ jobs:
               echo "Missing SUPABASE_ACCESS_TOKEN repository secret."
               exit 1
             fi
-            payload="$(jq -n --arg name "20261220_rental_email_templates" --rawfile query "supabase/migrations/20261220_rental_email_templates.sql" '{name:$name,query:$query}')"
-            curl --fail-with-body --silent --show-error \
-              -X POST "https://api.supabase.com/v1/projects/erggabxyyzpkhbwzjwcs/database/migrations" \
-              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-              -H "Content-Type: application/json" \
-              --data "$payload"
+            api="https://api.supabase.com/v1/projects/erggabxyyzpkhbwzjwcs/database/migrations"
+            history="$(curl --fail-with-body --silent --show-error \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api")"
+            if echo "$history" | jq -e --arg name "20261220_rental_email_templates" 'any(.[]; .name == $name)' >/dev/null; then
+              echo "Rental email migration is already recorded; skipping."
+            else
+              payload="$(jq -n --arg name "20261220_rental_email_templates" --rawfile query "supabase/migrations/20261220_rental_email_templates.sql" '{name:$name,query:$query}')"
+              curl --fail-with-body --silent --show-error \
+                -X POST "$api" \
+                -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+                -H "Content-Type: application/json" \
+                --data "$payload"
+            fi
           else
             echo "No rental email migration changed in this commit; skipping database migration."
           fi
