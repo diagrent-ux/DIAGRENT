@@ -31,7 +31,7 @@
   root.setAttribute("aria-labelledby","dc-title");
   root.innerHTML = `
     <h2 id="dc-title">Ustawienia prywatności</h2>
-    <p>Używamy niezbędnych technologii do działania strony. Za Twoją zgodą możemy również prowadzić anonimowe statystyki odwiedzin i korzystania z katalogu. Wybór możesz zmienić w dowolnym momencie.</p>
+    <p>Używamy niezbędnych technologii do działania strony. Za Twoją zgodą możemy również prowadzić pseudonimizowane statystyki odwiedzin i korzystania z katalogu. Wybór możesz zmienić w dowolnym momencie.</p>
     <div class="dc-actions">
       <button type="button" class="primary" data-dc="all">Akceptuję wszystkie</button>
       <button type="button" data-dc="reject">Odrzucam opcjonalne</button>
@@ -39,7 +39,7 @@
     </div>
     <div class="dc-settings" hidden>
       <label><input type="checkbox" checked disabled> Niezbędne – zawsze aktywne</label>
-      <label><input type="checkbox" data-dc-analytics> Statystyczne – anonimowa analityka DIAGRENT</label>
+      <label><input type="checkbox" data-dc-analytics> Statystyczne – pseudonimizowana analityka DIAGRENT</label>
       <p>Technologie marketingowe nie są obecnie używane przez DIAGRENT.</p>
       <div class="dc-actions"><button type="button" class="primary" data-dc="save">Zapisz wybór</button><button type="button" data-dc="back">Wróć</button></div>
     </div>`;
