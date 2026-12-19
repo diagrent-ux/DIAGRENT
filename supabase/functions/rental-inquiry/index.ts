@@ -73,12 +73,12 @@ Deno.serve(async (req) => {
     const { data: overlaps, error: overlapError } = await supabase
       .from("rental_inquiries").select("id")
       .eq("product_id", product.id).in("status", ["pending", "confirmed"])
-      .lt("start_at", rangeEnd).gt("end_at", rangeStart).limit(1);
+      .lt("start_at", rangeEnd).gte("end_at", rangeStart).limit(1);
     if (overlapError) throw overlapError;
     const { data: blocks, error: blockError } = await supabase
       .from("availability_blocks").select("id")
       .or(`product_id.is.null,product_id.eq.${product.id}`)
-      .lt("starts_at", rangeEnd).gt("ends_at", rangeStart).limit(1);
+      .lt("starts_at", rangeEnd).gte("ends_at", rangeStart).limit(1);
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
