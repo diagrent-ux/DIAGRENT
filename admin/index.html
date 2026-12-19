@@ -175,29 +175,34 @@ td,th{border-bottom:1px solid #eee8e0}
 <p class="muted">„Unikalne sesje” oznaczają unikalne sesje przeglądarki w danym zakresie, a nie zweryfikowane osoby. Odsłona produktu oznacza wyświetlenie jego karty w katalogu. Zdarzenia nie zawierają imion, e-maili ani numerów telefonów.</p>
 </section>
 <section id="pane-documents" class="pane card">
-<div class="sectionhead"><div><h2>Dokumenty i korespondencja</h2><p class="muted">Generowanie dokumentów dla konkretnego klienta. Dane wynajmującego są pobierane automatycznie z Ustawień DIAGRENT; dane klienta i szczegóły konkretnego wynajmu uzupełniasz tutaj.</p></div></div>
-<div class="notice"><b>Ważne:</b> przed wydrukiem upewnij się, że dane wynajmującego w zakładce Ustawienia są aktualne. Dokumenty są generowane ręcznie; panel nie wysyła automatycznie załączników.</div>
-<div class="grid2">
-
-<div class="card"><h3>Dane klienta</h3>
-<div class="field"><label for="doc-customer-name">Imię i nazwisko / nazwa firmy</label><input id="doc-customer-name"></div>
-<div class="field"><label for="doc-customer-address">Adres</label><input id="doc-customer-address"></div>
-<div class="formrow"><div class="field"><label for="doc-customer-email">E-mail</label><input id="doc-customer-email" type="email"></div><div class="field"><label for="doc-customer-phone">Telefon</label><input id="doc-customer-phone"></div></div>
-<div class="formrow"><div class="field"><label for="doc-customer-nip">NIP (firma, jeśli dotyczy)</label><input id="doc-customer-nip"></div><div class="field"><label for="doc-customer-type">Klient</label><select id="doc-customer-type"><option value="consumer">Osoba prywatna</option><option value="business">Firma</option></select></div></div>
-</div></div>
-<div class="card"><h3>Szczegóły wynajmu</h3>
-<div class="formrow"><div class="field"><label for="doc-product">Wynajmowany sprzęt</label><input id="doc-product"></div><div class="field"><label for="doc-serial">Numer seryjny / identyfikator</label><input id="doc-serial"></div>
-<div class="field"><label for="doc-start">Odbiór — data i godzina</label><input id="doc-start" type="datetime-local"></div><div class="field"><label for="doc-end">Zwrot — data i godzina</label><input id="doc-end" type="datetime-local"></div>
-<div class="field"><label for="doc-price">Czynsz za cały okres (zł)</label><input id="doc-price" type="number" min="0" step="0.01"></div><div class="field"><label for="doc-deposit">Kaucja (zł)</label><input id="doc-deposit" type="number" min="0" step="0.01"></div>
-<div class="field"><label for="doc-place">Miejsce wydania i zwrotu</label><input id="doc-place" value="Grodzisk Wielkopolski"></div><div class="field"><label for="doc-number">Numer umowy / dokumentu</label><input id="doc-number" placeholder="np. DR/2026/001"></div>
+<div class="sectionhead"><div><h2>Pakiet dokumentów dla klienta</h2><p class="muted">Wybierz potwierdzony wynajem, a panel uzupełni dane klienta i sprzętu. Następnie wygeneruj jeden kompletny pakiet do wydruku lub zapisania jako PDF.</p></div></div>
+<div class="notice"><b>Jak używać:</b> wybierz wynajem z listy albo uzupełnij dane ręcznie. Sprawdź dane stron, cenę, kaucję, termin i miejsce. Zaznacz dokumenty, które mają wejść do pakietu. Wydrukuj całość dwustronnie lub zapisz do PDF.</div>
+<div class="card">
+<h3>1. Wybór wynajmu i dane klienta</h3>
+<div class="field"><label for="doc-rental-select">Wczytaj dane z potwierdzonego wynajmu</label><select id="doc-rental-select"><option value="">— wybierz wynajem —</option></select><small class="muted">Lista obejmuje potwierdzone i zakończone wynajmy. Dane można później poprawić ręcznie.</small></div>
+<div class="formrow"><div class="field"><label for="doc-customer-name">Imię i nazwisko / nazwa firmy</label><input id="doc-customer-name"></div><div class="field"><label for="doc-customer-type">Rodzaj klienta</label><select id="doc-customer-type"><option value="consumer">Osoba prywatna</option><option value="business">Firma</option></select></div><div class="field"><label for="doc-customer-address">Adres klienta</label><input id="doc-customer-address"></div><div class="field"><label for="doc-customer-nip">NIP (jeśli dotyczy)</label><input id="doc-customer-nip"></div><div class="field"><label for="doc-customer-email">E-mail</label><input id="doc-customer-email" type="email"></div><div class="field"><label for="doc-customer-phone">Telefon</label><input id="doc-customer-phone"></div></div>
 </div>
-<div class="field"><label for="doc-equipment">Akcesoria / wyposażenie / stan początkowy</label><textarea id="doc-equipment"></textarea></div>
+<div class="card">
+<h3>2. Szczegóły wynajmu</h3>
+<div class="formrow"><div class="field"><label for="doc-product">Wynajmowany sprzęt</label><input id="doc-product"></div><div class="field"><label for="doc-serial">Numer seryjny / identyfikator</label><input id="doc-serial"></div><div class="field"><label for="doc-start">Odbiór — data i godzina</label><input id="doc-start" type="datetime-local"></div><div class="field"><label for="doc-end">Zwrot — data i godzina</label><input id="doc-end" type="datetime-local"></div><div class="field"><label for="doc-price">Czynsz za cały okres (zł)</label><input id="doc-price" type="number" min="0" step="0.01"></div><div class="field"><label for="doc-deposit">Kaucja (zł)</label><input id="doc-deposit" type="number" min="0" step="0.01"></div><div class="field"><label for="doc-place">Miejsce wydania i zwrotu</label><input id="doc-place" value="Grodzisk Wielkopolski"></div><div class="field"><label for="doc-number">Numer umowy</label><input id="doc-number" placeholder="np. DR/2026/001"></div></div>
+<div class="field"><label for="doc-equipment">Akcesoria / wyposażenie / stan sprzętu</label><textarea id="doc-equipment" placeholder="Wpisz wyposażenie przekazywane klientowi, stan i widoczne ślady użytkowania."></textarea></div>
 <div class="field"><label for="doc-notes">Dodatkowe ustalenia</label><textarea id="doc-notes"></textarea></div>
 </div>
-<div class="card"><h3>Generowanie</h3>
-<div class="formrow"><div class="field"><label for="doc-kind">Rodzaj dokumentu</label><select id="doc-kind"><option value="contract">Umowa najmu sprzętu</option><option value="handover">Protokół wydania i zwrotu</option><option value="withdrawal">Informacja / formularz odstąpienia</option><option value="complaint">Formularz reklamacyjny</option><option value="rules">Regulamin — kopia dla klienta (wersja robocza)</option></select></div><div class="field"><label for="doc-date">Data dokumentu</label><input id="doc-date" type="date"></div></div>
-<div class="actions"><button class="btn" type="button" id="doc-generate">Generuj / drukuj dokument</button><button class="btn secondary" type="button" id="doc-email">Przygotuj e-mail do klienta</button><button class="btn secondary" type="button" id="doc-clear">Wyczyść dane klienta</button></div>
-<p class="muted" id="doc-status" role="status">Wygenerowany dokument otworzy się w osobnym oknie. Wybierz „Zapisz jako PDF”, aby zapisać go i dołączyć do wiadomości.</p>
+<div class="card">
+<h3>3. Dokumenty do wydania klientowi</h3>
+<p class="muted">Zaznacz elementy pakietu. Formularze reklamacji, odstąpienia i awarii klient zachowuje na wypadek potrzeby skorzystania.</p>
+<div class="grid2">
+<label class="field"><input type="checkbox" class="doc-pack-item" value="contract" checked> <b>Umowa najmu sprzętu</b><br><small class="muted">Warunki, cena, kaucja, obowiązki i odpowiedzialność stron.</small></label>
+<label class="field"><input type="checkbox" class="doc-pack-item" value="rules" checked> <b>Regulamin wynajmu</b><br><small class="muted">Zasady wynajmu przekazywane przed zawarciem umowy.</small></label>
+<label class="field"><input type="checkbox" class="doc-pack-item" value="protocol" checked> <b>Protokół wydania i zwrotu</b><br><small class="muted">Jeden dokument z sekcją wydania oraz zwrotu.</small></label>
+<label class="field"><input type="checkbox" class="doc-pack-item" value="safety" checked> <b>Załącznik bezpiecznego użytkowania</b><br><small class="muted">Do uzupełnienia ostrzeżeniami i instrukcją dla konkretnego modelu.</small></label>
+<label class="field"><input type="checkbox" class="doc-pack-item" value="withdrawal" checked> <b>Pouczenie i formularz odstąpienia</b><br><small class="muted">Stosować, gdy klientowi przysługuje ustawowe prawo odstąpienia.</small></label>
+<label class="field"><input type="checkbox" class="doc-pack-item" value="complaint" checked> <b>Formularz reklamacyjny</b><br><small class="muted">Sposób zgłoszenia problemu z wynajmem lub sprzętem.</small></label>
+<label class="field"><input type="checkbox" class="doc-pack-item" value="incident" checked> <b>Formularz awarii / uszkodzenia / utraty</b><br><small class="muted">Dane do zgłoszenia zdarzenia.</small></label>
+</div>
+<div class="notice">Wydawaj klientowi przede wszystkim umowę, regulamin, protokół i wymagane dla danego urządzenia informacje/instrukcję bezpieczeństwa. Formularze odstąpienia i reklamacji są przekazywane zgodnie z obowiązkami informacyjnymi. Załącznik bezpieczeństwa nie zastępuje instrukcji producenta.</div>
+<div class="actions"><button class="btn" type="button" id="doc-generate">Generuj cały pakiet / drukuj</button><button class="btn secondary" type="button" id="doc-email">Przygotuj e-mail do klienta</button><button class="btn secondary" type="button" id="doc-clear">Wyczyść dane klienta</button></div>
+<p class="muted" id="doc-status" role="status">Pakiet otworzy się w osobnym oknie. Wybierz Drukuj → Zapisz jako PDF.</p>
 </div>
 </section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
