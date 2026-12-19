@@ -117,6 +117,47 @@ Deno.serve(async (req) => {
         }
     }
 
+    // Service inquiries have a separate 12-month retention period.
+    // Their attachments are stored under random object names, so use the
+    // exact paths recorded in attachment_paths rather than guessing prefixes.
+    let deletedServiceInquiries = 0;
+    const serviceCandidates: Array<{ id: string; attachment_paths: string[] | null }> = [];
+    let serviceOffset = 0;
+    while (true) {
+      const { data: services, error } = await supabase
+        .from("service_inquiries")
+        .select("id,attachment_paths")
+        .in("status", ["rejected", "completed"])
+        .lt("closed_at", new Date(Date.now() - 365.25 * 24 * 60 * 60 * 1000).toISOString())
+        .not("closed_at", "is", null)
+        .order("closed_at", { ascending: true })
+        .range(serviceOffset, serviceOffset + 499);
+      if (error) throw error;
+      const batch = services ?? [];
+      serviceCandidates.push(...batch);
+      if (batch.length < 500) break;
+      serviceOffset += batch.length;
+    }
+
+    const serviceBucket = supabase.storage.from("service-attachments");
+    for (const service of serviceCandidates) {
+      try {
+        const paths = [...new Set((service.attachment_paths ?? []).filter(Boolean))];
+        for (let i = 0; i < paths.length; i += 100) {
+          const { error } = await serviceBucket.remove(paths.slice(i, i + 100));
+          if (error) throw error;
+        }
+        const { error } = await supabase.from("service_inquiries").delete().eq("id", service.id);
+        if (error) throw error;
+        deletedServiceInquiries++;
+      } catch (error) {
+        failures.push({
+          inquiry_id: service.id,
+          error: "Service inquiry retention: " + (error instanceof Error ? error.message : String(error)),
+        });
+      }
+    }
+
     return json({
       success: failures.length === 0,
       cutoff: cutoffIso,
@@ -124,6 +165,7 @@ Deno.serve(async (req) => {
       date_basis: "rental_inquiries.end_at",
       scanned_inquiries: scanned,
       deleted_inquiries: deleted,
+      deleted_service_inquiries: deletedServiceInquiries,
       failed_inquiries: failures.length,
       failures,
       executed_at: new Date().toISOString(),
