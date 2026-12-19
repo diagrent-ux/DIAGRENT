@@ -27,8 +27,8 @@ Deno.serve(async (req) => {
       if(updateError)throw updateError;
       if(!updated?.length)return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
     }
-    if(status==="confirmed"||status==="completed"){
-      const code=status==="confirmed"?"confirmation":"completion";
+    if(status==="confirmed"||status==="completed"||status==="rejected"){
+      const code=status==="confirmed"?"confirmation":status==="completed"?"completion":"rejection";
       let emailStatus="sent",emailError:string|null=null;
       try{
         const result=await sendRentalTemplateEmail(admin,inquiry_id,code,code+":"+inquiry_id);
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
           customer_confirmation_next_attempt_at:emailStatus==="failed"?new Date(Date.now()+5*60000).toISOString():null
         }).eq("id",inquiry_id);
       }
-      if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:status==="confirmed"?"Wynajem potwierdzony, ale e-mail do klienta nie został wysłany.":"Wynajem zakończony, ale e-mail podsumowujący nie został wysłany."});
+      if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:status==="confirmed"?"Wynajem potwierdzony, ale e-mail do klienta nie został wysłany.":status==="completed"?"Wynajem zakończony, ale e-mail podsumowujący nie został wysłany.":"Wynajem odrzucony, ale e-mail do klienta nie został wysłany."});
     }
     return json({success:true,status});
   }catch(error){console.error("confirm-rental:",error);return json({error:"Nie udało się zmienić statusu wynajmu."},500);}
