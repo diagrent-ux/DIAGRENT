@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv } from "../_shared/http.ts";
+import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml, validEmail } from "../_shared/http.ts";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 
 Deno.serve(async (req) => {
@@ -34,8 +34,22 @@ Deno.serve(async (req) => {
         const result=await sendRentalTemplateEmail(admin,inquiry_id,code,code+":"+inquiry_id);
         if(!result.sent){emailStatus="failed";emailError=result.error||"Wiadomość nie została wysłana — sprawdź historię wysyłek."; }
       }catch(mailError){
-        emailStatus="failed";
-        emailError=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
+        const message=mailError instanceof Error?mailError.message:"Unknown email error";
+        // Keep the existing confirmation email working until the email-template migration is applied.
+        if(code==="confirmation"&&message.startsWith("Brak szablonu wiadomości:")){
+          try{
+            if(!validEmail(inquiry.email))throw new Error("Invalid customer email");
+            const productName=(inquiry.products as {name:string}|null)?.name??"Sprzęt DIAGRENT";
+            await sendEmail(inquiry.email,"Potwierdzenie wynajmu – DIAGRENT",`<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(inquiry.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(inquiry.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${inquiry.rental_days}</p><p>Cena całkowita: ${Number(inquiry.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(inquiry.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`);
+            emailStatus="sent";
+          }catch(fallbackError){
+            emailStatus="failed";
+            emailError=fallbackError instanceof Error?fallbackError.message.slice(0,1000):"Unknown email fallback error";
+          }
+        }else{
+          emailStatus="failed";
+          emailError=message.slice(0,1000);
+        }
       }
       if(status==="confirmed"){
         await admin.from("rental_inquiries").update({
