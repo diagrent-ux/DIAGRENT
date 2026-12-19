@@ -121,6 +121,8 @@ Deno.serve(async (req) => {
     // Their attachments are stored under random object names, so use the
     // exact paths recorded in attachment_paths rather than guessing prefixes.
     let deletedServiceInquiries = 0;
+    const serviceCutoff = new Date();
+    serviceCutoff.setUTCMonth(serviceCutoff.getUTCMonth() - 12);
     const serviceCandidates: Array<{ id: string; attachment_paths: string[] | null }> = [];
     let serviceOffset = 0;
     while (true) {
@@ -128,7 +130,7 @@ Deno.serve(async (req) => {
         .from("service_inquiries")
         .select("id,attachment_paths")
         .in("status", ["rejected", "completed"])
-        .lt("closed_at", new Date(Date.now() - 365.25 * 24 * 60 * 60 * 1000).toISOString())
+        .lt("closed_at", serviceCutoff.toISOString())
         .not("closed_at", "is", null)
         .order("closed_at", { ascending: true })
         .range(serviceOffset, serviceOffset + 499);
