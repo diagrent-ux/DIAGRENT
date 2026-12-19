@@ -20,7 +20,7 @@ Deno.serve(async(req)=>{
   if(!Array.isArray(data.attachments)||data.attachments.length!==5)return reply({success:false,error:"Pakiet musi zawierać dokładnie pięć dokumentów."},400);
   const attachments=[];let total=0;
   for(const file of data.attachments){
-   if(!file||file.mimeType!=="application/pdf"||!/^[a-zA-Z0-9._-]{1,100}\\.pdf$/i.test(String(file.name||""))||typeof file.base64!=="string"||file.base64.length>25*1024*1024)return reply({success:false,error:"Nieprawidłowy załącznik PDF."},400);
+   if(!file||file.mimeType!=="application/pdf"||!/^[a-zA-Z0-9._-]{1,100}\.pdf$/i.test(String(file.name||""))||typeof file.base64!=="string"||file.base64.length>25*1024*1024)return reply({success:false,error:"Nieprawidłowy załącznik PDF."},400);
    const raw=atob(file.base64);total+=raw.length;if(total>18*1024*1024)return reply({success:false,error:"Załączniki przekraczają limit 18 MB."},413);
    attachments.push({name:String(file.name),mimeType:"application/pdf",base64:file.base64});
   }
