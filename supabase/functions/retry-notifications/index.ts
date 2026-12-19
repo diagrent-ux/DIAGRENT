@@ -122,10 +122,11 @@ Deno.serve(async (req) => {
     }
     if(secretCall){
       // Retry customer-facing status emails that do not require re-uploading PDF attachments.
-      for (const templateCode of ["completion", "rejection"] as const) {
+      for (const templateCode of ["received", "completion", "rejection"] as const) {
         const {data:failedEmails,error:failedEmailsError}=await admin.from("rental_email_log")
-          .select("rental_id,event_key,attempts")
-          .eq("template_code",templateCode).eq("status","failed").lt("attempts",5).lte("next_attempt_at",new Date().toISOString())
+          .select("rental_id,event_key,attempts,updated_at")
+          .eq("template_code",templateCode).in("status",["failed","sending"]).lt("attempts",5)
+          .or(`and(status.eq.failed,next_attempt_at.lte.${new Date().toISOString()}),and(status.eq.sending,updated_at.lte.${new Date(Date.now()-15*60000).toISOString()})`)
           .order("created_at",{ascending:true}).limit(20);
         if(failedEmailsError)throw failedEmailsError;
         for(const row of failedEmails||[]){
