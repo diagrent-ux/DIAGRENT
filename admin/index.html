@@ -292,8 +292,8 @@ td,th{border-bottom:1px solid #eee8e0}
 </div>
 <div class="card" id="rental-email-settings">
 <h3>Wiadomości e-mail do klientów</h3>
-<p class="muted">Edytuj trzy wiadomości wysyłane w trakcie obsługi wynajmu. Zmiany zapisują się w prywatnej bazie DIAGRENT.</p>
-<div class="field"><label for="email-template-code">Szablon wiadomości</label><select id="email-template-code"><option value="confirmation">1. Potwierdzenie wynajmu</option><option value="documents">2. E-mail z pakietem dokumentów</option><option value="completion">3. Zakończenie wynajmu i prośba o opinię</option></select></div>
+<p class="muted">Edytuj cztery wiadomości wysyłane w trakcie obsługi wynajmu. Zmiany zapisują się w prywatnej bazie DIAGRENT.</p>
+<div class="field"><label for="email-template-code">Szablon wiadomości</label><select id="email-template-code"><option value="confirmation">1. Potwierdzenie wynajmu</option><option value="rejection">2. Odrzucenie wynajmu</option><option value="documents">3. E-mail z pakietem dokumentów</option><option value="completion">4. Zakończenie wynajmu i prośba o opinię</option></select></div>
 <div class="field"><label for="email-template-subject">Temat wiadomości</label><input id="email-template-subject" maxlength="200"></div>
 <div class="field"><label for="email-template-html">Treść HTML wiadomości</label><textarea id="email-template-html" rows="12" style="min-height:240px;font-family:monospace"></textarea></div>
 <p class="muted">Zmienne: <code>{{customer_name}}</code>, <code>{{product_name}}</code>, <code>{{start_date}}</code>, <code>{{end_date}}</code>, <code>{{total_price}}</code>, <code>{{deposit}}</code>, <code>{{company_phone}}</code>, <code>{{company_email}}</code>, <code>{{review_url}}</code>.</p>
@@ -440,6 +440,7 @@ async function loadSiteAnalytics(){
 }
 
 const defaultRentalEmailTemplates={
+ rejection:{name:'Odrzucenie wynajmu',subject:'Informacja o wynajmie – DIAGRENT',html_body:'<h2>Informacja dotycząca zapytania</h2><p>Dzień dobry {{customer_name}},</p><p>Niestety, nie możemy zrealizować wynajmu sprzętu <b>{{product_name}}</b> w wybranym terminie ({{start_date}} – {{end_date}}).</p><p>W razie pytań prosimy o kontakt: {{company_phone}} · {{company_email}}.</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
  confirmation:{name:'Potwierdzenie wynajmu',subject:'Potwierdzenie wynajmu – DIAGRENT',html_body:'<h2>Potwierdzamy wynajem!</h2><p>Dzień dobry {{customer_name}},</p><p>Potwierdzamy przyjęcie wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena całkowita: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Odbiór i zwrot osobisty. Dokładne miejsce oraz godziny ustalimy indywidualnie w kontakcie bezpośrednim.</p><p>Kontakt: {{company_phone}} · {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
  documents:{name:'Pakiet dokumentów',subject:'Dokumenty dotyczące wynajmu – DIAGRENT',html_body:'<p>Dzień dobry {{customer_name}},</p><p>W załączeniu przekazujemy pakiet dokumentów dotyczących wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Umowa i protokół zostaną przekazane do podpisu przy wydaniu sprzętu.</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
  completion:{name:'Zakończenie wynajmu',subject:'Dziękujemy za skorzystanie z DIAGRENT',html_body:'<p>Dzień dobry {{customer_name}},</p><p>Dziękujemy za skorzystanie z wynajmu sprzętu <b>{{product_name}}</b>. Mamy nadzieję, że wszystko przebiegło pomyślnie.</p><p>Będzie nam bardzo miło, jeśli podzielisz się opinią o DIAGRENT: <a href="{{review_url}}">Dodaj opinię</a>.</p><p>Dziękujemy i zapraszamy ponownie!<br>DIAGRENT</p>'}
@@ -467,7 +468,7 @@ async function loadEmailAdminData(){
   if(templates.error)throw templates.error;if(settings.error)throw settings.error;if(logs.error)throw logs.error;
   rentalEmailTemplateCache={};(templates.data||[]).forEach(t=>rentalEmailTemplateCache[t.code]=t);
   $('email-review-url').value=settings.data?.review_url||'';loadSelectedEmailTemplate();
-  const labels={confirmation:'Potwierdzenie',documents:'Pakiet dokumentów',completion:'Zakończenie'};
+  const labels={confirmation:'Potwierdzenie',rejection:'Odrzucenie',documents:'Pakiet dokumentów',completion:'Zakończenie'};
   $('email-log-rows').innerHTML=(logs.data||[]).length?(logs.data||[]).map(x=>'<tr><td>'+esc(date(x.sent_at||x.created_at))+'</td><td>'+esc(labels[x.template_code]||x.template_code)+'</td><td>'+esc(x.recipient)+'</td><td>'+esc(x.status==='sent'?'Wysłano':x.status==='failed'?'Błąd':'W trakcie')+'</td><td>'+esc(x.error||x.subject||'—')+'</td></tr>').join(''):'<tr><td colspan="5">Brak wysłanych wiadomości.</td></tr>';
   status.textContent='Szablony i historia wczytane. Wyświetlono maksymalnie 50 ostatnich wiadomości.';
  }catch(e){status.textContent='Nie udało się wczytać ustawień e-mail. Czy wykonano migrację rental_email_templates? '+(e.message||e);}
