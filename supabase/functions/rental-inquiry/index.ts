@@ -60,10 +60,16 @@ Deno.serve(async (req) => {
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
     const baseDailyPrice = Number(product.daily_price);
+    const undiscountedTotal = Number((rentalDays * baseDailyPrice).toFixed(2));
     let totalPrice = 0;
-    for (let day = 1; day <= rentalDays; day++) {
-      const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
-      totalPrice += baseDailyPrice * (1 - discount / 100);
+    if (couponCode) {
+      // A coupon replaces the multi-day discount and applies to the full, undiscounted rental amount.
+      totalPrice = undiscountedTotal;
+    } else {
+      for (let day = 1; day <= rentalDays; day++) {
+        const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
+        totalPrice += baseDailyPrice * (1 - discount / 100);
+      }
     }
     totalPrice = Number(totalPrice.toFixed(2));
     let couponDiscountPercent: number | null = null;
@@ -75,7 +81,7 @@ Deno.serve(async (req) => {
         return json({ error: "Kod rabatowy jest nieprawidłowy lub wygasł. Sprawdź kod i spróbuj ponownie." }, 400);
       }
       couponDiscountPercent = Number(coupon.discount_percent);
-      couponDiscountAmount = Number((totalPrice * couponDiscountPercent / 100).toFixed(2));
+      couponDiscountAmount = Number((undiscountedTotal * couponDiscountPercent / 100).toFixed(2));
       totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
     }
     const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
