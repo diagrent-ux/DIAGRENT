@@ -77,9 +77,11 @@ async function sendDocumentEmail(){
   const attachments=await buildEmailPdfAttachments(d);
   const {data:{session}}=await window.diagrentSupabase.auth.getSession();
   if(!session?.access_token)throw new Error('Sesja administratora wygasła. Zaloguj się ponownie.');
-  const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({rental_id:v('doc-rental-select'),request_id:crypto.randomUUID(),attachments})});
-  const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.error||'Nie udało się wysłać wiadomości.');
-  $('doc-status').textContent='Wysłano wiadomość do '+email+' z kompletem 5 dokumentów PDF.';
+  const send=async(allowResend)=>{const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({rental_id:v('doc-rental-select'),request_id:crypto.randomUUID(),attachments,allow_resend:allowResend})});return {response,result:await response.json().catch(()=>({}))};};
+  let outcome=await send(false);
+  if(outcome.result.already_sent&&confirm('Pakiet dokumentów był już wysłany do klienta. Czy na pewno wysłać go ponownie?'))outcome=await send(true);
+  if(!outcome.response.ok||outcome.result.success!==true)throw new Error(outcome.result.error||'Nie udało się wysłać wiadomości.');
+  $('doc-status').textContent='Wysłano wiadomość do '+email+' z kompletem 5 dokumentów PDF. Historia wysyłek jest dostępna w Ustawieniach.';
  }catch(e){$('doc-status').textContent='Wysyłka nie powiodła się: '+(e.message||e); }
  finally{btn.disabled=false;btn.textContent=old;}
 }
