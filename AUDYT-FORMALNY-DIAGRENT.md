@@ -44,13 +44,13 @@ To wewnętrzna lista kontrolna, nie opinia prawna ani podatkowa.
 
 ## Dane i decyzje potrzebne do zamknięcia audytu
 
-1. Potwierdzenie, czy w ciągu ostatnich 60 miesięcy była wykonywana jakakolwiek działalność gospodarcza (nie tylko wpis w CEIDG).
-2. Czy przyjmowane będą płatności gotówką, przelewem, BLIK-iem lub kartą; jak i kiedy będzie pobierana kaucja.
-3. Użytkownik deklaruje zawieranie umów osobiście. Do ustalenia pozostaje, czy podpisanie następuje w stałym lokalu przedsiębiorstwa, w garażu, w miejscu wydania czy w innym miejscu — ma to znaczenie dla kwalifikacji umowy jako zawartej poza lokalem przedsiębiorstwa.
-4. Jakie będą zasady anulowania po potwierdzeniu rezerwacji i ewentualne opłaty za opóźnienie — konkretne kwoty i sposób obliczania.
-5. Dane wynajmującego do umów i informacji przedumownych (adres korespondencyjny nie musi być eksponowany jako adres odbioru, ale klient musi otrzymać wymagane prawem dane).
-6. Zakres i warunki ubezpieczenia sprzętu oraz nieruchomości — użytkownik nie potwierdził posiadania polisy (status: nieznany).
-7. Dokumenty kredytu BK2% i ewentualne warunki gwarancji BGK, jeśli występuje.
+1. Ustalić dokładne miejsce podpisywania umowy: lokal przedsiębiorstwa czy miejsce poza nim (np. miejsce wydania sprzętu / garaż / lokal klienta).
+2. Ustalić, czy BLIK będzie przyjmowany jako przelew na rachunek, czy przez terminal/operatora; określić sposób ewidencji płatności i kaucji.
+3. Ustalić zasady anulowania po zawarciu umowy oraz ewentualne opłaty za opóźnienie — konkretne kwoty i sposób obliczania.
+4. Uzupełnić dane wynajmującego do umów i informacji przedumownych; adres korespondencyjny nie musi być eksponowany jako adres odbioru, ale klient musi otrzymać wymagane prawem dane.
+5. Zweryfikować zakres i warunki ubezpieczenia sprzętu oraz nieruchomości — status polisy pozostaje nieznany.
+6. Sprawdzić dokumenty kredytu BK2% i ewentualne warunki gwarancji BGK, jeśli występuje.
+7. Ustalić prognozowany obrót B2C i sposób dokumentowania każdej transakcji dla kontroli limitu kasy fiskalnej.
 
 ## Źródła urzędowe do dalszej weryfikacji
 
