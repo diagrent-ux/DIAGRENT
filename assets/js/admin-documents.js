@@ -71,13 +71,13 @@ async function buildEmailPdfAttachments(d){
 async function sendDocumentEmail(){
  const d=readData(),email=d.customerEmail;
  if(!email){$('doc-status').textContent='Uzupełnij adres e-mail klienta.';return;}
- if(!d.customer||!d.product||!d.start||!d.end){$('doc-status').textContent='Wybierz wynajem i uzupełnij dane klienta, sprzętu oraz terminu.';return;}
+ if(!v('doc-rental-select')){$('doc-status').textContent='Wybierz konkretny wynajem z listy przed wysyłką.';return;}\n if(!d.customer||!d.product||!d.start||!d.end){$('doc-status').textContent='Wybierz wynajem i uzupełnij dane klienta, sprzętu oraz terminu.';return;}
  const btn=$('doc-email');btn.disabled=true;const old=btn.textContent;btn.textContent='Generowanie PDF i wysyłka…';
  try{
   const attachments=await buildEmailPdfAttachments(d);
   const {data:{session}}=await window.diagrentSupabase.auth.getSession();
   if(!session?.access_token)throw new Error('Sesja administratora wygasła. Zaloguj się ponownie.');
-  const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({to:email,subject:'Dokumenty dotyczące wynajmu sprzętu DIAGRENT',html:'<p>Dzień dobry '+esc(d.customer)+',</p><p>W załączeniu przekazujemy pakiet dokumentów dotyczących wynajmu sprzętu DIAGRENT.</p><p><b>Sprzęt:</b> '+esc(d.product)+'<br><b>Termin:</b> '+esc(dt(d.start))+' – '+esc(dt(d.end))+'<br><b>Czynsz:</b> '+esc(money(d.price))+'<br><b>Kaucja:</b> '+esc(money(d.deposit))+'</p><p>Prosimy o zapoznanie się z dokumentami. Umowa i protokół zostaną przekazane do podpisu przy wydaniu sprzętu.</p><p>Pozdrawiamy,<br>DIAGRENT</p>',attachments,rental_id:v('doc-rental-select')})});
+  const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({rental_id:v('doc-rental-select'),request_id:crypto.randomUUID(),attachments})});
   const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.error||'Nie udało się wysłać wiadomości.');
   $('doc-status').textContent='Wysłano wiadomość do '+email+' z kompletem 5 dokumentów PDF.';
  }catch(e){$('doc-status').textContent='Wysyłka nie powiodła się: '+(e.message||e); }
