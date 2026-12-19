@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml, validEmail } from "../_shared/http.ts";
+import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -21,28 +22,45 @@ Deno.serve(async (req) => {
       if(outcome==="invalid_status"||outcome==="state_changed")return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
       if(outcome!=="confirmed")throw new Error("Unexpected confirmation result");
     } else {
-      const {data:updated,error:updateError}=await admin.from("rental_inquiries").update({status}).eq("id",inquiry_id).eq("status","pending").select("id");
+      const expectedStatus=status==="rejected"?"pending":"confirmed";
+      const {data:updated,error:updateError}=await admin.from("rental_inquiries").update({status}).eq("id",inquiry_id).eq("status",expectedStatus).select("id");
       if(updateError)throw updateError;
       if(!updated?.length)return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
     }
-    if(status==="confirmed"){
-      const productName=(inquiry.products as {name:string}|null)?.name??"Sprzęt DIAGRENT";
-      let emailStatus="sent", emailError:string|null=null;
-      try {
-        if(!validEmail(inquiry.email)) throw new Error("Invalid customer email");
-        await sendEmail(inquiry.email,"Potwierdzenie wynajmu – DIAGRENT", `<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(inquiry.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(inquiry.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${inquiry.rental_days}</p><p>Cena całkowita: ${Number(inquiry.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(inquiry.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`);
-      } catch(mailError) {
-        emailStatus="failed";
-        emailError=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
+    if(status==="confirmed"||status==="completed"||status==="rejected"){
+      const code=status==="confirmed"?"confirmation":status==="completed"?"completion":"rejection";
+      let emailStatus="sent",emailError:string|null=null;
+      try{
+        const result=await sendRentalTemplateEmail(admin,inquiry_id,code,code+":"+inquiry_id);
+        if(!result.sent){emailStatus="failed";emailError=result.error||"Wiadomość nie została wysłana — sprawdź historię wysyłek."; }
+      }catch(mailError){
+        const message=mailError instanceof Error?mailError.message:"Unknown email error";
+        // Keep the existing confirmation email working until the email-template migration is applied.
+        if(code==="confirmation"&&message.startsWith("Brak szablonu wiadomości:")){
+          try{
+            if(!validEmail(inquiry.email))throw new Error("Invalid customer email");
+            const productName=(inquiry.products as {name:string}|null)?.name??"Sprzęt DIAGRENT";
+            await sendEmail(inquiry.email,"Potwierdzenie wynajmu – DIAGRENT",`<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(inquiry.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(inquiry.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${inquiry.rental_days}</p><p>Cena całkowita: ${Number(inquiry.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(inquiry.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`);
+            emailStatus="sent";
+          }catch(fallbackError){
+            emailStatus="failed";
+            emailError=fallbackError instanceof Error?fallbackError.message.slice(0,1000):"Unknown email fallback error";
+          }
+        }else{
+          emailStatus="failed";
+          emailError=message.slice(0,1000);
+        }
       }
-      await admin.from("rental_inquiries").update({
-        customer_confirmation_status:emailStatus,
-        customer_confirmation_error:emailError,
-        customer_confirmation_attempts:1,
-        customer_confirmation_last_attempt_at:new Date().toISOString(),
-        customer_confirmation_next_attempt_at:emailStatus==="failed"?new Date(Date.now()+5*60000).toISOString():null
-      }).eq("id",inquiry_id);
-      if(emailStatus==="failed") return json({success:true,status,email_sent:false,message:"Wynajem potwierdzony, ale e-mail do klienta nie został wysłany. System ponowi próbę automatycznie."});
+      if(status==="confirmed"){
+        await admin.from("rental_inquiries").update({
+          customer_confirmation_status:emailStatus,
+          customer_confirmation_error:emailError,
+          customer_confirmation_attempts:1,
+          customer_confirmation_last_attempt_at:new Date().toISOString(),
+          customer_confirmation_next_attempt_at:emailStatus==="failed"?new Date(Date.now()+5*60000).toISOString():null
+        }).eq("id",inquiry_id);
+      }
+      if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:status==="confirmed"?"Wynajem potwierdzony, ale e-mail do klienta nie został wysłany.":status==="completed"?"Wynajem zakończony, ale e-mail podsumowujący nie został wysłany.":"Wynajem odrzucony, ale e-mail do klienta nie został wysłany."});
     }
     return json({success:true,status});
   }catch(error){console.error("confirm-rental:",error);return json({error:"Nie udało się zmienić statusu wynajmu."},500);}

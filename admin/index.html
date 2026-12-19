@@ -290,6 +290,24 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="actions"><button class="btn" type="button" id="lessor-save">Zapisz dane</button><button class="btn secondary" type="button" id="lessor-reload">Wczytaj zapisane dane</button></div>
 <p id="lessor-status" class="muted" role="status">Dane zostaną pobrane z prywatnej tabeli Supabase.</p>
 </div>
+<div class="card" id="rental-email-settings">
+<h3>Wiadomości e-mail do klientów</h3>
+<p class="muted">Edytuj pięć wiadomości wysyłanych w trakcie obsługi wynajmu. Zmiany zapisują się w prywatnej bazie DIAGRENT.</p>
+<div class="field"><label for="email-template-code">Szablon wiadomości</label><select id="email-template-code"><option value="received">1. Otrzymanie zapytania</option><option value="confirmation">2. Potwierdzenie wynajmu</option><option value="rejection">3. Odrzucenie wynajmu</option><option value="documents">4. E-mail z pakietem dokumentów</option><option value="completion">5. Zakończenie wynajmu i prośba o opinię</option></select></div>
+<div class="field"><label for="email-template-subject">Temat wiadomości</label><input id="email-template-subject" maxlength="200"></div>
+<div class="field"><label for="email-template-html">Treść HTML wiadomości</label><textarea id="email-template-html" rows="12" style="min-height:240px;font-family:monospace"></textarea></div>
+<p class="muted">Zmienne: <code>{{customer_name}}</code>, <code>{{product_name}}</code>, <code>{{start_date}}</code>, <code>{{end_date}}</code>, <code>{{total_price}}</code>, <code>{{deposit}}</code>, <code>{{company_phone}}</code>, <code>{{company_email}}</code>, <code>{{review_url}}</code>.</p>
+<div class="actions"><button class="btn" type="button" id="email-template-save">Zapisz szablon</button><button class="btn secondary" type="button" id="email-template-preview">Odśwież podgląd</button><button class="btn secondary" type="button" id="email-template-reset">Przywróć domyślny</button></div>
+<iframe id="email-template-preview-frame" title="Podgląd wiadomości e-mail" sandbox="" style="width:100%;height:360px;border:1px solid #ddd;border-radius:10px;background:white;margin-top:12px"></iframe>
+<hr>
+<h3>Link do opinii</h3><p class="muted">Wstawiany do wiadomości po zakończeniu wynajmu. Pozostaw pusty, jeśli nie masz jeszcze strony z opiniami.</p>
+<div class="field"><label for="email-review-url">Adres URL opinii (https://)</label><input id="email-review-url" type="url" placeholder="https://..."></div>
+<button class="btn secondary" type="button" id="email-review-save">Zapisz link do opinii</button>
+<hr>
+<div class="sectionhead"><div><h3>Historia wysłanych wiadomości</h3><p class="muted">Rejestr zawiera potwierdzenia, pakiety dokumentów, wiadomości końcowe i ewentualne błędy.</p></div><button class="btn secondary" type="button" id="email-log-refresh">Odśwież</button></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Rodzaj</th><th>Odbiorca</th><th>Status</th><th>Informacja</th></tr></thead><tbody id="email-log-rows"><tr><td colspan="5">Wczytywanie…</td></tr></tbody></table></div>
+<p class="muted" id="email-template-status" role="status">Wczytywanie szablonów…</p>
+</div>
 <div class="card"><h3>Bezpieczeństwo konta</h3><p class="muted">Zmień hasło do aktualnie zalogowanego konta administratora.</p><form id="password-form"><div class="field"><label for="new-password">Nowe hasło (min. 10 znaków)</label><input id="new-password" type="password" minlength="10" autocomplete="new-password" required></div><div class="field"><label for="confirm-password">Powtórz nowe hasło</label><input id="confirm-password" type="password" minlength="10" autocomplete="new-password" required></div><button class="btn" type="submit">Zmień hasło</button></form></div>
 <div class="card"><h3>Kopia zapasowa danych</h3><p class="muted">Eksportuj produkty, usługi, wynajmy, zapytania i blokady do pliku JSON. Profile logowania nie są eksportowane.</p><button class="btn" id="backup-download" type="button">Pobierz kopię zapasową</button><hr><h3>Odtwarzanie danych</h3><p class="muted">Wybierz wcześniejszy plik kopii DIAGRENT. Istniejące rekordy o tych samych identyfikatorach zostaną zaktualizowane; brakujące zostaną dodane. Pozostałe rekordy nie zostaną usunięte.</p><input id="backup-file" type="file" accept="application/json,.json"><button class="btn secondary" id="backup-restore" type="button">Odtwórz dane z pliku</button><hr><h3>Zdjęcia i załączniki (Storage)</h3><p class="muted">Utwórz osobny plik ZIP ze zdjęciami produktów i prywatnymi załącznikami klientów. Możesz też odtworzyć pliki z takiego archiwum.</p><div class="actions"><button class="btn secondary" id="storage-backup" type="button">Pobierz kopię plików ZIP</button><input id="storage-restore-file" type="file" accept=".zip,application/zip"><button class="btn secondary" id="storage-restore" type="button">Odtwórz pliki z ZIP</button></div><p class="notice">Archiwum może zawierać prywatne dokumenty klientów. Przechowuj je poza publicznymi repozytoriami i udostępniaj wyłącznie upoważnionym osobom.</p></div>
 <div class="card" id="retention-info">
@@ -319,10 +337,10 @@ td,th{border-bottom:1px solid #eee8e0}
 (async()=>{
 const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hidden',!on), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), date=s=>s?new Date(s).toLocaleString('pl-PL'):'—', money=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
 if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);window.__diagrentLoginDiag?.('BRAK KONFIGURACJI SUPABASE / biblioteki');return;} window.__diagrentLoginDiag?.('Supabase skonfigurowany; podpinanie logowania…');
-const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY); window.__diagrentLoginDiag?.('klient Supabase utworzony; inicjalizacja panelu…');
+const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);window.diagrentSupabase=db; window.__diagrentLoginDiag?.('klient Supabase utworzony; inicjalizacja panelu…');
 function notice(msg,ok=true){const el=$('message');el.textContent=msg;el.className=ok?'success':'error';show(el,true);window.scrollTo({top:0,behavior:'smooth'});}
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('dn-records');await refreshAll();await loadLessorSettings();await loadRetentionPreview();activateTab('dn-records');}
+async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('dn-records');await refreshAll();await loadLessorSettings();await loadEmailAdminData();await loadRetentionPreview();activateTab('dn-records');}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
@@ -421,6 +439,57 @@ async function loadSiteAnalytics(){
  }catch(e){status.textContent='Nie udało się pobrać statystyk: '+(e.message||e);}
 }
 
+const defaultRentalEmailTemplates={
+ received:{name:'Otrzymanie zapytania',subject:'Otrzymaliśmy Twoje zapytanie – DIAGRENT',html_body:'<h2>Dziękujemy za zapytanie!</h2><p>Dzień dobry {{customer_name}},</p><p>Otrzymaliśmy Twoje zapytanie dotyczące wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Wybrany termin: {{start_date}} – {{end_date}}.</p><p>To potwierdzenie otrzymania zapytania, a nie potwierdzenie rezerwacji. Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą.</p><p>Kontakt: {{company_phone}} · {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
+ rejection:{name:'Odrzucenie wynajmu',subject:'Informacja o wynajmie – DIAGRENT',html_body:'<h2>Informacja dotycząca zapytania</h2><p>Dzień dobry {{customer_name}},</p><p>Niestety, nie możemy zrealizować wynajmu sprzętu <b>{{product_name}}</b> w wybranym terminie ({{start_date}} – {{end_date}}).</p><p>W razie pytań prosimy o kontakt: {{company_phone}} · {{company_email}}.</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
+ confirmation:{name:'Potwierdzenie wynajmu',subject:'Potwierdzenie wynajmu – DIAGRENT',html_body:'<h2>Potwierdzamy wynajem!</h2><p>Dzień dobry {{customer_name}},</p><p>Potwierdzamy przyjęcie wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena całkowita: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Odbiór i zwrot osobisty. Dokładne miejsce oraz godziny ustalimy indywidualnie w kontakcie bezpośrednim.</p><p>Kontakt: {{company_phone}} · {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
+ documents:{name:'Pakiet dokumentów',subject:'Dokumenty dotyczące wynajmu – DIAGRENT',html_body:'<p>Dzień dobry {{customer_name}},</p><p>W załączeniu przekazujemy pakiet dokumentów dotyczących wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Umowa i protokół zostaną przekazane do podpisu przy wydaniu sprzętu.</p><p>Pozdrawiamy,<br>DIAGRENT</p>'},
+ completion:{name:'Zakończenie wynajmu',subject:'Dziękujemy za skorzystanie z DIAGRENT',html_body:'<p>Dzień dobry {{customer_name}},</p><p>Dziękujemy za skorzystanie z wynajmu sprzętu <b>{{product_name}}</b>. Mamy nadzieję, że wszystko przebiegło pomyślnie.</p><p>Będzie nam bardzo miło, jeśli podzielisz się opinią o DIAGRENT: <a href="{{review_url}}">Dodaj opinię</a>.</p><p>Dziękujemy i zapraszamy ponownie!<br>DIAGRENT</p>'}
+};
+let rentalEmailTemplateCache={};
+function renderEmailTemplatePreview(){
+ const code=$('email-template-code')?.value,subject=$('email-template-subject')?.value||'',html=$('email-template-html')?.value||'';
+ const sample={customer_name:'Jan Kowalski',product_name:'Odkurzacz piorący',start_date:'20.12.2026, 10:00',end_date:'21.12.2026, 10:00',total_price:'180,00 zł',deposit:'300,00 zł',company_phone:'536 277 162',company_email:'diagrent@gmail.com',review_url:$('email-review-url')?.value||'https://example.com/opinie'};
+ const render=x=>String(x).replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,k)=>sample[String(k).toLowerCase()]||'');
+ const frame=$('email-template-preview-frame');if(frame)frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><body style="font:14px Arial,sans-serif;padding:22px;color:#222"><p style="color:#777;font-size:12px">Temat: '+esc(render(subject))+'</p><hr>'+render(html)+'</body></html>';
+}
+function loadSelectedEmailTemplate(){
+ const code=$('email-template-code')?.value,t=rentalEmailTemplateCache[code]||defaultRentalEmailTemplates[code];if(!t)return;
+ $('email-template-subject').value=t.subject||'';$('email-template-html').value=t.html_body||'';renderEmailTemplatePreview();
+}
+async function loadEmailAdminData(){
+ const status=$('email-template-status');if(!status)return;
+ status.textContent='Wczytywanie szablonów i historii…';
+ try{
+  const [templates,settings,logs]=await Promise.all([
+   db.from('rental_email_templates').select('code,name,subject,html_body,updated_at'),
+   db.from('rental_email_settings').select('review_url').eq('id',1).maybeSingle(),
+   db.from('rental_email_log').select('id,rental_id,event_key,template_code,recipient,subject,status,error,created_at,sent_at').order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(templates.error)throw templates.error;if(settings.error)throw settings.error;if(logs.error)throw logs.error;
+  rentalEmailTemplateCache={};(templates.data||[]).forEach(t=>rentalEmailTemplateCache[t.code]=t);
+  $('email-review-url').value=settings.data?.review_url||'';loadSelectedEmailTemplate();
+  const labels={received:'Otrzymanie zapytania',confirmation:'Potwierdzenie',rejection:'Odrzucenie',documents:'Pakiet dokumentów',completion:'Zakończenie'};
+  $('email-log-rows').innerHTML=(logs.data||[]).length?(logs.data||[]).map(x=>'<tr><td>'+esc(date(x.sent_at||x.created_at))+'</td><td>'+esc(labels[x.template_code]||x.template_code)+'</td><td>'+esc(x.recipient)+'</td><td>'+esc(x.status==='sent'?'Wysłano':x.status==='failed'?'Błąd':'W trakcie')+'</td><td>'+esc(x.error||x.subject||'—')+'</td></tr>').join(''):'<tr><td colspan="5">Brak wysłanych wiadomości.</td></tr>';
+  status.textContent='Szablony i historia wczytane. Wyświetlono maksymalnie 50 ostatnich wiadomości.';
+ }catch(e){status.textContent='Nie udało się wczytać ustawień e-mail. Czy wykonano migrację rental_email_templates? '+(e.message||e);}
+}
+async function saveSelectedEmailTemplate(){
+ const code=$('email-template-code').value,subject=$('email-template-subject').value.trim(),html_body=$('email-template-html').value.trim(),status=$('email-template-status');
+ if(!subject||subject.length>200||!html_body||html_body.length>50000){status.textContent='Temat jest wymagany (maks. 200 znaków), a treść musi mieć od 1 do 50 000 znaków.';return;}
+ const btn=$('email-template-save');btn.disabled=true;status.textContent='Zapisywanie szablonu…';
+ try{const {error}=await db.from('rental_email_templates').upsert({code,name:defaultRentalEmailTemplates[code].name,subject,html_body,updated_at:new Date().toISOString()},{onConflict:'code'});if(error)throw error;rentalEmailTemplateCache[code]={code,subject,html_body};status.textContent='Zapisano szablon: '+defaultRentalEmailTemplates[code].name+'.';}
+ catch(e){status.textContent='Nie udało się zapisać szablonu: '+(e.message||e);}
+ finally{btn.disabled=false;}
+}
+async function saveRentalReviewUrl(){
+ const input=$('email-review-url'),url=input.value.trim(),status=$('email-template-status');
+ if(url){try{const parsed=new URL(url);if(parsed.protocol!=='https:')throw new Error();}catch(_){status.textContent='Link do opinii musi być poprawnym adresem HTTPS.';return;}}
+ const btn=$('email-review-save');btn.disabled=true;
+ try{const {error}=await db.from('rental_email_settings').upsert({id:1,review_url:url,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;status.textContent=url?'Zapisano link do opinii.':'Wyczyszczono link do opinii.';renderEmailTemplatePreview();}
+ catch(e){status.textContent='Nie udało się zapisać linku: '+(e.message||e);}
+ finally{btn.disabled=false;}
+}
 async function loadLessorSettings(){
  const status=$('lessor-status');if(!status)return;
  status.textContent='Wczytywanie danych…';
@@ -442,6 +511,15 @@ async function saveLessorSettings(){
  }catch(e){status.textContent='Nie udało się zapisać danych. Sprawdź, czy wykonano migrację SQL i czy konto ma rolę administratora. Szczegóły: '+(e.message||e);}
  finally{btn.disabled=false;}
 }
+$('email-template-code')?.addEventListener('change',loadSelectedEmailTemplate);
+$('email-template-save')?.addEventListener('click',saveSelectedEmailTemplate);
+$('email-template-preview')?.addEventListener('click',renderEmailTemplatePreview);
+$('email-template-reset')?.addEventListener('click',()=>{const code=$('email-template-code').value;const d=defaultRentalEmailTemplates[code];$('email-template-subject').value=d.subject;$('email-template-html').value=d.html_body;renderEmailTemplatePreview();$('email-template-status').textContent='Przywrócono domyślną treść w edytorze. Kliknij „Zapisz szablon”, aby zapisać zmianę.';});
+$('email-review-save')?.addEventListener('click',saveRentalReviewUrl);
+$('email-log-refresh')?.addEventListener('click',loadEmailAdminData);
+$('email-template-html')?.addEventListener('input',renderEmailTemplatePreview);
+$('email-template-subject')?.addEventListener('input',renderEmailTemplatePreview);
+$('email-review-url')?.addEventListener('input',renderEmailTemplatePreview);
 $('lessor-save')?.addEventListener('click',saveLessorSettings);
 $('lessor-reload')?.addEventListener('click',loadLessorSettings);
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
@@ -639,7 +717,7 @@ async function printRentalProtocol(x,productName='Sprzęt'){
   notice('Nie udało się przygotować protokołu: '+msg,false);
  }
 }
-async function changeRental(id,status,btn){const label=btn.textContent;btn.disabled=true;btn.textContent='Zapisywanie…';try{const {data:{session}}=await db.auth.getSession();const {data,error}=await db.functions.invoke('confirm-rental',{body:{inquiry_id:id,status},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;if(data?.error)throw new Error(data.error);notice(status==='confirmed'?(data?.email_sent===false?'Wynajem potwierdzony, ale e-mail do klienta nie został wysłany. System ponowi próbę.':'Wynajem potwierdzony.'): 'Zmieniono status wynajmu.');await refreshAll();if(status==='confirmed'){window.dispatchEvent(new CustomEvent('diagrent:rental-confirmed',{detail:{id}}));}}catch(e){let message=e?.message||'Nie udało się zmienić statusu.';try{const response=e?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)message=body.error;else if(body?.message)message=body.message;else if(body?.msg)message=body.msg;}}catch(_parseError){}notice(message,false);btn.disabled=false;btn.textContent=label;}}
+async function changeRental(id,status,btn){const label=btn.textContent;btn.disabled=true;btn.textContent='Zapisywanie…';try{const {data:{session}}=await db.auth.getSession();const {data,error}=await db.functions.invoke('confirm-rental',{body:{inquiry_id:id,status},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;if(data?.error)throw new Error(data.error);notice(status==='confirmed'?(data?.email_sent===false?'Wynajem potwierdzony, ale e-mail do klienta nie został wysłany. System ponowi próbę.':'Wynajem potwierdzony.'):status==='completed'?(data?.email_sent===false?'Wynajem zakończony, ale e-mail końcowy nie został wysłany. System ponowi próbę.':'Wynajem zakończony. Wysłano e-mail z podziękowaniem.'): 'Zmieniono status wynajmu.');await refreshAll();if(status==='confirmed'){window.dispatchEvent(new CustomEvent('diagrent:rental-confirmed',{detail:{id}}));}}catch(e){let message=e?.message||'Nie udało się zmienić statusu.';try{const response=e?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)message=body.error;else if(body?.message)message=body.message;else if(body?.msg)message=body.msg;}}catch(_parseError){}notice(message,false);btn.disabled=false;btn.textContent=label;}}
 async function loadServiceInquiries(){const {data,error}=await db.from('service_inquiries').select('*').order('created_at',{ascending:false}).limit(150);if(error)throw error;const body=$('service-inquiries-table');body.replaceChildren();if(!data.length){body.innerHTML='<tr><td colspan="6">Brak zapytań.</td></tr>';return;}for(const x of data){const tr=document.createElement('tr');const files=(x.attachment_paths||[]).map((p,i)=>'<button class="btn small secondary" data-file="'+esc(p)+'">Załącznik '+(i+1)+'</button>').join(' ');tr.innerHTML='<td>'+esc(date(x.created_at))+'</td><td><b>'+esc(x.first_name+' '+x.last_name)+'</b><br>'+esc(x.phone)+'<br><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></td><td>'+esc(x.property_address)+'<br>'+esc(x.building_type)+'</td><td>'+esc(x.preferred_date||'Nie podano')+'<br>'+esc(x.description)+'</td><td>'+(files||'—')+'</td><td><small title="'+esc(x.notification_error||'')+'" style="display:block;margin-bottom:6px;color:'+(x.notification_status==='failed'?'#a32222':x.notification_status==='sent'?'#17643a':'#805b00')+'">E-mail: '+(x.notification_status==='failed'?'BŁĄD — sprawdź ręcznie':x.notification_status==='sent'?'wysłany':'oczekuje')+'</small>'+(x.notification_status==='failed'?'<button class="btn small secondary" data-retry-notice="'+x.id+'" data-retry-kind="admin">Wyślij ponownie</button>':'')+'<select data-service-status="'+x.id+'"><option value="new">Nowe</option><option value="in_progress">W trakcie</option><option value="completed">Zakończone</option><option value="rejected">Odrzucone</option></select><button class="btn small secondary" data-save-service="'+x.id+'">Zapisz</button></td>';body.appendChild(tr);tr.querySelector('select').value=x.status;tr.querySelectorAll('[data-file]').forEach(b=>b.addEventListener('click',()=>openAttachment(b.dataset.file)));tr.querySelector('[data-save-service]').addEventListener('click',()=>updateServiceStatus(x.id,tr.querySelector('select').value));}body.querySelectorAll('[data-retry-notice]').forEach(b=>b.addEventListener('click',()=>retryNotification(b)));}
 async function openAttachment(path){try{const {data,error}=await db.storage.from('service-attachments').createSignedUrl(path,300);if(error)throw error;window.open(data.signedUrl,'_blank','noopener');}catch(e){notice('Nie udało się otworzyć załącznika: '+e.message,false);}}
 async function updateServiceStatus(id,status){try{const {error}=await db.from('service_inquiries').update({status}).eq('id',id);if(error)throw error;notice('Zapisano status zapytania o usługę.');await refreshStats();}catch(e){notice(e.message,false);}}
@@ -779,5 +857,5 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 })();
 </script>
 <script src="../assets/js/admin-workflow.js?v=20261220-4"></script>
-<script src="../assets/js/admin-documents.js?v=20261220-2"></script>
+<script src="../assets/js/admin-documents.js?v=20261220-3"></script>
 </body></html>
