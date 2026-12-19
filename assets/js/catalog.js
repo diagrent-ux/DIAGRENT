@@ -66,7 +66,7 @@
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 style="font-size:25px;margin:12px 0">' + esc(product.name) + '</h2>' +
         (product.description ? '<p class="muted">' + esc(product.description) + '</p>' : '') +
-        (specs ? '<ul class="list">' + specs + '</ul>' : '') +
+
         '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:18px 0">' +
         '<div><div class="eyebrow">Cena wynajmu</div><strong style="font-size:25px;color:var(--navy)">' + money(product.daily_price) + ' <small style="font-size:13px">/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong style="font-size:25px;color:var(--navy)">' + money(product.deposit) + '</strong></div></div>' +
