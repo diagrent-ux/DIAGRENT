@@ -596,7 +596,7 @@ function renderCalendar(){
  root.innerHTML=(calendarView==='month'?['Pon','Wt','Śr','Czw','Pt','Sob','Niedz'].map(x=>'<div class="calendar-weekday">'+x+'</div>').join(''):'');
  for(const d of days){
   const next=addDays(d,1);
-  const rentals=calendarRentals.filter(x=>new Date(x.start_at)<next&&new Date(x.end_at)>d);
+  const rentals=calendarRentals.filter(x=>dayStart(new Date(x.start_at))<=d&&dayStart(new Date(x.end_at))>=d);
   const blocks=calendarBlocks.filter(x=>new Date(x.starts_at)<next&&new Date(x.ends_at)>d);
   const day=document.createElement('div');day.className='calendar-day'+(calendarView==='month'&&d.getMonth()!==calendarDate.getMonth()?' other':'')+(sameDay(d,today)?' today':'');
   let events='';
