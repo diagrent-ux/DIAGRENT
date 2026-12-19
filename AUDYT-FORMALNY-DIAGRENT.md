@@ -24,7 +24,7 @@ To wewnętrzna lista kontrolna, nie opinia prawna ani podatkowa.
 | Faktury / KSeF | Do potwierdzenia przed pierwszą sprzedażą B2B | Sprawdzić obowiązek NIP, wystawiania faktur i harmonogram KSeF w zależności od statusu i wartości sprzedaży. |
 | Obowiązki informacyjne B2C/B2B | Częściowo | Przed zawarciem każdej umowy należy przekazać wymagane informacje o wynajmującym, cenie, kaucji, czasie trwania, zasadach odpowiedzialności, reklamacjach i ewentualnym prawie odstąpienia. Kwalifikacja umowy zależy od faktycznego sposobu jej zawarcia, a nie wyłącznie od sposobu przekazania sprzętu. |
 | Ubezpieczenie | Niezweryfikowane | Sprawdzić OWU: najem osobom trzecim, kradzież, szkody w transporcie, pozostawienie sprzętu u klienta, działalność nierejestrowana. |
-| BK2% / nieruchomość / garaż | Niezweryfikowane | Wymaga analizy konkretnej umowy kredytowej, dokumentów BGK (jeśli dotyczy) i zasad ubezpieczenia nieruchomości. |
+| BK2% / warunki kredytu | Niezweryfikowane | Wymaga analizy konkretnej umowy kredytowej, dokumentów BGK (jeśli dotyczy) i zasad ubezpieczenia nieruchomości. |
 
 ## Odpowiedzi użytkownika i ich wpływ na audyt
 
