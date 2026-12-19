@@ -215,6 +215,36 @@ td,th{border-bottom:1px solid #eee8e0}
 </div>
 <div class="card"><h3>Bezpieczeństwo konta</h3><p class="muted">Zmień hasło do aktualnie zalogowanego konta administratora.</p><form id="password-form"><div class="field"><label for="new-password">Nowe hasło (min. 10 znaków)</label><input id="new-password" type="password" minlength="10" autocomplete="new-password" required></div><div class="field"><label for="confirm-password">Powtórz nowe hasło</label><input id="confirm-password" type="password" minlength="10" autocomplete="new-password" required></div><button class="btn" type="submit">Zmień hasło</button></form></div>
 <div class="card"><h3>Kopia zapasowa danych</h3><p class="muted">Eksportuj produkty, usługi, wynajmy, zapytania i blokady do pliku JSON. Profile logowania nie są eksportowane.</p><button class="btn" id="backup-download" type="button">Pobierz kopię zapasową</button><hr><h3>Odtwarzanie danych</h3><p class="muted">Wybierz wcześniejszy plik kopii DIAGRENT. Istniejące rekordy o tych samych identyfikatorach zostaną zaktualizowane; brakujące zostaną dodane. Pozostałe rekordy nie zostaną usunięte.</p><input id="backup-file" type="file" accept="application/json,.json"><button class="btn secondary" id="backup-restore" type="button">Odtwórz dane z pliku</button><hr><h3>Zdjęcia i załączniki (Storage)</h3><p class="muted">Utwórz osobny plik ZIP ze zdjęciami produktów i prywatnymi załącznikami klientów. Możesz też odtworzyć pliki z takiego archiwum.</p><div class="actions"><button class="btn secondary" id="storage-backup" type="button">Pobierz kopię plików ZIP</button><input id="storage-restore-file" type="file" accept=".zip,application/zip"><button class="btn secondary" id="storage-restore" type="button">Odtwórz pliki z ZIP</button></div><p class="notice">Archiwum może zawierać prywatne dokumenty klientów. Przechowuj je poza publicznymi repozytoriami i udostępniaj wyłącznie upoważnionym osobom.</p></div>
+<div class="card" id="retention-info">
+<h3>Retencja danych — co i kiedy jest usuwane?</h3>
+<p class="muted">Poniższa lista pokazuje kolejność według najkrótszego skonfigurowanego okresu przechowywania. Harmonogram wykonuje się codziennie o 03:17 czasu serwera Supabase.</p>
+<div class="notice">
+<strong>1. Po 12 miesiącach od zamknięcia zgłoszenia — automatycznie</strong>
+<ul>
+<li><strong>Zapytania o wynajem:</strong> całe rekordy ze statusem „odrzucone” lub „zakończone”, jeśli mają ustawione <code>closed_at</code> starsze niż 12 miesięcy.</li>
+<li><strong>Zapytania o usługi:</strong> całe rekordy ze statusem „odrzucone” lub „zakończone”, jeśli mają ustawione <code>closed_at</code> starsze niż 12 miesięcy.</li>
+</ul>
+Usuwanie odbywa się podczas codziennego zadania <code>diagrent-inquiry-retention-12m</code> o 03:17. Rekord znika przy pierwszym uruchomieniu zadania po upływie 12 miesięcy.
+</div>
+<div class="notice">
+<strong>2. Bez automatycznego terminu usunięcia — obecnie przechowywane</strong>
+<ul>
+<li><strong>Załączniki do zapytań o usługi</strong> w Storage <code>service-attachments</code> — nie są jeszcze usuwane przez harmonogram retencji.</li>
+<li><strong>Umowy i protokoły PDF</strong> w <code>rental-documents</code> oraz powiązane rekordy dokumentów — brak automatycznego terminu usunięcia w obecnym harmonogramie.</li>
+<li><strong>Zdarzenia statystyczne strony</strong> w tabeli <code>site_events</code> — brak skonfigurowanego automatycznego czyszczenia.</li>
+<li><strong>Zdjęcia produktów</strong> w Storage <code>product-images</code> — brak harmonogramu automatycznego usuwania.</li>
+</ul>
+</div>
+<div class="notice">
+<strong>Co nie jest usuwane przez tę regułę?</strong>
+<ul>
+<li>Zapytania oczekujące, potwierdzone lub będące w trakcie realizacji.</li>
+<li>Zapytania bez daty <code>closed_at</code>.</li>
+<li>Wpisy ewidencji sprzedaży, dane produktów, ustawienia, kody rabatowe i kopie zapasowe pobrane na urządzenie administratora.</li>
+</ul>
+</div>
+<p class="muted">Uwaga: usunięcie rekordu zapytania nie oznacza automatycznego usunięcia plików z Storage. Załączniki i dokumenty wymagają osobnych reguł. Okresy przechowywania dokumentów księgowych lub innych dokumentów wymaganych prawem należy ustalać odrębnie.</p>
+</div>
 <div class="card"><h3>Ważne informacje</h3><p>Strona publiczna: <a href="../index.html">DIAGRENT</a></p><p>Powiadomienia e-mail: diagrent@gmail.com</p><p class="muted">Nie udostępniaj nikomu hasła administratora ani kluczy Supabase.</p></div>
 </div></section>
 <div class="notice">Dane i operacje w panelu są pobierane z Supabase. Dostęp jest ograniczony do kont z rolą administratora.</div>
