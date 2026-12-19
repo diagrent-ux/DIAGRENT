@@ -10,7 +10,7 @@ Deno.serve(async(req)=>{
   const auth=req.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer "))return reply({success:false,error:"Unauthorized"},401);
   const userClient=createClient(url,anon);
-  const {data:{user},error:userError}=await userClient.auth.getUser(auth.replace(/^Bearer\\s+/i,""));
+  const {data:{user},error:userError}=await userClient.auth.getUser(auth.replace(/^Bearer\s+/i,""));
   if(userError||!user)return reply({success:false,error:"Unauthorized"},401);
   const admin=createClient(url,service);
   const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",user.id).maybeSingle();
