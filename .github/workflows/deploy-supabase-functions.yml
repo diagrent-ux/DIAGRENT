@@ -33,3 +33,4 @@ jobs:
           supabase functions deploy scheduled-backup --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy retention-cleanup --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy retry-notifications --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy validate-coupon --project-ref "erggabxyyzpkhbwzjwcs" --yes
