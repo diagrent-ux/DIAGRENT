@@ -43,6 +43,7 @@ create table if not exists public.rental_email_log (
   status text not null check(status in ('sending','sent','failed')),
   error text,
   attempts integer not null default 1,
+  next_attempt_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   sent_at timestamptz
 );
@@ -63,7 +64,7 @@ begin
   values(p_rental_id,p_event_key,p_template_code,p_recipient,p_subject,'sending')
   on conflict(event_key) do nothing returning id into v_id;
   if v_id is not null then return query select true,v_id; return; end if;
-  update public.rental_email_log l set status='sending',error=null,attempts=l.attempts+1,recipient=p_recipient,subject=p_subject
+  update public.rental_email_log l set status='sending',error=null,attempts=l.attempts+1,next_attempt_at=null,recipient=p_recipient,subject=p_subject
   where l.event_key=p_event_key and l.status='failed' and l.attempts<5 returning id into v_id;
   return query select (v_id is not null),v_id;
 end $$;
@@ -74,7 +75,8 @@ create or replace function public.finish_rental_email(p_log_id uuid,p_success bo
 returns void language sql security definer set search_path=public as $$
  update public.rental_email_log set status=case when p_success then 'sent' else 'failed' end,
  error=case when p_success then null else left(coalesce(p_error,'Email delivery failed'),1000) end,
- sent_at=case when p_success then now() else null end where id=p_log_id;
+ sent_at=case when p_success then now() else null end,
+ next_attempt_at=case when p_success then null else now()+case attempts when 1 then interval '5 minutes' when 2 then interval '30 minutes' when 3 then interval '2 hours' else interval '6 hours' end end where id=p_log_id;
 $$;
 revoke all on function public.finish_rental_email(uuid,boolean,text) from public,anon,authenticated;
 grant execute on function public.finish_rental_email(uuid,boolean,text) to service_role;
