@@ -74,16 +74,16 @@ Deno.serve(async (req) => {
       .single();
     if (insertError) throw insertError;
     inquiryId = inquiry.id;
-    storagePath = inquiryId + "/retention-integration-test.txt";
+    storagePath = inquiryId + "/retention-integration-test.pdf";
 
     stage = "upload_test_storage_object";
     const bucket = supabase.storage.from("rental-documents");
     const { error: uploadError } = await bucket.upload(
       storagePath,
-      new Blob(["DIAGRENT isolated retention integration test"], {
-        type: "text/plain",
+      new Blob(["%PDF-1.1\n1 0 obj<< /Type /Catalog >>endobj\n%%EOF"], {
+        type: "application/pdf",
       }),
-      { contentType: "text/plain", upsert: false },
+      { contentType: "application/pdf", upsert: false },
     );
     if (uploadError) throw uploadError;
     uploaded = true;
