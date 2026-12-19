@@ -13,23 +13,21 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function listAllFiles(
-  bucket: any,
-  prefix = "",
-): Promise<string[]> {
+async function listAllFiles(bucket: any, prefix = ""): Promise<string[]> {
   const files: string[] = [];
   let offset = 0;
   while (true) {
-    const { data, error } = await bucket.list(prefix, { limit: 100, offset, sortBy: { column: "name", order: "asc" } });
+    const { data, error } = await bucket.list(prefix, {
+      limit: 100,
+      offset,
+      sortBy: { column: "name", order: "asc" },
+    });
     if (error) throw error;
     const entries = data ?? [];
     for (const entry of entries) {
       const path = prefix ? prefix + "/" + entry.name : entry.name;
-      if (entry.id === null) {
-        files.push(...await listAllFiles(bucket, path));
-      } else {
-        files.push(path);
-      }
+      if (entry.id === null) files.push(...await listAllFiles(bucket, path));
+      else files.push(path);
     }
     if (entries.length < 100) break;
     offset += entries.length;
@@ -60,16 +58,17 @@ Deno.serve(async (req) => {
 
     let scanned = 0;
     let deleted = 0;
+    let skippedClaimed = 0;
     const failures: Array<{ inquiry_id: string; error: string }> = [];
-    // Completed rentals use end_at; rejected inquiries use closed_at.
-    // This also catches rejected inquiries whose linked documents caused the
-    // daily 12-month cleanup to preserve the parent record.
-    const candidates: Array<{ id: string; end_at: string | null; closed_at: string | null; status: string }> = [];
+    const candidates: Array<{ id: string }> = [];
     let offset = 0;
+
+    // Candidate discovery is advisory. Eligibility is checked again atomically
+    // by claim_expired_rental_inquiry before any Storage object is touched.
     while (true) {
       const { data: inquiries, error } = await supabase
         .from("rental_inquiries")
-        .select("id,end_at,closed_at,status")
+        .select("id")
         .or(`and(status.eq.completed,end_at.lt.${cutoffIso}),and(status.eq.rejected,closed_at.lt.${cutoffIso})`)
         .order("id", { ascending: true })
         .range(offset, offset + 499);
@@ -81,54 +80,68 @@ Deno.serve(async (req) => {
     }
 
     for (const inquiry of candidates) {
-        scanned++;
-        try {
-          const prefix = inquiry.id;
-          const [documentRows, storageFiles] = await Promise.all([
-            supabase.from("rental_documents").select("storage_path").eq("inquiry_id", inquiry.id),
-            listAllFiles(bucket, prefix),
-          ]);
-          if (documentRows.error) throw documentRows.error;
-
-          const paths = [...new Set([
-            ...(documentRows.data ?? []).map((row) => row.storage_path).filter(Boolean),
-            ...storageFiles,
-          ])];
-
-          // Storage API first. If it fails, leave all DB records intact for retry.
-          for (let i = 0; i < paths.length; i += 100) {
-            const { error: storageError } = await bucket.remove(paths.slice(i, i + 100));
-            if (storageError) throw storageError;
-          }
-
-          // Database cleanup is a single PostgreSQL transaction. If any delete
-          // fails (including an unexpected FK), every DB change is rolled back.
-          const { data: removed, error: cleanupError } = await supabase.rpc(
-            "delete_expired_rental_inquiry",
-            { p_inquiry_id: inquiry.id, p_cutoff: cutoffIso },
-          );
-          if (cleanupError) throw cleanupError;
-          if (!removed) {
-            throw new Error("Inquiry was no longer eligible for retention deletion; database rows were preserved.");
-          }
-
-          deleted++;
-        } catch (error) {
-          failures.push({
-            inquiry_id: inquiry.id,
-            error: error instanceof Error ? error.message : String(error),
-          });
+      scanned++;
+      try {
+        // Acquire a DB claim before reading or deleting Storage objects.
+        // An active claim prevents edits to status/end_at/closed_at.
+        const { data: claimToken, error: claimError } = await supabase.rpc(
+          "claim_expired_rental_inquiry",
+          { p_inquiry_id: inquiry.id, p_cutoff: cutoffIso },
+        );
+        if (claimError) throw claimError;
+        if (!claimToken) {
+          skippedClaimed++;
+          continue;
         }
+
+        const [documentRows, storageFiles] = await Promise.all([
+          supabase.from("rental_documents").select("storage_path").eq("inquiry_id", inquiry.id),
+          listAllFiles(bucket, inquiry.id),
+        ]);
+        if (documentRows.error) throw documentRows.error;
+
+        const paths = [...new Set([
+          ...(documentRows.data ?? []).map((row) => row.storage_path).filter(Boolean),
+          ...storageFiles,
+        ])];
+
+        // Keep the claim if Storage deletion or final DB cleanup fails.
+        // The next run can reclaim it after its lease expires and retry.
+        for (let i = 0; i < paths.length; i += 100) {
+          const { error: storageError } = await bucket.remove(paths.slice(i, i + 100));
+          if (storageError) throw storageError;
+        }
+
+        const { data: removed, error: cleanupError } = await supabase.rpc(
+          "delete_claimed_expired_rental_inquiry",
+          {
+            p_inquiry_id: inquiry.id,
+            p_claim_token: claimToken,
+            p_cutoff: cutoffIso,
+          },
+        );
+        if (cleanupError) throw cleanupError;
+        if (!removed) {
+          throw new Error("Retention claim expired or eligibility changed; database records were preserved and the claim will be retried.");
+        }
+
+        deleted++;
+      } catch (error) {
+        failures.push({
+          inquiry_id: inquiry.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
 
     // Service inquiries have a separate 12-month retention period.
-    // Their attachments are stored under random object names, so use the
-    // exact paths recorded in attachment_paths rather than guessing prefixes.
+    // Their attachments are stored under random object names, so use exact paths.
     let deletedServiceInquiries = 0;
     const serviceCutoff = new Date();
     serviceCutoff.setUTCMonth(serviceCutoff.getUTCMonth() - 12);
     const serviceCandidates: Array<{ id: string; attachment_paths: string[] | null }> = [];
     let serviceOffset = 0;
+
     while (true) {
       const { data: services, error } = await supabase
         .from("service_inquiries")
@@ -171,6 +184,7 @@ Deno.serve(async (req) => {
       date_basis: "completed rentals: end_at; rejected inquiries: closed_at",
       scanned_inquiries: scanned,
       deleted_inquiries: deleted,
+      skipped_active_claims: skippedClaimed,
       deleted_service_inquiries: deletedServiceInquiries,
       failed_inquiries: failures.length,
       failures,
