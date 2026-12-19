@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml } from "../_shared/http.ts";
+import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 
 const delays = [5, 30, 120, 360];
 const retryAt = (attempt: number) => new Date(Date.now() + delays[Math.min(attempt - 1, delays.length - 1)] * 60000).toISOString();
@@ -101,19 +102,20 @@ Deno.serve(async (req) => {
         if (claimError) throw claimError;
         if (!claimed?.length) continue;
         try {
-          if (!row.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) throw new Error("Invalid customer email");
-          const productName = (row.products as {name:string}|null)?.name ?? "Sprzęt DIAGRENT";
-          const html = `<h2>Potwierdzamy wynajem!</h2><p>Produkt: ${escapeHtml(productName)}</p><p>Termin od: ${escapeHtml(new Date(row.start_at).toLocaleString("pl-PL"))}</p><p>Termin do: ${escapeHtml(new Date(row.end_at).toLocaleString("pl-PL"))}</p><p>Liczba dób: ${row.rental_days}</p><p>Cena całkowita: ${Number(row.total_price).toFixed(2)} zł</p><p>Kaucja: ${Number(row.deposit).toFixed(2)} zł</p><p>Odbiór osobisty: Grodzisk Wielkopolski. Dokładny adres odbioru przekażemy w kontakcie bezpośrednim.</p><p>Kontakt: 536 277 162, diagrent@gmail.com</p>`;
-          await sendEmail(row.email, "Potwierdzenie wynajmu – DIAGRENT", html);
-          await admin.from("rental_inquiries").update({ customer_confirmation_status: "sent", customer_confirmation_error: null, customer_confirmation_next_attempt_at: null }).eq("id", row.id);
-          results.push({ table: "rental_inquiries", id: row.id, status: "customer_confirmation_sent" });
-        } catch (mailError) {
-          const message = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
+          const result=await sendRentalTemplateEmail(admin,row.id,"confirmation","confirmation:"+row.id);
           await admin.from("rental_inquiries").update({
-            customer_confirmation_status: attempt >= 5 ? "failed" : "pending",
-            customer_confirmation_error: message
-          }).eq("id", row.id);
-          results.push({ table: "rental_inquiries", id: row.id, status: attempt >= 5 ? "customer_confirmation_failed" : "customer_confirmation_retry_scheduled", error: message });
+            customer_confirmation_status:"sent",
+            customer_confirmation_error:null,
+            customer_confirmation_next_attempt_at:null
+          }).eq("id",row.id);
+          results.push({table:"rental_inquiries",id:row.id,status:result.duplicate?"customer_confirmation_already_sent":"customer_confirmation_sent"});
+        } catch (mailError) {
+          const message=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
+          await admin.from("rental_inquiries").update({
+            customer_confirmation_status:attempt>=5?"failed":"pending",
+            customer_confirmation_error:message
+          }).eq("id",row.id);
+          results.push({table:"rental_inquiries",id:row.id,status:attempt>=5?"customer_confirmation_failed":"customer_confirmation_retry_scheduled",error:message});
         }
       }
     }
