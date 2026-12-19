@@ -18,7 +18,7 @@
   const setPhone = value => {
     document.querySelectorAll("[data-site-phone-link], [data-site-whatsapp-link]").forEach(node => {
       if (value) {
-        node.href = node.hasAttribute("data-site-whatsapp-link") ? "https://wa.me/" + String(value).replace(/\D/g, "") : "tel:" + String(value).replace(/[^+\d]/g, "");
+        node.href = node.hasAttribute("data-site-whatsapp-link") ? "https://wa.me/" + String(value).replace(/\\D/g, "") : "tel:" + String(value).replace(/[^+\\d]/g, "");
         node.textContent = value;
       } else {
         node.removeAttribute("href");
@@ -35,8 +35,6 @@
       const row = Array.isArray(data) ? data[0] : data;
       if (!row) throw new Error("Dane DIAGRENT nie zostały jeszcze uzupełnione w panelu.");
       ["full_name", "email", "phone"].forEach(key => setText(key, row[key]));
-      const pickupPlace = row.pickup_place || "Grodzisk Wielkopolski";
-      setText("pickup_place", pickupPlace);
       setEmail(row.email);
       setPhone(row.phone);
       document.querySelectorAll("[data-lessor-loading]").forEach(node => { node.hidden = true; });
