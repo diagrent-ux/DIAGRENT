@@ -29,7 +29,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"co
  const {data:claim,error:claimError}=await admin.rpc("claim_rental_email",{p_rental_id:rentalId,p_event_key:eventKey,p_template_code:code,p_recipient:recipient,p_subject:subject});
  if(claimError)throw claimError;
  const reservation=Array.isArray(claim)?claim[0]:claim;
- if(!reservation?.claimed)return {sent:false,duplicate:true};
+ if(!reservation?.claimed){const {data:existing}=await admin.from("rental_email_log").select("status,error").eq("event_key",eventKey).maybeSingle();return {sent:existing?.status==="sent",duplicate:true,status:existing?.status||"unknown",error:existing?.error||null};}
  const logId=reservation.log_id;
  try{
   if(attachments?.length){
