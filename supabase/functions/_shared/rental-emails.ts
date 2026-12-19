@@ -23,7 +23,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"co
  };
  const render=(source:string)=>source.replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,key)=>escapeHtml(vars[String(key).toLowerCase()]??""));
  const subject=render(template.subject).replace(/<[^>]*>/g,"").slice(0,200);
- const html=render(template.html_body);
+ let bodyTemplate=template.html_body;\n if(code==="completion"&&!vars.review_url)bodyTemplate=bodyTemplate.replace(/<p[^>]*>[\\s\\S]*{{\\s*review_url\\s*}}[\\s\\S]*<\\/p>/i,"");\n const html=render(bodyTemplate);
  const {data:claim,error:claimError}=await admin.rpc("claim_rental_email",{p_rental_id:rentalId,p_event_key:eventKey,p_template_code:code,p_recipient:recipient,p_subject:subject});
  if(claimError)throw claimError;
  const reservation=Array.isArray(claim)?claim[0]:claim;
