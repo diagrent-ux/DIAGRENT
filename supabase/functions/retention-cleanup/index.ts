@@ -101,14 +101,16 @@ Deno.serve(async (req) => {
             if (storageError) throw storageError;
           }
 
-          const { error: docsError } = await supabase.from("rental_documents").delete().eq("inquiry_id", inquiry.id);
-          if (docsError) throw docsError;
-          const { error: contractsError } = await supabase.from("rental_contracts").delete().eq("inquiry_id", inquiry.id);
-          if (contractsError) throw contractsError;
-          const { error: protocolsError } = await supabase.from("rental_protocols").delete().eq("inquiry_id", inquiry.id);
-          if (protocolsError) throw protocolsError;
-          const { error: inquiryError } = await supabase.from("rental_inquiries").delete().eq("id", inquiry.id);
-          if (inquiryError) throw inquiryError;
+          // Database cleanup is a single PostgreSQL transaction. If any delete
+          // fails (including an unexpected FK), every DB change is rolled back.
+          const { data: removed, error: cleanupError } = await supabase.rpc(
+            "delete_expired_rental_inquiry",
+            { p_inquiry_id: inquiry.id, p_cutoff: cutoffIso },
+          );
+          if (cleanupError) throw cleanupError;
+          if (!removed) {
+            throw new Error("Inquiry was no longer eligible for retention deletion; database rows were preserved.");
+          }
 
           deleted++;
         } catch (error) {
