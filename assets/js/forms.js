@@ -220,7 +220,18 @@
       if (couponSection) couponSection.style.display = "none";
     } catch (err) {
       appliedCoupon = null;
-      if (couponStatus) couponStatus.textContent = err.message || "Nie udało się sprawdzić kodu.";
+      let detail = err?.message || "Nie udało się sprawdzić kodu.";
+      let status = err?.context?.status ? " (HTTP " + err.context.status + ")" : "";
+      try {
+        const response = err?.context;
+        if (response && typeof response.json === "function") {
+          const body = await response.clone().json();
+          if (body?.error) detail = body.error;
+          else if (body?.message) detail = body.message;
+        }
+      } catch (_) {}
+      console.error("DIAGRENT coupon validation failed", err);
+      if (couponStatus) couponStatus.textContent = detail + status;
     } finally {
       resetCaptcha("coupon-turnstile");
       couponButton.disabled = false;
