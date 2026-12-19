@@ -160,7 +160,23 @@
         const description = inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = product ? product.name : "Wybierz produkt";
-        if (description) description.textContent = (product && product.rental_description) || "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
+        if (description) {
+          const rentalLines = (product?.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const legacyLines = product?.specifications && typeof product.specifications === "object"
+            ? Object.entries(product.specifications).map(([key, value]) => value ? key + " — " + value : key)
+            : [];
+          const lines = rentalLines.length ? rentalLines : legacyLines;
+          if (lines.length) {
+            description.innerHTML = '<ul class="list" style="margin:12px 0 0;padding-left:22px;text-align:left">' + lines.map(line => {
+              const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
+              if (!separator) return "<li>" + esc(line) + "</li>";
+              const index = line.indexOf(separator);
+              return "<li><b>" + esc(line.slice(0, index).trim()) + ":</b> " + esc(line.slice(index + separator.length).trim()) + "</li>";
+            }).join("") + "</ul>";
+          } else {
+            description.textContent = "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
+          }
+        }
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
