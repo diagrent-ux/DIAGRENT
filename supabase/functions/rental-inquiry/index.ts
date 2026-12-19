@@ -16,6 +16,7 @@ Deno.serve(async (req) => {
     const captchaToken = String(payload.turnstile_token ?? "");
     const submissionKey = String(payload.submission_key ?? "").toLowerCase();
     const notes = String(payload.notes ?? "").trim();
+    const couponCode = String(payload.coupon_code ?? "").trim().toUpperCase();
     const validSubmissionKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(submissionKey);
     if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
     if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
@@ -65,7 +66,19 @@ Deno.serve(async (req) => {
       totalPrice += baseDailyPrice * (1 - discount / 100);
     }
     totalPrice = Number(totalPrice.toFixed(2));
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
+    let couponDiscountPercent: number | null = null;
+    let couponDiscountAmount = 0;
+    if (couponCode) {
+      const { data: coupon, error: couponError } = await supabase.from("rental_coupons").select("code,discount_percent,active,expires_at").eq("code", couponCode).maybeSingle();
+      if (couponError) throw couponError;
+      if (!coupon || !coupon.active || (coupon.expires_at && new Date(coupon.expires_at).getTime() <= Date.now())) {
+        return json({ error: "Kod rabatowy jest nieprawidłowy lub wygasł. Sprawdź kod i spróbuj ponownie." }, 400);
+      }
+      couponDiscountPercent = Number(coupon.discount_percent);
+      couponDiscountAmount = Number((totalPrice * couponDiscountPercent / 100).toFixed(2));
+      totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
+    }
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
     if (insertError?.code === "23505") {
       const { data: duplicateInquiry, error: duplicateError } = await supabase
         .from("rental_inquiries").select("id")
