@@ -14,7 +14,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 async function listAllFiles(
-  bucket: ReturnType<ReturnType<typeof createClient>["storage"]["from"]>,
+  bucket: any,
   prefix = "",
 ): Promise<string[]> {
   const files: string[] = [];
@@ -61,8 +61,8 @@ Deno.serve(async (req) => {
     let scanned = 0;
     let deleted = 0;
     const failures: Array<{ inquiry_id: string; error: string }> = [];
+    const candidates: Array<{ id: string; end_at: string; status: string }> = [];
     let offset = 0;
-
     while (true) {
       const { data: inquiries, error } = await supabase
         .from("rental_inquiries")
@@ -70,12 +70,15 @@ Deno.serve(async (req) => {
         .eq("status", "completed")
         .lt("end_at", cutoffIso)
         .order("end_at", { ascending: true })
-        .range(offset, offset + 99);
+        .range(offset, offset + 499);
       if (error) throw error;
       const batch = inquiries ?? [];
-      if (!batch.length) break;
+      candidates.push(...batch);
+      if (batch.length < 500) break;
+      offset += batch.length;
+    }
 
-      for (const inquiry of batch) {
+    for (const inquiry of candidates) {
         scanned++;
         try {
           const prefix = inquiry.id;
@@ -112,10 +115,6 @@ Deno.serve(async (req) => {
             error: error instanceof Error ? error.message : String(error),
           });
         }
-      }
-
-      if (batch.length < 100) break;
-      offset += batch.length;
     }
 
     return json({
