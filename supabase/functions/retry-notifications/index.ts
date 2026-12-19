@@ -119,6 +119,21 @@ Deno.serve(async (req) => {
         }
       }
     }
+    if(secretCall){
+      const {data:failedCompletion,error:failedCompletionError}=await admin.from("rental_email_log")
+        .select("rental_id,event_key,attempts")
+        .eq("template_code","completion").eq("status","failed").lt("attempts",5)
+        .order("created_at",{ascending:true}).limit(20);
+      if(failedCompletionError)throw failedCompletionError;
+      for(const row of failedCompletion||[]){
+        try{
+          const result=await sendRentalTemplateEmail(admin,row.rental_id,"completion",row.event_key);
+          results.push({table:"rental_email_log",id:row.rental_id,status:result.duplicate?"completion_already_sent":"completion_email_sent"});
+        }catch(mailError){
+          results.push({table:"rental_email_log",id:row.rental_id,status:"completion_email_retry_failed",error:mailError instanceof Error?mailError.message.slice(0,500):"Unknown error"});
+        }
+      }
+    }
     return json({ success: true, processed: results.length, results });
   } catch (error) {
     console.error("retry-notifications:", error);
