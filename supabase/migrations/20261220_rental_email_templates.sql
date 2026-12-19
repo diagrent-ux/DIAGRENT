@@ -64,7 +64,7 @@ begin
   on conflict(event_key) do nothing returning id into v_id;
   if v_id is not null then return query select true,v_id; return; end if;
   update public.rental_email_log l set status='sending',error=null,attempts=l.attempts+1,recipient=p_recipient,subject=p_subject
-  where l.event_key=p_event_key and l.status='failed' returning id into v_id;
+  where l.event_key=p_event_key and l.status='failed' and l.attempts<5 returning id into v_id;
   return query select (v_id is not null),v_id;
 end $$;
 revoke all on function public.claim_rental_email(uuid,text,text,text,text) from public,anon,authenticated;
