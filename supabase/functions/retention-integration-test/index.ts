@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
         email: "retention-test@diagrent.invalid",
         start_at: oldIso,
         end_at: oldIso,
+        created_at: oldIso,
         rental_days: 1,
         daily_price: 1,
         total_price: 1,
