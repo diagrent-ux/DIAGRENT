@@ -71,6 +71,8 @@ function emailDraft(){
  const body='Dzień dobry,\n\nprzekazuję dokumenty dotyczące wynajmu sprzętu DIAGRENT.\n\nSprzęt: '+(d.product||'—')+'\nTermin: '+dt(d.start)+' – '+dt(d.end)+'\nCzynsz: '+money(d.price)+'\nKaucja: '+money(d.deposit)+'\n\nProszę o zapoznanie się z dokumentami i podpisanie umowy oraz protokołu w odpowiednich miejscach.\n\nDIAGRENT\n'+(d.email||'')+'\n'+(d.phone||'')+'\n\nWiadomość nie zawiera załączników automatycznie — dołącz zapisany PDF pakietu.';
  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
+function openForRental(id){fillRentals(false);const select=$('doc-rental-select');if(!select)return;select.value=String(id);loadRental();document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-documents'));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='workflow'));$('doc-status').textContent='Dane wybranego wynajmu zostały wczytane. Uzupełnij brakujące informacje i przygotuj pakiet.';}
+window.DiagrentOpenDocumentsForRental=openForRental;
 function clearCustomer(){
  ['customer-name','customer-address','customer-email','customer-phone','customer-nip','product','serial','start','end','price','deposit','number','equipment','notes'].forEach(k=>{if($('doc-'+k))$('doc-'+k).value='';});
  if($('doc-rental-select'))$('doc-rental-select').value='';
@@ -78,6 +80,7 @@ function clearCustomer(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  if(!$('doc-generate'))return;
+ $('doc-back-workflow')?.addEventListener('click',()=>document.querySelector('.nav button[data-tab="workflow"]')?.click());
  if($('doc-date'))$('doc-date').value=new Date().toISOString().slice(0,10);
  $('doc-generate').addEventListener('click',generate);
  $('doc-email').addEventListener('click',emailDraft);
