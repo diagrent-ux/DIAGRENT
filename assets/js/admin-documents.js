@@ -51,6 +51,38 @@ function withdrawal(d){return '<section class="document">'+header(d,'POUCZENIE I
 function complaint(d){return '<section class="document">'+header(d,'FORMULARZ REKLAMACYJNY')+'<p><b>Adresat:</b> '+esc(d.lessor||'DIAGRENT')+', e-mail: '+esc(d.email||'—')+', adres: '+esc(d.address||'—')+'</p><p>Imię i nazwisko / firma: '+esc(d.customer||'')+'</p><p>Adres / e-mail / telefon: '+esc([d.customerAddress,d.customerEmail,d.customerPhone].filter(Boolean).join(' · '))+'</p><p>Nr umowy: '+esc(d.number||'—')+'　 Sprzęt: '+esc(d.product||'—')+'</p><h2>Opis reklamacji</h2><p>Data i okoliczności zauważenia problemu:</p><div class="write-lines"></div><p>Opis problemu i ewentualne żądanie:</p><div class="write-lines"></div><p>Załączniki (np. zdjęcia): ______________________________________________</p><p>Data: __________________　 Podpis: ______________________________</p><p class="small">Reklamację można złożyć również w inny sposób. Formularz nie ogranicza ustawowych praw klienta. Termin odpowiedzi stosuje się zgodnie z obowiązującymi przepisami.</p></section>';}
 function incident(d){return '<section class="document">'+header(d,'ZGŁOSZENIE AWARII / USZKODZENIA / UTRATY')+'<p>Najemca: '+esc(d.customer||'—')+'　 Nr umowy: '+esc(d.number||'—')+'</p><p>Sprzęt: '+esc(d.product||'—')+'　 Nr seryjny: '+esc(d.serial||'—')+'</p><p>Data i godzina zdarzenia: __________________　 Miejsce: __________________</p><p>Rodzaj: ☐ awaria　 ☐ uszkodzenie　 ☐ utrata　 ☐ kradzież　 ☐ wypadek　 ☐ inne</p><p>Opis zdarzenia i okoliczności:</p><div class="write-lines"></div><p>Czy wystąpiło zagrożenie lub obrażenia? __________________________________________</p><p>Podjęte działania / wezwanie służb / numer zgłoszenia: </p><div class="write-lines"></div><p>Zdjęcia / świadkowie / załączniki: ______________________________________________</p><p>Data i podpis Najemcy: ______________________________</p><p class="small">W razie zagrożenia natychmiast przerwij pracę i wezwij odpowiednie służby. Nie uruchamiaj ponownie urządzenia, jeśli może to zwiększyć zagrożenie lub szkodę. Niezwłocznie poinformuj DIAGRENT.</p></section>';}
 const builders={contract,rules,protocol,safety,withdrawal,complaint,incident};
+async function buildEmailPdfAttachments(d){
+ const kinds=['rules','safety','withdrawal','complaint','incident'];
+ const names={rules:'Regulamin-wynajmu.pdf',safety:'Zasady-bezpiecznego-uzytkowania.pdf',withdrawal:'Pouczenie-o-odstapieniu.pdf',complaint:'Formularz-reklamacyjny.pdf',incident:'Zgloszenie-awarii-lub-uszkodzenia.pdf'};
+ if(typeof window.html2pdf!=='function')throw new Error('Nie załadowano generatora PDF. Odśwież panel i spróbuj ponownie.');
+ const css='@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:11pt/1.48 Arial,sans-serif;color:#252525;margin:0}.document{width:178mm;min-height:250mm;padding:0;background:#fff}.doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #f28b35;padding-bottom:10px;margin-bottom:18px}.brand{font-size:21pt;font-weight:900;letter-spacing:1px}.doc-meta{text-align:right;font-size:9pt}h2{font-size:13pt;margin:17px 0 7px;border-bottom:1px solid #ddd;padding-bottom:4px}h3{font-size:11pt;margin:14px 0 5px}p{margin:6px 0}table{width:100%;border-collapse:collapse;font-size:9pt}td,th{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{background:#f6f2ed;width:17%}.pre{white-space:pre-wrap}.write-lines{height:65px;border-bottom:1px solid #aaa;margin:6px 0 14px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,#ddd 22px)}.small{font-size:8.5pt;color:#555;margin-top:14px}';
+ const out=[];
+ for(const kind of kinds){
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;background:#fff;z-index:-1;';
+  host.innerHTML='<style>'+css+'</style>'+builders[kind](d);document.body.appendChild(host);
+  try{
+   const data=await window.html2pdf().set({margin:[16,16,16,16],filename:names[kind],image:{type:'jpeg',quality:.94},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(host.querySelector('.document')).outputPdf('datauristring');
+   const base64=String(data).split(',')[1];if(!base64)throw new Error('Nie udało się zakodować pliku '+names[kind]);
+   out.push({name:names[kind],mimeType:'application/pdf',base64});
+  }finally{host.remove();}
+ }
+ return out;
+}
+async function sendDocumentEmail(){
+ const d=readData(),email=d.customerEmail;
+ if(!email){$('doc-status').textContent='Uzupełnij adres e-mail klienta.';return;}
+ if(!d.customer||!d.product||!d.start||!d.end){$('doc-status').textContent='Wybierz wynajem i uzupełnij dane klienta, sprzętu oraz terminu.';return;}
+ const btn=$('doc-email');btn.disabled=true;const old=btn.textContent;btn.textContent='Generowanie PDF i wysyłka…';
+ try{
+  const attachments=await buildEmailPdfAttachments(d);
+  const {data:{session}}=await window.diagrentSupabase.auth.getSession();
+  if(!session?.access_token)throw new Error('Sesja administratora wygasła. Zaloguj się ponownie.');
+  const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({to:email,subject:'Dokumenty dotyczące wynajmu sprzętu DIAGRENT',html:'<p>Dzień dobry '+esc(d.customer)+',</p><p>W załączeniu przekazujemy pakiet dokumentów dotyczących wynajmu sprzętu DIAGRENT.</p><p><b>Sprzęt:</b> '+esc(d.product)+'<br><b>Termin:</b> '+esc(dt(d.start))+' – '+esc(dt(d.end))+'<br><b>Czynsz:</b> '+esc(money(d.price))+'<br><b>Kaucja:</b> '+esc(money(d.deposit))+'</p><p>Prosimy o zapoznanie się z dokumentami. Umowa i protokół zostaną przekazane do podpisu przy wydaniu sprzętu.</p><p>Pozdrawiamy,<br>DIAGRENT</p>',attachments,rental_id:v('doc-rental-select')})});
+  const result=await response.json().catch(()=>({}));if(!response.ok||result.success!==true)throw new Error(result.error||'Nie udało się wysłać wiadomości.');
+  $('doc-status').textContent='Wysłano wiadomość do '+email+' z kompletem 5 dokumentów PDF.';
+ }catch(e){$('doc-status').textContent='Wysyłka nie powiodła się: '+(e.message||e); }
+ finally{btn.disabled=false;btn.textContent=old;}
+}
 function generate(){
  const d=readData();
  if(!d.customer){$('doc-status').textContent='Uzupełnij imię i nazwisko klienta lub wybierz wynajem z listy.';return;}
@@ -83,7 +115,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('doc-back-workflow')?.addEventListener('click',()=>document.querySelector('.nav button[data-tab="workflow"]')?.click());
  if($('doc-date'))$('doc-date').value=new Date().toISOString().slice(0,10);
  $('doc-generate').addEventListener('click',generate);
- $('doc-email').addEventListener('click',emailDraft);
+ $('doc-email').textContent='Wyślij e-mail z 5 dokumentami PDF';$('doc-email').addEventListener('click',sendDocumentEmail);
  $('doc-clear').addEventListener('click',clearCustomer);
  $('doc-rental-select')?.addEventListener('change',loadRental);
  document.querySelector('[data-tab="documents"]')?.addEventListener('click',()=>fillRentals(true));
