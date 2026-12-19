@@ -23,6 +23,3 @@ verify_jwt = false
 
 [functions.retention-cleanup]
 verify_jwt = false
-
-[functions.retention-integration-test]
-verify_jwt = false
