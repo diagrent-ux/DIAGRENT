@@ -148,7 +148,7 @@
     if (couponRow) couponRow.style.display = couponSavings > 0 ? "flex" : "none";
     if (couponSavingsEl) couponSavingsEl.textContent = couponSavings.toLocaleString("pl-PL") + " zł";
     if (totalEl) totalEl.textContent = days ? Number(total.toFixed(2)).toLocaleString("pl-PL") + " zł" : "—";
-    if (savingsRow) savingsRow.style.display = days && savings > 0 ? "flex" : "none";
+    if (savingsRow) savingsRow.style.display = days && savings > 0 && !appliedCoupon ? "flex" : "none";
     if (savingsEl) savingsEl.textContent = Number(savings.toFixed(2)).toLocaleString("pl-PL") + " zł";
   }
   // Public setter used by catalog cards: set the product and recalculate synchronously.
