@@ -28,12 +28,14 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
 
+  let stage = "initialization";
   let inquiryId: string | null = null;
   let claimToken: string | null = null;
   let storagePath: string | null = null;
   let uploaded = false;
 
   try {
+    stage = "select_test_product";
     const { data: product, error: productError } = await supabase
       .from("products")
       .select("id")
@@ -42,6 +44,7 @@ Deno.serve(async (req) => {
     if (productError) throw productError;
     if (!product?.id) throw new Error("No product available for an isolated retention test.");
 
+    stage = "insert_test_inquiry";
     const oldDate = new Date();
     oldDate.setUTCFullYear(oldDate.getUTCFullYear() - 6);
     const oldIso = oldDate.toISOString();
@@ -69,6 +72,7 @@ Deno.serve(async (req) => {
     inquiryId = inquiry.id;
     storagePath = inquiryId + "/retention-integration-test.txt";
 
+    stage = "upload_test_storage_object";
     const bucket = supabase.storage.from("rental-documents");
     const { error: uploadError } = await bucket.upload(
       storagePath,
@@ -80,6 +84,7 @@ Deno.serve(async (req) => {
     if (uploadError) throw uploadError;
     uploaded = true;
 
+    stage = "acquire_claim";
     const cutoff = new Date();
     cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
     const cutoffIso = cutoff.toISOString();
@@ -92,6 +97,7 @@ Deno.serve(async (req) => {
     if (!token) throw new Error("Could not acquire claim for the isolated test inquiry.");
     claimToken = token;
 
+    stage = "verify_storage_listing";
     const { data: listed, error: listError } = await bucket.list(inquiryId, {
       limit: 100,
       sortBy: { column: "name", order: "asc" },
@@ -100,6 +106,7 @@ Deno.serve(async (req) => {
     const found = (listed ?? []).some((entry) => entry.name === "retention-integration-test.txt");
     if (!found) throw new Error("Storage listing did not return the uploaded test object.");
 
+    stage = "renew_claim";
     const { data: renewed, error: renewError } = await supabase.rpc(
       "renew_rental_retention_claim",
       { p_inquiry_id: inquiryId, p_claim_token: claimToken },
@@ -107,10 +114,12 @@ Deno.serve(async (req) => {
     if (renewError) throw renewError;
     if (!renewed) throw new Error("Could not renew the test claim.");
 
+    stage = "remove_storage_object";
     const { error: removeError } = await bucket.remove([storagePath]);
     if (removeError) throw removeError;
     uploaded = false;
 
+    stage = "verify_storage_removal";
     const { data: remaining, error: verifyStorageError } = await bucket.list(inquiryId, {
       limit: 100,
     });
@@ -119,6 +128,7 @@ Deno.serve(async (req) => {
       throw new Error("Test object is still present in Storage after removal.");
     }
 
+    stage = "final_database_cleanup";
     const { data: removed, error: cleanupError } = await supabase.rpc(
       "delete_claimed_expired_rental_inquiry",
       {
@@ -130,6 +140,7 @@ Deno.serve(async (req) => {
     if (cleanupError) throw cleanupError;
     if (!removed) throw new Error("Final atomic database cleanup did not remove the test inquiry.");
 
+    stage = "verify_database_removal";
     const { data: stillThere, error: verifyDbError } = await supabase
       .from("rental_inquiries")
       .select("id")
@@ -167,11 +178,15 @@ Deno.serve(async (req) => {
     } else if (inquiryId) {
       await supabase.from("rental_inquiries").delete().eq("id", inquiryId);
     }
+    const errorDetails = error && typeof error === "object"
+      ? Object.fromEntries(Object.entries(error as Record<string, unknown>).map(([key, value]) => [key, value instanceof Error ? value.message : value]))
+      : null;
     return json({
       success: false,
       test: "isolated_storage_retention",
+      stage,
       inquiry_id: inquiryId,
-      error: error instanceof Error ? error.message : String(error),
+      error: error instanceof Error ? error.message : (errorDetails ?? String(error)),
       cleanup_attempted: true,
       executed_at: new Date().toISOString(),
     }, 500);
