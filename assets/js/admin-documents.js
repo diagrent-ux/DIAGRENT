@@ -85,4 +85,11 @@ document.addEventListener('DOMContentLoaded',()=>{
  setTimeout(fillRentals,0);
 });
 window.addEventListener('diagrent:rentals-updated',fillRentals);
+window.addEventListener('diagrent:rental-confirmed',event=>{
+ const id=String(event.detail?.id||'');if(!id)return;
+ fillRentals();const select=$('doc-rental-select');if(!select)return;
+ select.value=id;loadRental();
+ const tab=document.querySelector('[data-tab="documents"]');if(tab)tab.click();
+ $('doc-status').textContent='Wynajem został potwierdzony. Dane zostały automatycznie wczytane — sprawdź i uzupełnij brakujące informacje, a następnie wygeneruj pakiet dokumentów.';
+});
 })();
