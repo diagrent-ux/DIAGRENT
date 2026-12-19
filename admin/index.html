@@ -123,6 +123,72 @@ td,th{border-bottom:1px solid #eee8e0}
  #dashboard .nav button{width:100%!important;min-height:43px;padding:8px 7px!important;font-size:12px!important;text-align:center}
 }
 
+
+/* Admin workspace redesign — clear hierarchy, compact navigation, responsive */
+:root{--admin-ink:#282725;--admin-muted:#77736d;--admin-line:#e9e3da;--admin-paper:#f6f3ee;--admin-accent:#e8792d;--admin-dark:#262523}
+#dashboard{display:grid;grid-template-columns:248px minmax(0,1fr);column-gap:26px;row-gap:0;align-items:start}
+#dashboard>p:first-child,#dashboard>h1,#dashboard>#welcome,#dashboard>#message,#dashboard>.stats{grid-column:1/-1}
+#dashboard>p:first-child{margin:0 0 2px;font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:#a06a43}
+#dashboard>h1{font-size:clamp(28px,3vw,36px);letter-spacing:-.04em;margin:0 0 2px}
+#dashboard>#welcome{margin:0 0 20px}
+#dashboard>.stats{margin:0 0 22px;gap:12px}
+#dashboard .stat{position:relative;min-height:96px;padding:17px 18px;border:1px solid var(--admin-line);border-radius:14px;box-shadow:0 3px 12px #29231c08;color:var(--admin-muted);font-size:13px;font-weight:600}
+#dashboard .stat strong{font-size:30px;letter-spacing:-.04em;margin-top:6px}
+#dashboard .nav{grid-column:1;grid-row:6;position:sticky;top:18px;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;margin:0;padding:12px!important;background:#fff;border:1px solid var(--admin-line);border-radius:16px;box-shadow:0 5px 22px #29231c08}
+#dashboard .nav-label{padding:13px 10px 5px;color:#a29a90;font-size:10px;font-weight:900;letter-spacing:.12em}
+#dashboard .nav-label:first-child{padding-top:4px}
+#dashboard .nav button{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%!important;min-height:42px;padding:9px 11px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#57534d!important;text-align:left;font-size:13px!important;font-weight:700;box-shadow:none!important;transform:none!important}
+#dashboard .nav button:hover{background:#f8f4ef!important;border-color:#eee3d7!important}
+#dashboard .nav button.active{background:#292725!important;border-color:#292725!important;color:#fff!important}
+#dashboard .nav button[data-tab="dn-records"].active{background:#e8792d!important;border-color:#e8792d!important}
+#dashboard .nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;height:25px;border-radius:7px;background:#f3eee8;color:#8a6547;font-size:13px;font-weight:900}
+#dashboard .nav button.active .nav-icon{background:#ffffff20;color:#fff}
+#dashboard .nav-hint{margin-left:auto;color:#a69e95;font-size:10px;font-weight:500}
+#dashboard .pane.active{grid-column:2;grid-row:6;min-width:0;margin:0;padding:25px;border:1px solid var(--admin-line);border-radius:16px;box-shadow:0 5px 22px #29231c08;background:#fff}
+#dashboard .pane h2{font-size:22px;letter-spacing:-.025em}
+#dashboard .pane h3{letter-spacing:-.015em}
+#dashboard .sectionhead{margin-bottom:14px}
+#dashboard .tablewrap{border:1px solid #eee9e2;border-radius:11px}
+#dashboard table{border-collapse:separate;border-spacing:0;min-width:700px}
+#dashboard th{position:sticky;top:0;background:#f7f4ef;color:#625b53;font-size:11px;text-transform:uppercase;letter-spacing:.045em}
+#dashboard td,#dashboard th{padding:12px 11px}
+#dashboard tbody tr:hover td{background:#fffaf5}
+#dashboard .notice{border-radius:11px}
+#dashboard .btn{min-height:39px}
+#dashboard .field{margin:14px 0}
+#dashboard .field input,#dashboard .field select,#dashboard .field textarea{border-radius:9px}
+#dashboard .card .card{box-shadow:none;border-color:#eee9e2}
+#dashboard .stats .stat:nth-child(1){border-top:3px solid #e8792d}
+#dashboard .stats .stat:nth-child(2){border-top:3px solid #6c9b77}
+#dashboard .stats .stat:nth-child(3){border-top:3px solid #d2a24b}
+#dashboard .stats .stat:nth-child(4){border-top:3px solid #8295ad}
+@media(max-width:900px){
+ #dashboard{grid-template-columns:205px minmax(0,1fr);column-gap:14px}
+ #dashboard .pane.active{padding:18px}
+ #dashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ #dashboard{display:flex;flex-direction:column;gap:14px}
+ #dashboard>p:first-child{align-self:flex-start}
+ #dashboard>h1{font-size:27px}
+ #dashboard>#welcome{margin-bottom:4px}
+ #dashboard>.stats{width:100%;margin-bottom:2px;gap:8px}
+ #dashboard .stat{min-height:78px;padding:12px;font-size:11px}
+ #dashboard .stat strong{font-size:24px}
+ #dashboard .nav{position:static;width:100%;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px!important;padding:9px!important}
+ #dashboard .nav-label{grid-column:1/-1;padding:10px 6px 3px}
+ #dashboard .nav button{min-height:40px;padding:8px!important;font-size:12px!important}
+ #dashboard .nav-icon{flex-basis:22px;height:22px}
+ #dashboard .pane.active{width:100%;box-sizing:border-box;padding:15px;margin:0}
+ #dashboard .sectionhead{align-items:flex-start}
+ #dashboard .tablewrap{border-radius:8px}
+}
+@media(max-width:380px){
+ #dashboard .nav{grid-template-columns:1fr}
+ #dashboard .nav-label{padding-top:8px}
+ #dashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style>
 </head>
 <body>
@@ -130,7 +196,12 @@ td,th{border-bottom:1px solid #eee8e0}
 <main class="wrap">
 <section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div><div id="login-diagnostic" class="notice" style="margin-top:12px;font-size:13px">Diagnostyka: uruchamianie panelu…</div></section>
 <section id="dashboard" class="hidden"><p class="muted">Strefa administracyjna</p><h1>Panel DIAGRENT</h1><p id="welcome" class="muted"></p><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
-<nav class="nav"><button data-tab="rentals">Wynajmy / akceptacja</button><button class="active" data-tab="dn-records">Ewidencja sprzedaży</button><button data-tab="clients">Klienci</button><button data-tab="services">Zapytania o usługi</button><button data-tab="products">Produkty</button><button data-tab="coupons">Kody rabatowe</button><button data-tab="catalog-services">Usługi</button><button data-tab="calendar">Kalendarz / blokady</button><button data-tab="settings">Ustawienia / kopia</button><button data-tab="analytics">Statystyki</button><button data-tab="documents">Dokumenty</button></nav>
+<nav class="nav" aria-label="Nawigacja panelu">
+<div class="nav-label">OBSŁUGA</div><button data-tab="rentals"><span class="nav-icon">↔</span>Wynajmy <span class="nav-hint">Akceptacja</span></button><button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button><button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button><button data-tab="calendar"><span class="nav-icon">▦</span>Kalendarz i blokady</button>
+<div class="nav-label">OFERTA</div><button data-tab="products"><span class="nav-icon">▣</span>Produkty</button><button data-tab="catalog-services"><span class="nav-icon">✳</span>Usługi</button><button data-tab="coupons"><span class="nav-icon">％</span>Kody rabatowe</button>
+<div class="nav-label">FINANSE I RAPORTY</div><button class="active" data-tab="dn-records"><span class="nav-icon"> zł </span>Ewidencja</button><button data-tab="analytics"><span class="nav-icon">▥</span>Statystyki</button>
+<div class="nav-label">ZARZĄDZANIE</div><button data-tab="documents"><span class="nav-icon">▤</span>Dokumenty</button><button data-tab="settings"><span class="nav-icon">⚙</span>Ustawienia i kopia</button>
+</nav>
 <section id="pane-rentals" class="pane card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-clients" class="pane card"><div class="sectionhead"><div><h2>Baza klientów</h2><p class="muted">Klienci z historii zapytań o wynajem, łączeni według adresu e-mail lub numeru telefonu.</p></div><button class="btn secondary" id="refresh-clients" type="button">Odśwież</button></div><div class="field"><label for="client-search">Szukaj klienta</label><input id="client-search" type="search" placeholder="Imię, nazwisko, e-mail lub telefon"></div><div class="tablewrap"><table><thead><tr><th>Klient / kontakt</th><th>Liczba zapytań</th><th>Potwierdzone / zakończone</th><th>Wartość potwierdzonych wynajmów</th><th>Ostatnie zapytanie</th><th>Historia</th></tr></thead><tbody id="clients-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-services" class="pane card"><div class="sectionhead"><h2>Zapytania o usługi</h2><button class="btn secondary" id="refresh-service-inquiries">Odśwież</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klient / kontakt</th><th>Nieruchomość</th><th>Termin / opis</th><th>Załączniki</th><th>Status</th></tr></thead><tbody id="service-inquiries-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
@@ -251,7 +322,7 @@ if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PU
 const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY); window.__diagrentLoginDiag?.('klient Supabase utworzony; inicjalizacja panelu…');
 function notice(msg,ok=true){const el=$('message');el.textContent=msg;el.className=ok?'success':'error';show(el,true);window.scrollTo({top:0,behavior:'smooth'});}
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('workflow');await refreshAll();await loadLessorSettings();await loadRetentionPreview();activateTab('workflow');}
+async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);$('welcome').textContent='Zalogowano jako '+(user.email||'administrator');activateTab('dn-records');await refreshAll();await loadLessorSettings();await loadRetentionPreview();activateTab('dn-records');}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
