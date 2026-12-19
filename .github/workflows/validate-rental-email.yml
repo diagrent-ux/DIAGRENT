@@ -7,6 +7,7 @@ on:
       - "supabase/functions/**"
       - "supabase/migrations/**"
       - ".github/workflows/validate-rental-email.yml"
+      - ".github/workflows/deploy-supabase-functions.yml"
   push:
     branches: [feature/customer-email-templates]
     paths:
