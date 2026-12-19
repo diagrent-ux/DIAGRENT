@@ -49,7 +49,7 @@
     }
     target.innerHTML = normalized.map(product => {
       const specs = product.specifications && typeof product.specifications === "object"
-        ? Object.entries(product.specifications).map(([key, value]) => '<li><b>' + esc(key) + ':</b> ' + esc(value) + '</li>').join("")
+        ? Object.entries(product.specifications).map(([key, value]) => '<li>' + (value ? '<b>' + esc(key) + ':</b> ' + esc(value) : esc(key)) + '</li>').join("")
         : "";
       const imageUrl = product.image_path
         ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
