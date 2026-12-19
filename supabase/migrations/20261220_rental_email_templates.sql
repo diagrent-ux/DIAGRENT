@@ -1,6 +1,6 @@
 -- DIAGRENT: edytowalne szablony wiadomości i rejestr wysyłek.
 create table if not exists public.rental_email_templates (
-  code text primary key check (code in ('confirmation','documents','completion','rejection')),
+  code text primary key check (code in ('received','confirmation','documents','completion','rejection')),
   name text not null,
   subject text not null,
   html_body text not null,
@@ -13,6 +13,8 @@ create policy "Admins manage rental email templates" on public.rental_email_temp
 grant select, insert, update, delete on public.rental_email_templates to authenticated;
 
 insert into public.rental_email_templates(code,name,subject,html_body) values
+('received','Otrzymanie zapytania','Otrzymaliśmy Twoje zapytanie – DIAGRENT',
+'<h2>Dziękujemy za zapytanie!</h2><p>Dzień dobry {{customer_name}},</p><p>Otrzymaliśmy Twoje zapytanie dotyczące wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Wybrany termin: {{start_date}} – {{end_date}}.</p><p>To potwierdzenie otrzymania zapytania, a nie potwierdzenie rezerwacji. Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą.</p><p>Kontakt: {{company_phone}} · {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'),
 ('confirmation','Potwierdzenie wynajmu','Potwierdzenie wynajmu – DIAGRENT',
 '<h2>Potwierdzamy wynajem!</h2><p>Dzień dobry {{customer_name}},</p><p>Potwierdzamy przyjęcie wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena całkowita: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Odbiór i zwrot osobisty. Dokładne miejsce oraz godziny ustalimy indywidualnie w kontakcie bezpośrednim.</p><p>Kontakt: {{company_phone}} · {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'),
 ('rejection','Odrzucenie wynajmu','Informacja o wynajmie – DIAGRENT',
@@ -47,6 +49,7 @@ create table if not exists public.rental_email_log (
   attempts integer not null default 1,
   next_attempt_at timestamptz default now(),
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   sent_at timestamptz
 );
 create index if not exists rental_email_log_rental_created_idx on public.rental_email_log(rental_id,created_at desc);
@@ -66,8 +69,8 @@ begin
   values(p_rental_id,p_event_key,p_template_code,p_recipient,p_subject,'sending')
   on conflict(event_key) do nothing returning id into v_id;
   if v_id is not null then return query select true,v_id; return; end if;
-  update public.rental_email_log l set status='sending',error=null,attempts=l.attempts+1,next_attempt_at=null,recipient=p_recipient,subject=p_subject
-  where l.event_key=p_event_key and l.status='failed' and l.attempts<5 returning id into v_id;
+  update public.rental_email_log l set status='sending',error=null,attempts=l.attempts+1,next_attempt_at=null,recipient=p_recipient,subject=p_subject,updated_at=now()
+  where l.event_key=p_event_key and l.attempts<5 and (l.status='failed' or (l.status='sending' and l.updated_at < now()-interval '15 minutes')) returning id into v_id;
   return query select (v_id is not null),v_id;
 end $$;
 revoke all on function public.claim_rental_email(uuid,text,text,text,text) from public,anon,authenticated;
@@ -78,6 +81,7 @@ returns void language sql security definer set search_path=public as $$
  update public.rental_email_log set status=case when p_success then 'sent' else 'failed' end,
  error=case when p_success then null else left(coalesce(p_error,'Email delivery failed'),1000) end,
  sent_at=case when p_success then now() else null end,
+ updated_at=now(),
  next_attempt_at=case when p_success then null else now()+case attempts when 1 then interval '5 minutes' when 2 then interval '30 minutes' when 3 then interval '2 hours' else interval '6 hours' end end where id=p_log_id;
 $$;
 revoke all on function public.finish_rental_email(uuid,boolean,text) from public,anon,authenticated;
