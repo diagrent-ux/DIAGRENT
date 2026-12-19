@@ -189,25 +189,43 @@
   end?.addEventListener("change", calculate);
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
+  const couponStatus = document.getElementById("rental-coupon-message");
+  if (couponInput && couponButton && window.turnstile) {
+    const couponCaptchaHolder = document.createElement("div");
+    couponCaptchaHolder.id = "coupon-turnstile";
+    couponCaptchaHolder.style.marginTop = "4px";
+    couponButton.parentElement?.appendChild(couponCaptchaHolder);
+    captchaWidgets["coupon-turnstile"] = window.turnstile.render(couponCaptchaHolder, {
+      sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
+      callback: token => { captchaTokens["coupon-turnstile"] = token; },
+      "expired-callback": () => { captchaTokens["coupon-turnstile"] = ""; },
+      "error-callback": () => { captchaTokens["coupon-turnstile"] = ""; message("rental-coupon-message", "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true); }
+    });
+  }
   couponButton?.addEventListener("click", async () => {
     const code = String(couponInput?.value || "").trim().toUpperCase();
-    const status = document.getElementById("rental-coupon-message");
+    const token = captchaTokens["coupon-turnstile"];
     appliedCoupon = null;
-    if (!code) { if(status) status.textContent = "Wpisz kod rabatowy."; calculate(); return; }
+    if (!code) { if(couponStatus) couponStatus.textContent = "Wpisz kod rabatowy."; calculate(); return; }
+    if (!/^[A-Z0-9-]{1,24}$/.test(code)) { if(couponStatus) couponStatus.textContent = "Kod jest nieprawidłowy."; calculate(); return; }
+    if (!token) { if(couponStatus) couponStatus.textContent = "Potwierdź weryfikację antyspamową."; calculate(); return; }
     couponButton.disabled = true;
     try {
-      const { data, error } = await db.rpc("validate_rental_coupon", { p_code: code });
+      const { data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } });
       if (error) throw error;
-      const result = Array.isArray(data) ? data[0] : data;
-      if (!result?.valid) throw new Error(result?.message || "Kod jest nieprawidłowy.");
-      appliedCoupon = { code, discount_percent: Number(result.discount_percent) };
-      // Po poprawnym zastosowaniu kodu ukryj całe pole z kodem i przyciskiem.
+      if (!data?.valid) throw new Error(data?.message || "Kod jest nieprawidłowy lub wygasł.");
+      appliedCoupon = { code, discount_percent: Number(data.discount_percent) };
+      if (couponStatus) couponStatus.textContent = "Kod rabatowy został zastosowany.";
       const couponSection = couponInput?.closest(".field");
       if (couponSection) couponSection.style.display = "none";
     } catch (err) {
       appliedCoupon = null;
-      if (status) status.textContent = err.message || "Nie udało się sprawdzić kodu.";
-    } finally { couponButton.disabled = false; calculate(); }
+      if (couponStatus) couponStatus.textContent = err.message || "Nie udało się sprawdzić kodu.";
+    } finally {
+      resetCaptcha("coupon-turnstile");
+      couponButton.disabled = false;
+      calculate();
+    }
   });
   couponInput?.addEventListener("input", () => { appliedCoupon = null; const status=document.getElementById("rental-coupon-message"); if(status)status.textContent="Zastosuj kod, aby naliczyć rabat."; calculate(); });
   productSelect?.addEventListener("change", () => {
