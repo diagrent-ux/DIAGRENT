@@ -32,7 +32,7 @@
   };
   async function render() {
     const { data, error } = await db.from("products")
-      .select("id,name,category,description,rental_description,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
+      .select("id,name,category,description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
       .eq("active", true).order("created_at", { ascending: true });
     if (error) {
       target.innerHTML = '<p class="notice">Nie udało się teraz pobrać oferty. Spróbuj ponownie później lub skontaktuj się telefonicznie.</p>';
@@ -81,7 +81,23 @@
         const description = inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = requestedProduct.name;
-        if (description) description.textContent = requestedProduct.rental_description || "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
+        if (description) {
+          const rentalLines = (requestedProduct.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const legacyLines = requestedProduct.specifications && typeof requestedProduct.specifications === "object"
+            ? Object.entries(requestedProduct.specifications).map(([key, value]) => value ? key + " — " + value : key)
+            : [];
+          const lines = rentalLines.length ? rentalLines : legacyLines;
+          if (lines.length) {
+            description.innerHTML = '<ul class="list" style="margin:12px 0 0;padding-left:22px;text-align:left">' + lines.map(line => {
+              const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
+              if (!separator) return "<li>" + esc(line) + "</li>";
+              const index = line.indexOf(separator);
+              return "<li><b>" + esc(line.slice(0, index).trim()) + ":</b> " + esc(line.slice(index + separator.length).trim()) + "</li>";
+            }).join("") + "</ul>";
+          } else {
+            description.textContent = "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
+          }
+        }
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
