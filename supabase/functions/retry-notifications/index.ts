@@ -121,18 +121,21 @@ Deno.serve(async (req) => {
       }
     }
     if(secretCall){
-      const {data:failedCompletion,error:failedCompletionError}=await admin.from("rental_email_log")
-        .select("rental_id,event_key,attempts")
-        .eq("template_code","completion").eq("status","failed").lt("attempts",5).lte("next_attempt_at",new Date().toISOString())
-        .order("created_at",{ascending:true}).limit(20);
-      if(failedCompletionError)throw failedCompletionError;
-      for(const row of failedCompletion||[]){
-        try{
-          const result=await sendRentalTemplateEmail(admin,row.rental_id,"completion",row.event_key);
-          if(!result.sent)throw new Error(result.error||"Wiadomość nie została wysłana — osiągnięto limit prób.");
-          results.push({table:"rental_email_log",id:row.rental_id,status:result.duplicate?"completion_already_sent":"completion_email_sent"});
-        }catch(mailError){
-          results.push({table:"rental_email_log",id:row.rental_id,status:"completion_email_retry_failed",error:mailError instanceof Error?mailError.message.slice(0,500):"Unknown error"});
+      // Retry customer-facing status emails that do not require re-uploading PDF attachments.
+      for (const templateCode of ["completion", "rejection"] as const) {
+        const {data:failedEmails,error:failedEmailsError}=await admin.from("rental_email_log")
+          .select("rental_id,event_key,attempts")
+          .eq("template_code",templateCode).eq("status","failed").lt("attempts",5).lte("next_attempt_at",new Date().toISOString())
+          .order("created_at",{ascending:true}).limit(20);
+        if(failedEmailsError)throw failedEmailsError;
+        for(const row of failedEmails||[]){
+          try{
+            const result=await sendRentalTemplateEmail(admin,row.rental_id,templateCode,row.event_key);
+            if(!result.sent)throw new Error(result.error||"Wiadomość nie została wysłana — osiągnięto limit prób.");
+            results.push({table:"rental_email_log",id:row.rental_id,status:templateCode+"_email_sent"});
+          }catch(mailError){
+            results.push({table:"rental_email_log",id:row.rental_id,status:templateCode+"_email_retry_failed",error:mailError instanceof Error?mailError.message.slice(0,500):"Unknown error"});
+          }
         }
       }
     }
