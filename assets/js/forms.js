@@ -101,6 +101,58 @@
     calculate();
   }
   const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
+  const availabilityMessage = document.createElement("p");
+  availabilityMessage.id = "rental-availability-message";
+  availabilityMessage.className = "notice";
+  availabilityMessage.setAttribute("role", "status");
+  availabilityMessage.setAttribute("aria-live", "polite");
+  end?.closest(".field")?.appendChild(availabilityMessage);
+  let availabilityCheckId = 0;
+  const localDayBounds = value => {
+    if (!value) return null;
+    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+    if (!year || !month || !day) return null;
+    return { start: new Date(year, month - 1, day), after: new Date(year, month - 1, day + 1) };
+  };
+  async function checkRentalAvailability(showAvailable = false) {
+    const checkId = ++availabilityCheckId;
+    const product = selectedProduct();
+    if (!product || !start?.value || !end?.value) {
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      return true;
+    }
+    const startTime = new Date(start.value), endTime = new Date(end.value);
+    const first = localDayBounds(start.value), last = localDayBounds(end.value);
+    if (!first || !last || !Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) {
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      return false;
+    }
+    const from = first.start.toISOString(), until = last.after.toISOString();
+    if (availabilityMessage) { availabilityMessage.style.color = "#805b00"; availabilityMessage.textContent = "Sprawdzam dostępność całych dni…"; }
+    try {
+      const [{ data: rentals, error: rentalError }, { data: blocks, error: blockError }] = await Promise.all([
+        db.from("rental_inquiries").select("id,start_at,end_at").eq("product_id", product.id).in("status", ["pending", "confirmed"]).lt("start_at", until).gt("end_at", from).limit(1),
+        db.from("availability_blocks").select("id,reason").or("product_id.is.null,product_id.eq." + product.id).lt("starts_at", until).gt("ends_at", from).limit(1)
+      ]);
+      if (rentalError) throw rentalError;
+      if (blockError) throw blockError;
+      if (checkId !== availabilityCheckId) return false;
+      const unavailable = Boolean(rentals?.length || blocks?.length);
+      if (availabilityMessage) {
+        availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
+        availabilityMessage.textContent = unavailable
+          ? "Ten produkt jest niedostępny w wybranym zakresie dni. Zmień termin."
+          : (showAvailable ? "Termin dostępny — sprawdziliśmy całe dni odbioru i zwrotu." : "");
+      }
+      return !unavailable;
+    } catch (error) {
+      if (checkId === availabilityCheckId && availabilityMessage) {
+        availabilityMessage.style.color = "#a32222";
+        availabilityMessage.textContent = "Nie udało się sprawdzić dostępności. Spróbuj ponownie.";
+      }
+      return false;
+    }
+  }
   function calculate() {
     const product = selectedProduct();
     const daysEl = document.getElementById("rental-days");
@@ -185,8 +237,8 @@
       calculate();
     });
   };
-  start?.addEventListener("change", calculate);
-  end?.addEventListener("change", calculate);
+  start?.addEventListener("change", () => { calculate(); checkRentalAvailability(true); });
+  end?.addEventListener("change", () => { calculate(); checkRentalAvailability(true); });
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
@@ -247,6 +299,7 @@
       catalogSelectedProduct = null;
     }
     calculate();
+    checkRentalAvailability(true);
   });
 
   rentalForm?.addEventListener("submit", async event => {
@@ -257,6 +310,7 @@
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
     const token = captchaTokens["rental-turnstile"];
     if (!token) { message("rental-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
+    if (!await checkRentalAvailability(true)) { message("rental-form-message", "Wybrany termin jest niedostępny albo nie udało się potwierdzić dostępności. Wybierz inny termin.", true); return; }
     rentalSubmitting = true;
     rentalForm.setAttribute("aria-busy", "true");
     const button = rentalForm.querySelector('button[type="submit"]');
