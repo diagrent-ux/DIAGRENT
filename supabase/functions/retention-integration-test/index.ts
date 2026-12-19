@@ -1,0 +1,179 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const expectedSecret = Deno.env.get("RETENTION_CRON_SECRET") ?? "";
+  const suppliedSecret = req.headers.get("x-retention-secret") ?? "";
+  if (!expectedSecret || !safeEqual(suppliedSecret, expectedSecret)) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+
+  let inquiryId: string | null = null;
+  let claimToken: string | null = null;
+  let storagePath: string | null = null;
+  let uploaded = false;
+
+  try {
+    const { data: product, error: productError } = await supabase
+      .from("products")
+      .select("id")
+      .limit(1)
+      .maybeSingle();
+    if (productError) throw productError;
+    if (!product?.id) throw new Error("No product available for an isolated retention test.");
+
+    const oldDate = new Date();
+    oldDate.setUTCFullYear(oldDate.getUTCFullYear() - 6);
+    const oldIso = oldDate.toISOString();
+
+    const { data: inquiry, error: insertError } = await supabase
+      .from("rental_inquiries")
+      .insert({
+        product_id: product.id,
+        first_name: "DIAGRENT RETENTION TEST",
+        last_name: "AUTOMATED",
+        phone: "000000000",
+        email: "retention-test@diagrent.invalid",
+        start_at: oldIso,
+        end_at: oldIso,
+        rental_days: 1,
+        daily_price: 1,
+        total_price: 1,
+        deposit: 0,
+        status: "completed",
+        closed_at: oldIso,
+      })
+      .select("id")
+      .single();
+    if (insertError) throw insertError;
+    inquiryId = inquiry.id;
+    storagePath = inquiryId + "/retention-integration-test.txt";
+
+    const bucket = supabase.storage.from("rental-documents");
+    const { error: uploadError } = await bucket.upload(
+      storagePath,
+      new Blob(["DIAGRENT isolated retention integration test"], {
+        type: "text/plain",
+      }),
+      { contentType: "text/plain", upsert: false },
+    );
+    if (uploadError) throw uploadError;
+    uploaded = true;
+
+    const cutoff = new Date();
+    cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+    const cutoffIso = cutoff.toISOString();
+
+    const { data: token, error: claimError } = await supabase.rpc(
+      "claim_expired_rental_inquiry",
+      { p_inquiry_id: inquiryId, p_cutoff: cutoffIso },
+    );
+    if (claimError) throw claimError;
+    if (!token) throw new Error("Could not acquire claim for the isolated test inquiry.");
+    claimToken = token;
+
+    const { data: listed, error: listError } = await bucket.list(inquiryId, {
+      limit: 100,
+      sortBy: { column: "name", order: "asc" },
+    });
+    if (listError) throw listError;
+    const found = (listed ?? []).some((entry) => entry.name === "retention-integration-test.txt");
+    if (!found) throw new Error("Storage listing did not return the uploaded test object.");
+
+    const { data: renewed, error: renewError } = await supabase.rpc(
+      "renew_rental_retention_claim",
+      { p_inquiry_id: inquiryId, p_claim_token: claimToken },
+    );
+    if (renewError) throw renewError;
+    if (!renewed) throw new Error("Could not renew the test claim.");
+
+    const { error: removeError } = await bucket.remove([storagePath]);
+    if (removeError) throw removeError;
+    uploaded = false;
+
+    const { data: remaining, error: verifyStorageError } = await bucket.list(inquiryId, {
+      limit: 100,
+    });
+    if (verifyStorageError) throw verifyStorageError;
+    if ((remaining ?? []).some((entry) => entry.name === "retention-integration-test.txt")) {
+      throw new Error("Test object is still present in Storage after removal.");
+    }
+
+    const { data: removed, error: cleanupError } = await supabase.rpc(
+      "delete_claimed_expired_rental_inquiry",
+      {
+        p_inquiry_id: inquiryId,
+        p_claim_token: claimToken,
+        p_cutoff: cutoffIso,
+      },
+    );
+    if (cleanupError) throw cleanupError;
+    if (!removed) throw new Error("Final atomic database cleanup did not remove the test inquiry.");
+
+    const { data: stillThere, error: verifyDbError } = await supabase
+      .from("rental_inquiries")
+      .select("id")
+      .eq("id", inquiryId)
+      .maybeSingle();
+    if (verifyDbError) throw verifyDbError;
+    if (stillThere) throw new Error("Test inquiry still exists after final cleanup.");
+
+    return json({
+      success: true,
+      test: "isolated_storage_retention",
+      inquiry_id: inquiryId,
+      storage_object_uploaded: true,
+      storage_object_listed: true,
+      claim_acquired: true,
+      claim_renewed: true,
+      storage_object_removed: true,
+      database_inquiry_removed: true,
+      customer_data_touched: false,
+      executed_at: new Date().toISOString(),
+    });
+  } catch (error) {
+    // Best-effort cleanup is restricted to this function's own synthetic test row and object.
+    if (uploaded && storagePath) {
+      await supabase.storage.from("rental-documents").remove([storagePath]);
+    }
+    if (inquiryId && claimToken) {
+      const cutoff = new Date();
+      cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
+      await supabase.rpc("delete_claimed_expired_rental_inquiry", {
+        p_inquiry_id: inquiryId,
+        p_claim_token: claimToken,
+        p_cutoff: cutoff.toISOString(),
+      });
+    } else if (inquiryId) {
+      await supabase.from("rental_inquiries").delete().eq("id", inquiryId);
+    }
+    return json({
+      success: false,
+      test: "isolated_storage_retention",
+      inquiry_id: inquiryId,
+      error: error instanceof Error ? error.message : String(error),
+      cleanup_attempted: true,
+      executed_at: new Date().toISOString(),
+    }, 500);
+  }
+});
