@@ -252,8 +252,8 @@ function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
 function addRetentionYears(value, years){
  const d=new Date(value);if(!Number.isFinite(d.getTime()))return null;
- const month=d.getMonth(),day=d.getDate();d.setDate(1);d.setFullYear(d.getFullYear()+years);
- const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;
+ const month=d.getUTCMonth(),day=d.getUTCDate();d.setUTCDate(1);d.setUTCFullYear(d.getUTCFullYear()+years);
+ const last=new Date(Date.UTC(d.getUTCFullYear(),month+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d;
 }
 async function loadRetentionPreview(){
  const status=$('retention-status'),body=$('retention-rows'),btn=$('retention-refresh');
