@@ -15,6 +15,9 @@ alter table public.rental_inquiries
 
 alter table public.rental_coupons enable row level security;
 
+-- Uprawnienia SQL dla zalogowanego panelu administratora; RLS nadal ogranicza dostęp do adminów.
+grant select, insert, update, delete on table public.rental_coupons to authenticated;
+
 drop policy if exists "Admins manage rental coupons" on public.rental_coupons;
 create policy "Admins manage rental coupons"
 on public.rental_coupons
