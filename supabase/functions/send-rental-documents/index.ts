@@ -26,6 +26,9 @@ Deno.serve(async(req)=>{
   }
   const {data:rental,error:rentalError}=await admin.from("rental_inquiries").select("status").eq("id",rentalId).single();
   if(rentalError||!rental||!["confirmed","completed"].includes(rental.status))return reply({success:false,error:"Dokumenty można wysłać wyłącznie dla potwierdzonego lub zakończonego wynajmu."},409);
+  const {data:previous,error:previousError}=await admin.from("rental_email_log").select("id").eq("rental_id",rentalId).eq("template_code","documents").eq("status","sent").limit(1);
+  if(previousError)throw previousError;
+  if(previous?.length&&!data.allow_resend)return reply({success:false,already_sent:true,error:"Pakiet dokumentów był już wysłany. Czy chcesz wysłać go ponownie?"},409);
   const result=await sendRentalTemplateEmail(admin,rentalId,"documents","documents:"+rentalId+":"+requestId,attachments);
   if(result.duplicate)return reply({success:false,error:"To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości."},409);
   return reply({success:true});
