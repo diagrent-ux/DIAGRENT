@@ -34,7 +34,7 @@
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       if (!row) throw new Error("Dane DIAGRENT nie zostały jeszcze uzupełnione w panelu.");
-      ["full_name", "postal_address", "email", "phone"].forEach(key => setText(key, row[key]));
+      ["full_name", "email", "phone"].forEach(key => setText(key, row[key]));
       const pickupPlace = row.pickup_place || "Grodzisk Wielkopolski";
       setText("pickup_place", pickupPlace);
       setEmail(row.email);
