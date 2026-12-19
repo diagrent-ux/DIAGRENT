@@ -1,6 +1,6 @@
 # DIAGRENT — audyt formalno-prawny
 
-Stan na: 19.12.2026  
+Stan na: 19.12.2026 — aktualizacja po odpowiedziach użytkownika  
 Zakres: strona diagrent.pl, wynajem sprzętu, formularze i działalność nierejestrowana.  
 To wewnętrzna lista kontrolna, nie opinia prawna ani podatkowa.
 
@@ -17,14 +17,21 @@ To wewnętrzna lista kontrolna, nie opinia prawna ani podatkowa.
 | Polityka cookies | Zaktualizowana do 1.2 | Wyjaśniono pseudonimizowany charakter analityki. |
 | Baner zgód | Zaktualizowany tekst | Tekst banera i ustawień mówi o pseudonimizowanej analityce, nie o anonimowej. Wykonać test w przeglądarce: odmowa, zgoda, wycofanie zgody i brak zdarzeń przed zgodą. |
 | Retencja Supabase | Wdrożona i przetestowana integracyjnie | Test izolowany DB + Storage zakończony powodzeniem; nie oznacza to jeszcze wykonania live cleanup na danych klientów. |
-| Działalność nierejestrowana | Do potwierdzenia na danych użytkownika | Zweryfikować warunek 60 miesięcy bez wykonywania działalności gospodarczej i kwartalny limit przychodu należnego. |
+| Działalność nierejestrowana | Warunek 60 miesięcy potwierdzony przez użytkownika | Użytkownik deklaruje, że nie wykonywał działalności gospodarczej w ostatnich 60 miesiącach. Nadal monitorować kwartalny limit przychodu należnego: 10 813,50 zł w 2026 r. |
 | PIT | Do wdrożenia operacyjnego | Ewidencja przychodów i kosztów; rozliczenie w PIT-36. |
 | VAT | Do oceny według skali i rodzaju czynności | Zwolnienie podmiotowe co do zasady do 240 000 zł sprzedaży w 2026 r., z wyjątkami ustawowymi. |
-| Kasa fiskalna | Do indywidualnej weryfikacji | Sprawdzić limit zwolnienia, proporcję przy rozpoczęciu oraz możliwość zwolnienia dla płatności w całości bezgotówkowych z ewidencją pozwalającą zidentyfikować transakcję. Nie zakładać automatycznie, że działalność nierejestrowana zwalnia z kasy. |
+| Kasa fiskalna | Wymaga kontroli przed pierwszą transakcją i monitorowania limitu | Użytkownik przyjmuje gotówkę i BLIK. Dla B2C podstawowe zwolnienie podmiotowe wynosi 20 000 zł obrotu rocznie (proporcjonalnie przy rozpoczęciu w trakcie roku); przy przekroczeniu może powstać obowiązek kasy. Zwolnienie dla płatności bezgotówkowych wymaga zapłaty w całości za pośrednictwem banku/poczty/SKOK i ewidencji pozwalającej jednoznacznie przypisać płatność do transakcji. Gotówka nie spełnia tego warunku. BLIK trzeba kwalifikować według konkretnego kanału rozliczenia; nie zakładać, że każdy BLIK jest przelewem bankowym. Zweryfikować także, czy konkretne PKWiU/czynność nie jest wyłączona ze zwolnienia. |
 | Faktury / KSeF | Do potwierdzenia przed pierwszą sprzedażą B2B | Sprawdzić obowiązek NIP, wystawiania faktur i harmonogram KSeF w zależności od statusu i wartości sprzedaży. |
-| Obowiązki informacyjne B2C/B2B | Częściowo | Dane kontaktowe są na stronie, ale dane identyfikacyjne wynajmującego muszą być dostępne przed zawarciem umowy. Sprawdzić komplet informacji przedumownych. |
+| Obowiązki informacyjne B2C/B2B | Częściowo | Użytkownik deklaruje zawieranie umów osobiście. Przed podpisaniem nadal trzeba przekazać dane identyfikacyjne wynajmującego, cenę, kaucję, zasady odpowiedzialności, reklamacji i inne wymagane informacje. Umowa zawierana osobiście poza lokalem przedsiębiorstwa może nadal być umową poza lokalem i podlegać prawu odstąpienia. |
 | Ubezpieczenie | Niezweryfikowane | Sprawdzić OWU: najem osobom trzecim, kradzież, szkody w transporcie, pozostawienie sprzętu u klienta, działalność nierejestrowana. |
 | BK2% / nieruchomość / garaż | Niezweryfikowane | Wymaga analizy konkretnej umowy kredytowej, dokumentów BGK (jeśli dotyczy) i zasad ubezpieczenia nieruchomości. |
+
+## Odpowiedzi użytkownika i ich wpływ na audyt
+
+- Działalność gospodarcza w ostatnich 60 miesiącach: **nie** (deklaracja użytkownika; warunek uznajemy za spełniony na potrzeby audytu).
+- Płatności: **gotówka i BLIK**. Nie można stosować zwolnienia opartego na pełnej płatności przez bank do transakcji gotówkowych. Dla BLIK trzeba zachować dowód i sprawdzić, czy płatność trafia na rachunek bankowy oraz czy można ją jednoznacznie powiązać z konkretną umową.
+- Zawarcie umowy: **osobiście**. To nie przesądza jeszcze, że umowa jest zawarta w lokalu przedsiębiorstwa; podpisanie poza takim lokalem może uruchomić przepisy o umowach zawieranych poza lokalem.
+- Ubezpieczenie: **nieustalone**. Przed pierwszym wydaniem sprzętu sprawdzić OWU i uzyskać potwierdzenie, że polisa obejmuje komercyjny najem osobom trzecim.
 
 ## Zasady działalności nierejestrowanej — stan prawny 2026
 
@@ -39,10 +46,10 @@ To wewnętrzna lista kontrolna, nie opinia prawna ani podatkowa.
 
 1. Potwierdzenie, czy w ciągu ostatnich 60 miesięcy była wykonywana jakakolwiek działalność gospodarcza (nie tylko wpis w CEIDG).
 2. Czy przyjmowane będą płatności gotówką, przelewem, BLIK-iem lub kartą; jak i kiedy będzie pobierana kaucja.
-3. Czy umowa będzie zawierana wyłącznie osobiście przy odbiorze, czy także zdalnie (e-mail / online).
+3. Użytkownik deklaruje zawieranie umów osobiście. Do ustalenia pozostaje, czy podpisanie następuje w stałym lokalu przedsiębiorstwa, w garażu, w miejscu wydania czy w innym miejscu — ma to znaczenie dla kwalifikacji umowy jako zawartej poza lokalem przedsiębiorstwa.
 4. Jakie będą zasady anulowania po potwierdzeniu rezerwacji i ewentualne opłaty za opóźnienie — konkretne kwoty i sposób obliczania.
 5. Dane wynajmującego do umów i informacji przedumownych (adres korespondencyjny nie musi być eksponowany jako adres odbioru, ale klient musi otrzymać wymagane prawem dane).
-6. Zakres i warunki ubezpieczenia sprzętu oraz nieruchomości.
+6. Zakres i warunki ubezpieczenia sprzętu oraz nieruchomości — użytkownik nie potwierdził posiadania polisy (status: nieznany).
 7. Dokumenty kredytu BK2% i ewentualne warunki gwarancji BGK, jeśli występuje.
 
 ## Źródła urzędowe do dalszej weryfikacji
@@ -57,3 +64,11 @@ To wewnętrzna lista kontrolna, nie opinia prawna ani podatkowa.
 ## Kryterium zamknięcia audytu
 
 Audyt można zamknąć dopiero po: (a) uzupełnieniu i zatwierdzeniu regulaminu oraz wzorów umów, (b) sprawdzeniu rzeczywistego mechanizmu zgód i informacji RODO, (c) potwierdzeniu rozliczeń, VAT i kasy fiskalnej dla przyjętych metod płatności, (d) weryfikacji polisy i warunków kredytu, (e) usunięciu wszystkich tymczasowych oznaczeń „projekt / do weryfikacji” z dokumentów przeznaczonych do użycia.
+
+
+## Dodatkowe ustalenia — kasa fiskalna i BLIK
+
+- Ogólne zwolnienie podmiotowe z kasy fiskalnej wynosi 20 000 zł wartości sprzedaży na rzecz konsumentów i rolników ryczałtowych w roku podatkowym; przy rozpoczęciu sprzedaży w trakcie roku limit jest proporcjonalny. Działalność nierejestrowana sama w sobie nie zwalnia z kasy.
+- Zwolnienie dla określonych usług opłaconych bezgotówkowo wymaga spełnienia warunków rozporządzenia, w tym pełnej zapłaty za pośrednictwem banku/poczty/SKOK oraz jednoznacznej identyfikacji transakcji w ewidencji i dowodach zapłaty. Nie obejmuje płatności gotówką.
+- Płatności BLIK mogą być realizowane różnymi kanałami. Przed zastosowaniem zwolnienia należy ustalić, czy konkretny sposób płatności spełnia warunek przekazania całej kwoty za pośrednictwem banku na rachunek podatnika. Sam napis „BLIK” na potwierdzeniu nie wystarcza do automatycznego przyjęcia zwolnienia.
+- Do potwierdzenia pozostaje planowany roczny obrót B2C i to, czy DIAGRENT ma przyjmować BLIK wyłącznie na rachunek bankowy, czy również przez terminal/operatora płatności.
