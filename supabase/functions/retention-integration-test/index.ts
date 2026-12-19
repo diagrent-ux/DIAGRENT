@@ -47,7 +47,10 @@ Deno.serve(async (req) => {
     stage = "insert_test_inquiry";
     const oldDate = new Date();
     oldDate.setUTCFullYear(oldDate.getUTCFullYear() - 6);
-    const oldIso = oldDate.toISOString();
+    const startIso = oldDate.toISOString();
+    const endDate = new Date(oldDate);
+    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    const endIso = endDate.toISOString();
 
     const { data: inquiry, error: insertError } = await supabase
       .from("rental_inquiries")
@@ -57,15 +60,15 @@ Deno.serve(async (req) => {
         last_name: "AUTOMATED",
         phone: "000000000",
         email: "retention-test@diagrent.invalid",
-        start_at: oldIso,
-        end_at: oldIso,
-        created_at: oldIso,
+        start_at: startIso,
+        end_at: endIso,
+        created_at: startIso,
         rental_days: 1,
         daily_price: 1,
         total_price: 1,
         deposit: 0,
         status: "completed",
-        closed_at: oldIso,
+        closed_at: endIso,
       })
       .select("id")
       .single();
