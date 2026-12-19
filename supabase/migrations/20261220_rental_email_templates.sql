@@ -15,6 +15,8 @@ grant select, insert, update, delete on public.rental_email_templates to authent
 insert into public.rental_email_templates(code,name,subject,html_body) values
 ('confirmation','Potwierdzenie wynajmu','Potwierdzenie wynajmu – DIAGRENT',
 '<h2>Potwierdzamy wynajem!</h2><p>Dzień dobry {{customer_name}},</p><p>Potwierdzamy przyjęcie wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena całkowita: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Odbiór i zwrot osobisty. Dokładne miejsce oraz godziny ustalimy indywidualnie w kontakcie bezpośrednim.</p><p>Kontakt: {{company_phone}} · {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'),
+('rejection','Odrzucenie wynajmu','Informacja o wynajmie – DIAGRENT',
+'<h2>Informacja dotycząca zapytania</h2><p>Dzień dobry {{customer_name}},</p><p>Niestety, nie możemy zrealizować wynajmu sprzętu <b>{{product_name}}</b> w wybranym terminie ({{start_date}} – {{end_date}}).</p><p>W razie pytań prosimy o kontakt: {{company_phone}} · {{company_email}}.</p><p>Pozdrawiamy,<br>DIAGRENT</p>'),
 ('documents','Pakiet dokumentów','Dokumenty dotyczące wynajmu – DIAGRENT',
 '<p>Dzień dobry {{customer_name}},</p><p>W załączeniu przekazujemy pakiet dokumentów dotyczących wynajmu sprzętu <b>{{product_name}}</b>.</p><p>Termin: {{start_date}} – {{end_date}}<br>Cena: {{total_price}}<br>Kaucja: {{deposit}}</p><p>Umowa i protokół zostaną przekazane do podpisu przy wydaniu sprzętu.</p><p>Pozdrawiamy,<br>DIAGRENT</p>'),
 ('completion','Zakończenie wynajmu','Dziękujemy za skorzystanie z DIAGRENT',
