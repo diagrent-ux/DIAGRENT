@@ -103,6 +103,7 @@ Deno.serve(async (req) => {
         if (!claimed?.length) continue;
         try {
           const result=await sendRentalTemplateEmail(admin,row.id,"confirmation","confirmation:"+row.id);
+          if(!result.sent)throw new Error(result.error||"Wiadomość nie została wysłana — trwa już wysyłka lub osiągnięto limit prób.");
           await admin.from("rental_inquiries").update({
             customer_confirmation_status:"sent",
             customer_confirmation_error:null,
