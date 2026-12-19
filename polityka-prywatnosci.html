@@ -13,7 +13,7 @@
 <header><div class="wrap nav"><a class="logo" href="index.html" aria-label="DIAGRENT — strona główna"><img src="assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><button class="menu" aria-label="Menu">☰</button><nav><a href="index.html">Strona główna</a><a href="uslugi.html">Usługi</a><a href="zasady-wynajmu.html">Zasady wynajmu</a><a href="o-nas.html">O nas</a><a href="faq.html">FAQ</a><a href="kontakt.html">Kontakt</a></nav><a class="navbtn" href="kontakt.html">Kontakt ↗</a></div></header>
 <main><section class="page-hero"><div class="wrap"><div class="eyebrow">Informacje prawne</div><h1>Polityka prywatności</h1><p>Jak DIAGRENT przetwarza dane osób korzystających ze strony, formularzy i usług.</p></div></section>
 <section class="section legal"><div class="wrap">
-<p class="updated">Wersja: 1.0 · Data aktualizacji: 18 grudnia 2026 r.</p>
+<p class="updated">Wersja: 1.1 · Data aktualizacji: 19 grudnia 2026 r.</p>
 <h2>1. Administrator danych</h2>
 <div class="data-card">
 <p><strong>Administrator:</strong> <span data-lessor-field="full_name">Ładowanie danych…</span>, działający pod marką DIAGRENT.</p>
@@ -31,7 +31,7 @@
 <li><strong>Zapytanie o pomiary termowizyjne:</strong> imię, nazwisko, telefon, e-mail, adres nieruchomości, rodzaj budynku, preferowany termin, opis problemu lub zakresu pomiaru oraz opcjonalne pliki (zdjęcia lub dokumenty).</li>
 <li><strong>Propozycja sprzętu:</strong> imię, e-mail, nazwa poszukiwanego sprzętu i opcjonalne dodatkowe informacje.</li>
 <li><strong>Formularz kontaktowy:</strong> imię, e-mail i treść wiadomości.</li>
-<li><strong>Dane techniczne i statystyczne:</strong> adres odwiedzanej podstrony, typ zdarzenia w serwisie, identyfikator sesji analitycznej i domena strony odsyłającej — wyłącznie po wyrażeniu zgody na statystykę.</li>
+<li><strong>Dane techniczne i statystyczne:</strong> adres odwiedzanej podstrony, typ zdarzenia w serwisie, pseudonimowy identyfikator sesji analitycznej (losowy UUID), ścieżka odwiedzanej strony, typ zdarzenia, ewentualnie identyfikator i nazwa produktu oraz domena strony odsyłającej — wyłącznie po wyrażeniu zgody na statystykę.</li>
 </ul>
 <h2>3. Cele i podstawy prawne</h2>
 <ul>
@@ -50,14 +50,14 @@
 <li><strong>Supabase</strong> — baza danych, funkcje serwerowe i przechowywanie plików;</li>
 <li><strong>Cloudflare</strong> — usługa Turnstile służąca do ochrony formularzy przed automatycznym spamem;</li>
 <li><strong>GitHub Pages (GitHub)</strong> — hosting statycznej strony internetowej;</li>
-<li><strong>Google Fonts</strong> — dostarczanie krojów pisma;</li>
+<li><strong>Google Apps Script i usługi Google wykorzystywane do obsługi poczty</strong> — pośredniczenie w wysyłaniu powiadomień e-mail o zapytaniach. Do tej usługi przekazywana jest treść powiadomienia, która może obejmować dane kontaktowe klienta, szczegóły zapytania, termin wynajmu lub opis zgłoszenia;</li>\n<li><strong>Google Fonts</strong> — dostarczanie krojów pisma;</li>
 <li><strong>jsDelivr</strong> i <strong>Cloudflare CDN</strong> — dostarczanie bibliotek JavaScript używanych przez stronę.</li>
 </ul>
-<p>Dostęp do danych mają również osoby upoważnione przez administratora, w zakresie niezbędnym do obsługi serwisu i zapytań. Nie sprzedajemy danych osobowych.</p>
+<p>Dostęp do danych mają również osoby upoważnione przez administratora, w zakresie niezbędnym do obsługi serwisu i zapytań. Powiadomienia e-mail są przekazywane przez Google Apps Script do usługi pocztowej wskazanej w konfiguracji. Nie sprzedajemy danych osobowych.</p>
 <h2>6. Przekazywanie danych poza Europejski Obszar Gospodarczy</h2>
 <p>Korzystanie z usług dostawców infrastruktury internetowej może wiązać się z przetwarzaniem danych lub dostępem do nich z państw poza Europejskim Obszarem Gospodarczym. Zakres, lokalizacje i mechanizmy transferu zależą od konfiguracji oraz warunków poszczególnych dostawców. Przed rozpoczęciem korzystania z serwisu należy sprawdzić aktualne umowy, lokalizacje projektu i dokumentację dostawców. W przypadku transferu stosowane powinny być mechanizmy wymagane przez RODO, w szczególności decyzja stwierdzająca odpowiedni stopień ochrony albo odpowiednie zabezpieczenia.</p>
 <h2>7. Jak długo przechowujemy dane</h2>
-<p>Dane przechowujemy przez okres potrzebny do obsługi zapytania i realizacji umowy, a następnie przez okres wymagany przepisami dotyczącymi dokumentacji i rozliczeń lub do upływu terminów przedawnienia roszczeń — zależnie od rodzaju danych. Korespondencja niezwiązana z umową jest przechowywana przez czas potrzebny do zakończenia sprawy i obrony przed ewentualnymi roszczeniami. Dane analityczne przechowujemy zgodnie z przyjętą konfiguracją i zasadami retencji bazy danych. Administrator powinien okresowo weryfikować i usuwać dane, które nie są już potrzebne.</p>
+<p>Dane przechowujemy przez okres potrzebny do obsługi zapytania i realizacji umowy, a następnie przez okres wymagany przepisami dotyczącymi dokumentacji i rozliczeń lub do upływu terminów przedawnienia roszczeń — zależnie od rodzaju danych. Korespondencja niezwiązana z umową jest przechowywana przez czas potrzebny do zakończenia sprawy i obrony przed ewentualnymi roszczeniami. Dane analityczne są zapisywane w bazie Supabase. Identyfikator sesji jest przechowywany w pamięci sesyjnej przeglądarki do końca sesji przeglądania, natomiast zdarzenia zapisane w bazie mogą być przechowywane dłużej. Na dzień aktualizacji tej polityki nie potwierdzono wdrożenia automatycznego harmonogramu usuwania zdarzeń analitycznych ani wszystkich kategorii zapytań. Administrator powinien usuwać lub anonimizować dane po ustaniu celu ich przechowywania, z uwzględnieniem obowiązków prawnych i terminów przedawnienia.</p>
 <h2>8. Twoje prawa</h2>
 <p>W granicach określonych przez RODO przysługuje Ci prawo do:</p>
 <ul><li>dostępu do danych i otrzymania ich kopii;</li><li>sprostowania danych;</li><li>usunięcia danych;</li><li>ograniczenia przetwarzania;</li><li>przenoszenia danych, gdy podstawą jest zgoda lub umowa i przetwarzanie odbywa się automatycznie;</li><li>wniesienia sprzeciwu wobec przetwarzania opartego na uzasadnionym interesie;</li><li>cofnięcia zgody w dowolnym momencie, jeżeli przetwarzanie odbywa się na jej podstawie — bez wpływu na zgodność z prawem wcześniejszego przetwarzania.</li></ul>
