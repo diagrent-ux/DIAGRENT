@@ -149,17 +149,18 @@ Deno.serve(async (req) => {
     }
 
     // Service inquiries have a separate 12-month retention period.
-    // Their attachments are stored under random object names, so use exact paths.
+    // A DB claim locks status, closed_at and attachment_paths before any file is removed.
     let deletedServiceInquiries = 0;
+    let skippedServiceClaims = 0;
     const serviceCutoff = new Date();
     serviceCutoff.setUTCMonth(serviceCutoff.getUTCMonth() - 12);
-    const serviceCandidates: Array<{ id: string; attachment_paths: string[] | null }> = [];
+    const serviceCandidates: Array<{ id: string }> = [];
     let serviceOffset = 0;
 
     while (true) {
       const { data: services, error } = await supabase
         .from("service_inquiries")
-        .select("id,attachment_paths")
+        .select("id")
         .in("status", ["rejected", "completed"])
         .lt("closed_at", serviceCutoff.toISOString())
         .not("closed_at", "is", null)
@@ -175,13 +176,52 @@ Deno.serve(async (req) => {
     const serviceBucket = supabase.storage.from("service-attachments");
     for (const service of serviceCandidates) {
       try {
-        const paths = [...new Set((service.attachment_paths ?? []).filter(Boolean))];
+        const { data: claimToken, error: claimError } = await supabase.rpc(
+          "claim_expired_service_inquiry",
+          { p_inquiry_id: service.id, p_cutoff: serviceCutoff.toISOString() },
+        );
+        if (claimError) throw claimError;
+        if (!claimToken) {
+          skippedServiceClaims++;
+          continue;
+        }
+
+        const { data: current, error: readError } = await supabase
+          .from("service_inquiries")
+          .select("attachment_paths")
+          .eq("id", service.id)
+          .maybeSingle();
+        if (readError) throw readError;
+        if (!current) throw new Error("Claimed service inquiry no longer exists.");
+
+        const paths = [...new Set((current.attachment_paths ?? []).filter(Boolean))];
+        const renewServiceClaim = async () => {
+          const { data, error } = await supabase.rpc(
+            "renew_service_retention_claim",
+            { p_inquiry_id: service.id, p_claim_token: claimToken },
+          );
+          if (error) throw error;
+          if (!data) throw new Error("Service retention claim expired; Storage cleanup was stopped safely.");
+        };
+
+        await renewServiceClaim();
         for (let i = 0; i < paths.length; i += 100) {
+          await renewServiceClaim();
           const { error } = await serviceBucket.remove(paths.slice(i, i + 100));
           if (error) throw error;
         }
-        const { error } = await supabase.from("service_inquiries").delete().eq("id", service.id);
-        if (error) throw error;
+        await renewServiceClaim();
+
+        const { data: removed, error: cleanupError } = await supabase.rpc(
+          "delete_claimed_expired_service_inquiry",
+          {
+            p_inquiry_id: service.id,
+            p_claim_token: claimToken,
+            p_cutoff: serviceCutoff.toISOString(),
+          },
+        );
+        if (cleanupError) throw cleanupError;
+        if (!removed) throw new Error("Service retention claim expired or eligibility changed; database record was preserved.");
         deletedServiceInquiries++;
       } catch (error) {
         failures.push({
@@ -200,12 +240,13 @@ Deno.serve(async (req) => {
       deleted_inquiries: deleted,
       skipped_active_claims: skippedClaimed,
       deleted_service_inquiries: deletedServiceInquiries,
+      skipped_service_claims: skippedServiceClaims,
       failed_inquiries: failures.length,
       failures,
       executed_at: new Date().toISOString(),
     }, failures.length ? 207 : 200);
   } catch (error) {
-    console.error("retention-cleanup:", error);
+    console.error("rapid-endpoint:", error);
     return json({ error: error instanceof Error ? error.message : "Retention cleanup failed" }, 500);
   }
 });

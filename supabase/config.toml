@@ -21,7 +21,7 @@ verify_jwt = false
 [functions.contact-message]
 verify_jwt = false
 
-[functions.retention-cleanup]
+[functions.rapid-endpoint]
 verify_jwt = false
 
 [functions.validate-coupon]
