@@ -129,6 +129,7 @@ Deno.serve(async (req) => {
       for(const row of failedCompletion||[]){
         try{
           const result=await sendRentalTemplateEmail(admin,row.rental_id,"completion",row.event_key);
+          if(!result.sent)throw new Error(result.error||"Wiadomość nie została wysłana — osiągnięto limit prób.");
           results.push({table:"rental_email_log",id:row.rental_id,status:result.duplicate?"completion_already_sent":"completion_email_sent"});
         }catch(mailError){
           results.push({table:"rental_email_log",id:row.rental_id,status:"completion_email_retry_failed",error:mailError instanceof Error?mailError.message.slice(0,500):"Unknown error"});
