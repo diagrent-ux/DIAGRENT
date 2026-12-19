@@ -1,6 +1,6 @@
 import { escapeHtml, sendEmail } from "./http.ts";
 
-export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"confirmation"|"documents"|"completion"|"rejection",eventKey:string,attachments?:Array<{name:string,mimeType:string,base64:string}>){
+export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"received"|"confirmation"|"documents"|"completion"|"rejection",eventKey:string,attachments?:Array<{name:string,mimeType:string,base64:string}>){
  const [{data:rental,error:rentalError},{data:template,error:templateError},{data:lessor},{data:emailSettings}]=await Promise.all([
   admin.from("rental_inquiries").select("*,products(name)").eq("id",rentalId).single(),
   admin.from("rental_email_templates").select("subject,html_body").eq("code",code).single(),
