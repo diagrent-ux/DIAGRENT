@@ -31,4 +31,5 @@ jobs:
           supabase functions deploy service-inquiry --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy confirm-rental --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy scheduled-backup --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy retention-cleanup --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy retry-notifications --project-ref "erggabxyyzpkhbwzjwcs" --yes
