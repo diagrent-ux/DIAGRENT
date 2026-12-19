@@ -10,7 +10,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"co
  if(rentalError||!rental)throw new Error("Nie znaleziono wynajmu.");
  if(templateError||!template)throw new Error("Brak szablonu wiadomości: "+code);
  const recipient=String(rental.email||"").trim();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient))throw new Error("Nieprawidłowy adres e-mail klienta.");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))throw new Error("Nieprawidłowy adres e-mail klienta.");
  const productName=(rental.products as {name?:string}|null)?.name||"Sprzęt DIAGRENT";
  const fmt=(value:string)=>new Date(value).toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"});
  const money=(value:unknown)=>Number(value||0).toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
@@ -21,7 +21,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"co
   company_phone:String(lessor?.phone||"536 277 162"),company_email:String(lessor?.email||"diagrent@gmail.com"),
   review_url:String(emailSettings?.review_url||"")
  };
- const render=(source:string)=>source.replace(/{{\\s*([a-z_]+)\\s*}}/gi,(_m,key)=>escapeHtml(vars[String(key).toLowerCase()]??""));
+ const render=(source:string)=>source.replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,key)=>escapeHtml(vars[String(key).toLowerCase()]??""));
  const subject=render(template.subject).replace(/<[^>]*>/g,"").slice(0,200);
  const html=render(template.html_body);
  const {data:claim,error:claimError}=await admin.rpc("claim_rental_email",{p_rental_id:rentalId,p_event_key:eventKey,p_template_code:code,p_recipient:recipient,p_subject:subject});
