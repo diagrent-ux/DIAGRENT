@@ -43,7 +43,7 @@ create table if not exists public.rental_email_log (
   status text not null check(status in ('sending','sent','failed')),
   error text,
   attempts integer not null default 1,
-  next_attempt_at timestamptz not null default now(),
+  next_attempt_at timestamptz default now(),
   created_at timestamptz not null default now(),
   sent_at timestamptz
 );
