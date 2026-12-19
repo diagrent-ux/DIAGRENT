@@ -105,12 +105,26 @@ Deno.serve(async (req) => {
           ...storageFiles,
         ])];
 
+        // Refresh the lease after listing and before each Storage batch.
+        // If a lease expired during listing, stop before deleting any object.
+        const renewClaim = async () => {
+          const { data, error } = await supabase.rpc(
+            "renew_rental_retention_claim",
+            { p_inquiry_id: inquiry.id, p_claim_token: claimToken },
+          );
+          if (error) throw error;
+          if (!data) throw new Error("Retention claim expired; Storage cleanup was stopped safely.");
+        };
+
+        await renewClaim();
         // Keep the claim if Storage deletion or final DB cleanup fails.
         // The next run can reclaim it after its lease expires and retry.
         for (let i = 0; i < paths.length; i += 100) {
+          await renewClaim();
           const { error: storageError } = await bucket.remove(paths.slice(i, i + 100));
           if (storageError) throw storageError;
         }
+        await renewClaim();
 
         const { data: removed, error: cleanupError } = await supabase.rpc(
           "delete_claimed_expired_rental_inquiry",
