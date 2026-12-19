@@ -14,6 +14,10 @@ begin
       from public.rental_retention_claims c
      where c.inquiry_id = old.id
   ) then
+    -- Skip a concurrent DELETE without aborting the whole daily cleanup job.
+    if tg_op = 'DELETE' then
+      return null;
+    end if;
     raise exception 'This rental is temporarily locked by the retention process. Try again later.';
   end if;
 
