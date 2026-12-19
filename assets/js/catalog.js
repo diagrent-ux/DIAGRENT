@@ -4,6 +4,7 @@
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
+  const splitInfoLines = value => String(value ?? "").split(/\r?\n/).flatMap(line => line.split(/\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ][^:]{1,55}:)/)).map(line => line.trim()).filter(Boolean);
   const inquirySection = document.getElementById("zapytanie");
   const hideInquiry = () => {
     if (!inquirySection) return;
@@ -48,7 +49,7 @@
       return;
     }
     target.innerHTML = normalized.map(product => {
-      const specs = (product.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+      const specs = splitInfoLines(product.rental_description || "")
         .map(line => {
           const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
           if (!separator) return "<li>" + esc(line) + "</li>";
@@ -82,9 +83,9 @@
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = requestedProduct.name;
         if (description) {
-          const rentalLines = (requestedProduct.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+          const rentalLines = splitInfoLines(requestedProduct.rental_description || "");
           const legacyLines = requestedProduct.specifications && typeof requestedProduct.specifications === "object"
-            ? Object.entries(requestedProduct.specifications).map(([key, value]) => value ? key + " — " + value : key)
+            ? Object.entries(requestedProduct.specifications).flatMap(([key, value]) => value ? splitInfoLines(key + " — " + value) : splitInfoLines(key))
             : [];
           const lines = rentalLines.length ? rentalLines : legacyLines;
           if (lines.length) {
@@ -163,7 +164,7 @@
         if (description) {
           const rentalLines = (product?.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
           const legacyLines = product?.specifications && typeof product.specifications === "object"
-            ? Object.entries(product.specifications).map(([key, value]) => value ? key + " — " + value : key)
+            ? Object.entries(product.specifications).flatMap(([key, value]) => value ? splitInfoLines(key + " — " + value) : splitInfoLines(key))
             : [];
           const lines = rentalLines.length ? rentalLines : legacyLines;
           if (lines.length) {
