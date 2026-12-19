@@ -195,7 +195,9 @@
       const result = Array.isArray(data) ? data[0] : data;
       if (!result?.valid) throw new Error(result?.message || "Kod jest nieprawidłowy.");
       appliedCoupon = { code, discount_percent: Number(result.discount_percent) };
-      if (status) status.textContent = "Kod aktywny — rabat " + appliedCoupon.discount_percent + "% został naliczony.";
+      // Po poprawnym zastosowaniu kodu ukryj całe pole z kodem i przyciskiem.
+      const couponSection = couponInput?.closest(".field");
+      if (couponSection) couponSection.style.display = "none";
     } catch (err) {
       appliedCoupon = null;
       if (status) status.textContent = err.message || "Nie udało się sprawdzić kodu.";
