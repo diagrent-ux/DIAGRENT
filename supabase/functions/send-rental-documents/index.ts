@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 const cors={ "Access-Control-Allow-Origin":Deno.env.get("SITE_ORIGIN")??"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS" };
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 Deno.serve(async(req)=>{
@@ -14,21 +15,19 @@ Deno.serve(async(req)=>{
   const admin=createClient(url,service);
   const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",user.id).maybeSingle();
   if(profileError||profile?.role!=="admin")return reply({success:false,error:"Forbidden"},403);
-  const data=await req.json();
-  const to=String(data.to||"").trim(),subject=String(data.subject||"").trim(),html=String(data.html||"");
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to)||!subject||subject.length>200||!html||html.length>50000)return reply({success:false,error:"Invalid message"},400);
+  const data=await req.json(),rentalId=String(data.rental_id||""),requestId=String(data.request_id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(rentalId)||!/^[0-9a-f-]{36}$/i.test(requestId))return reply({success:false,error:"Nieprawidłowy identyfikator wynajmu lub żądania."},400);
   if(!Array.isArray(data.attachments)||data.attachments.length!==5)return reply({success:false,error:"Pakiet musi zawierać dokładnie pięć dokumentów."},400);
   const attachments=[];let total=0;
   for(const file of data.attachments){
-   if(!file||file.mimeType!=="application/pdf"||!/^[a-zA-Z0-9._-]{1,100}\\.pdf$/i.test(String(file.name||""))||typeof file.base64!=="string")return reply({success:false,error:"Invalid PDF attachment"},400);
-   const raw=atob(file.base64);total+=raw.length;if(total>18*1024*1024)return reply({success:false,error:"Attachments exceed size limit"},413);
+   if(!file||file.mimeType!=="application/pdf"||!/^[a-zA-Z0-9._-]{1,100}\\.pdf$/i.test(String(file.name||""))||typeof file.base64!=="string"||file.base64.length>25*1024*1024)return reply({success:false,error:"Nieprawidłowy załącznik PDF."},400);
+   const raw=atob(file.base64);total+=raw.length;if(total>18*1024*1024)return reply({success:false,error:"Załączniki przekraczają limit 18 MB."},413);
    attachments.push({name:String(file.name),mimeType:"application/pdf",base64:file.base64});
   }
-  const endpoint=Deno.env.get("GOOGLE_APPS_SCRIPT_URL"),secret=Deno.env.get("DIAGRENT_MAIL_SECRET");
-  if(!endpoint||!secret)return reply({success:false,error:"Email service is not configured"},500);
-  const sent=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret,to,subject,html,attachments}),redirect:"follow"});
-  if(!sent.ok)return reply({success:false,error:"Email provider HTTP error: "+sent.status},502);
-  const result=await sent.json();if(result?.success!==true)return reply({success:false,error:"Email provider rejected the message"},502);
+  const {data:rental,error:rentalError}=await admin.from("rental_inquiries").select("status").eq("id",rentalId).single();
+  if(rentalError||!rental||!["confirmed","completed"].includes(rental.status))return reply({success:false,error:"Dokumenty można wysłać wyłącznie dla potwierdzonego lub zakończonego wynajmu."},409);
+  const result=await sendRentalTemplateEmail(admin,rentalId,"documents","documents:"+rentalId+":"+requestId,attachments);
+  if(result.duplicate)return reply({success:false,error:"To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości."},409);
   return reply({success:true});
- }catch(error){console.error("send-rental-documents",error);return reply({success:false,error:"Email sending failed"},500);}
+ }catch(error){console.error("send-rental-documents",error);return reply({success:false,error:error instanceof Error?error.message:"Email sending failed"},500);}
 });
