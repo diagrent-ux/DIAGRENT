@@ -6,13 +6,13 @@ alter table public.rental_inquiries
   add column if not exists payment_amount numeric(12,2) not null default 0,
   add column if not exists payment_date date,
   add column if not exists payment_recorded_at timestamptz,
-  add column if not exists customer_type text not null default 'consumer';
+  add column if not exists customer_type text;
 
 alter table public.rental_inquiries
   drop constraint if exists rental_inquiries_customer_type_check;
 alter table public.rental_inquiries
   add constraint rental_inquiries_customer_type_check
-  check (customer_type in ('consumer','business'));
+  check (customer_type is null or customer_type in ('consumer','business'));
 
 alter table public.dn_records
   add column if not exists rental_inquiry_id uuid references public.rental_inquiries(id) on delete set null,
