@@ -74,7 +74,8 @@ Deno.serve(async (req) => {
       .single();
     if (insertError) throw insertError;
     inquiryId = inquiry.id;
-    storagePath = inquiryId + "/retention-integration-test.pdf";
+    const storageFileName = "retention-integration-test.pdf";
+    storagePath = `${inquiryId}/${storageFileName}`;
 
     stage = "upload_test_storage_object";
     const bucket = supabase.storage.from("rental-documents");
@@ -107,8 +108,11 @@ Deno.serve(async (req) => {
       sortBy: { column: "name", order: "asc" },
     });
     if (listError) throw listError;
-    const found = (listed ?? []).some((entry) => entry.name === "retention-integration-test.txt");
-    if (!found) throw new Error("Storage listing did not return the uploaded test object.");
+    const listedNames = (listed ?? []).map((entry) => entry.name);
+    const found = listedNames.includes(storageFileName);
+    if (!found) {
+      throw new Error(`Storage listing did not return ${storageFileName}. Returned entries: ${JSON.stringify(listedNames)}`);
+    }
 
     stage = "renew_claim";
     const { data: renewed, error: renewError } = await supabase.rpc(
@@ -128,7 +132,7 @@ Deno.serve(async (req) => {
       limit: 100,
     });
     if (verifyStorageError) throw verifyStorageError;
-    if ((remaining ?? []).some((entry) => entry.name === "retention-integration-test.txt")) {
+    if ((remaining ?? []).some((entry) => entry.name === storageFileName)) {
       throw new Error("Test object is still present in Storage after removal.");
     }
 
