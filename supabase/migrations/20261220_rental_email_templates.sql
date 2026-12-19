@@ -6,6 +6,8 @@ create table if not exists public.rental_email_templates (
   html_body text not null,
   updated_at timestamptz not null default now()
 );
+alter table public.rental_email_templates drop constraint if exists rental_email_templates_code_check;
+alter table public.rental_email_templates add constraint rental_email_templates_code_check check (code in ('received','confirmation','documents','completion','rejection'));
 alter table public.rental_email_templates enable row level security;
 drop policy if exists "Admins manage rental email templates" on public.rental_email_templates;
 create policy "Admins manage rental email templates" on public.rental_email_templates
@@ -52,6 +54,7 @@ create table if not exists public.rental_email_log (
   updated_at timestamptz not null default now(),
   sent_at timestamptz
 );
+alter table public.rental_email_log add column if not exists updated_at timestamptz not null default now();
 create index if not exists rental_email_log_rental_created_idx on public.rental_email_log(rental_id,created_at desc);
 alter table public.rental_email_log enable row level security;
 drop policy if exists "Admins read rental email log" on public.rental_email_log;
