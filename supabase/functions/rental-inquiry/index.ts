@@ -46,16 +46,39 @@ Deno.serve(async (req) => {
       console.warn("Rental product unavailable", { receivedProductId: productId, found: Boolean(product), active: product?.active ?? null });
       return json({ error: "Wybrany produkt jest niedostępny.", diagnostic: !product ? "PRODUCT_ID_NOT_FOUND" : "PRODUCT_INACTIVE" }, 404);
     }
-    // Pending inquiries do not reserve equipment. Only confirmed rentals and manual blocks prevent a new inquiry.
+    // Availability is reserved by whole calendar days in the Europe/Warsaw timezone.
+    // Both pending inquiries and confirmed rentals block the product.
+    const warsawDate = (value: Date) => new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(value);
+    const warsawMidnight = (dateKey: string) => {
+      const guess = new Date(`${dateKey}T00:00:00.000Z`);
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+      }).formatToParts(guess);
+      const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day),
+        Number(values.hour), Number(values.minute), Number(values.second));
+      return new Date(guess.getTime() - (represented - guess.getTime()));
+    };
+    const nextDateKey = (key: string) => {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    };
+    const firstDay = warsawDate(startAt);
+    const dayAfterLast = nextDateKey(warsawDate(endAt));
+    const rangeStart = warsawMidnight(firstDay).toISOString();
+    const rangeEnd = warsawMidnight(dayAfterLast).toISOString();
     const { data: overlaps, error: overlapError } = await supabase
       .from("rental_inquiries").select("id")
-      .eq("product_id", product.id).eq("status", "confirmed")
-      .lt("start_at", endAt.toISOString()).gt("end_at", startAt.toISOString()).limit(1);
+      .eq("product_id", product.id).in("status", ["pending", "confirmed"])
+      .lt("start_at", rangeEnd).gt("end_at", rangeStart).limit(1);
     if (overlapError) throw overlapError;
     const { data: blocks, error: blockError } = await supabase
       .from("availability_blocks").select("id")
       .or(`product_id.is.null,product_id.eq.${product.id}`)
-      .lt("starts_at", endAt.toISOString()).gt("ends_at", startAt.toISOString()).limit(1);
+      .lt("starts_at", rangeEnd).gt("ends_at", rangeStart).limit(1);
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
