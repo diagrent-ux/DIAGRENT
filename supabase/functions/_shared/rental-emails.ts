@@ -11,7 +11,7 @@ function describeEmailError(error: unknown): string {
  return String(error || "Email delivery failed");
 }
 
-export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"received"|"confirmation"|"documents"|"completion"|"rejection",eventKey:string,attachments?:Array<{name:string,mimeType:string,base64:string}>){
+export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"received"|"confirmation"|"documents"|"completion"|"rejection"|"date_changed",eventKey:string,attachments?:Array<{name:string,mimeType:string,base64:string}>){
  const [{data:rental,error:rentalError},{data:template,error:templateError},{data:lessor},{data:emailSettings}]=await Promise.all([
   admin.from("rental_inquiries").select("*,products(name)").eq("id",rentalId).single(),
   admin.from("rental_email_templates").select("subject,html_body").eq("code",code).single(),
@@ -62,7 +62,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"re
  const render=(source:string)=>source.replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,key)=>escapeHtml(vars[String(key).toLowerCase()]??""));
  const subject=render(template.subject).replace(/<[^>]*>/g,"").slice(0,200);
  let bodyTemplate=template.html_body;
- if(code==="documents")bodyTemplate=bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.","{{pickup_place}}");
+ if(code==="documents"){bodyTemplate=bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.","{{pickup_place}}").replace("<b>Odbiór i zwrot:</b>","<b>Adres wynajmującego:</b>").replace("W razie pytań: {{company_phone}} · {{company_email}}","Masz pytania? Skontaktuj się z nami:<br>Telefon: {{company_phone}}<br>Mail: {{company_email}}");}
  if(code==="completion"&&!vars.review_url)bodyTemplate=bodyTemplate.replace(/<p[^>]*>[\s\S]*?{{\s*review_url\s*}}[\s\S]*?<\/p>/i,"");
  const html=render(bodyTemplate);
  const {data:claim,error:claimError}=await admin.rpc("claim_rental_email",{p_rental_id:rentalId,p_event_key:eventKey,p_template_code:code,p_recipient:recipient,p_subject:subject});
