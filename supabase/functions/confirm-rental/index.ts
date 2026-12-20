@@ -22,9 +22,6 @@ Deno.serve(async (req) => {
       if(outcome==="invalid_status"||outcome==="state_changed")return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
       if(outcome!=="confirmed")throw new Error("Unexpected confirmation result");
     } else {
-      if(status==="completed"&&(!inquiry.payment_recorded_at||Number(inquiry.payment_amount)<=0||!inquiry.payment_method||!inquiry.payment_date)){
-        return json({error:"Przed zakończeniem wynajmu zapisz otrzymaną płatność, jej kwotę, formę i datę. Po zamknięciu system automatycznie wyśle klientowi dokumenty wraz z rachunkiem."},409);
-      }
       const expectedStatus=status==="rejected"?"pending":"confirmed";
       const {data:updated,error:updateError}=await admin.from("rental_inquiries").update({status}).eq("id",inquiry_id).eq("status",expectedStatus).select("id");
       if(updateError)throw updateError;
@@ -63,23 +60,17 @@ Deno.serve(async (req) => {
           customer_confirmation_next_attempt_at:emailStatus==="failed"?new Date(Date.now()+5*60000).toISOString():null
         }).eq("id",inquiry_id);
       }
-      let documentsEmailStatus:"sent"|"failed"|"not_applicable"="not_applicable";
-      let documentsEmailError:string|null=null;
-      if(status==="completed"){
+      if(status==="confirmed"){
+        let documentsEmailStatus:"sent"|"failed"="failed";
+        let documentsEmailError:string|null=null;
         try{
           const endpoint=(url.endsWith("/")?url.slice(0,-1):url)+"/functions/v1/send-rental-documents";
           const response=await fetch(endpoint,{method:"POST",headers:{"Authorization":"Bearer "+token,"apikey":anonKey,"Content-Type":"application/json"},body:JSON.stringify({rental_id:inquiry_id,request_id:inquiry_id})});
           const result=await response.json().catch(()=>({}));
-          if(response.ok&&result?.success===true){
-            documentsEmailStatus="sent";
-          }else if(response.status===409&&result?.already_sent===true){
-            documentsEmailStatus="sent";
-          }else{
-            documentsEmailStatus="failed";
-            documentsEmailError=String(result?.error||"Nie udało się wysłać pakietu dokumentów.").slice(0,1000);
-          }
+          if(response.ok&&result?.success===true)documentsEmailStatus="sent";
+          else if(response.status===409&&result?.already_sent===true)documentsEmailStatus="sent";
+          else documentsEmailError=String(result?.error||"Nie udało się wysłać pakietu dokumentów.").slice(0,1000);
         }catch(documentsError){
-          documentsEmailStatus="failed";
           documentsEmailError=documentsError instanceof Error?documentsError.message.slice(0,1000):"Unknown documents email error";
         }
         await admin.from("rental_inquiries").update({
@@ -87,11 +78,9 @@ Deno.serve(async (req) => {
           customer_documents_error:documentsEmailError,
           customer_documents_last_attempt_at:new Date().toISOString()
         }).eq("id",inquiry_id);
+        if(documentsEmailStatus==="failed")return json({success:true,status,email_sent:emailStatus==="sent",documents_email_sent:false,message:"Wynajem potwierdzony, ale pakiet dokumentów nie został wysłany. Sprawdź ustawienia i ponów wysyłkę.",documents_error:documentsEmailError});
       }
-      if(emailStatus==="failed"||documentsEmailStatus==="failed"){
-        return json({success:true,status,email_sent:false,completion_email_sent:emailStatus==="sent",documents_email_sent:documentsEmailStatus==="sent",message:"Wynajem został zakończony, ale co najmniej jedna wiadomość do klienta wymaga ponowienia.",email_error:emailError,documents_error:documentsEmailError});
-      }
-      if(status==="completed")return json({success:true,status,email_sent:true,completion_email_sent:true,documents_email_sent:true});
+      if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:"Status zmieniony, ale e-mail do klienta nie został wysłany.",email_error:emailError});
     }
     return json({success:true,status});
   }catch(error){console.error("confirm-rental:",error);return json({error:"Nie udało się zmienić statusu wynajmu."},500);}
