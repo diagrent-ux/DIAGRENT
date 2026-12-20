@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
+import { renderDiagrentEmail } from "../_shared/rental-emails.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
     await sendEmail(
       Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
       "Nowa wiadomość z formularza kontaktowego – DIAGRENT",
-      `<h2>Nowa wiadomość z formularza kontaktowego</h2><p>Imię: ${escapeHtml(name)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Treść wiadomości:</p><p>${escapeHtml(message).replace(/\\n/g, "<br>")}</p>`
+      renderDiagrentEmail("Nowa wiadomość z formularza kontaktowego", `<p><b>Imię:</b> ${escapeHtml(name)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Treść wiadomości:</b><br>${escapeHtml(message).replace(/\\n/g, "<br>")}</p>`)
     );
     return json({ message: "Dziękujemy za wiadomość. Skontaktujemy się z Tobą." });
   } catch (error) {
