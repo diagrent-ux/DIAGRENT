@@ -113,6 +113,12 @@ Deno.serve(async (req) => {
       }
       throw insertError ?? new Error("Rental inquiry was not created");
     }
+    if (couponCode) {
+      const { error: redemptionLinkError } = await supabase.from("rental_coupon_redemptions")
+        .update({ rental_inquiry_id: inquiry.id })
+        .eq("submission_key", submissionKey);
+      if (redemptionLinkError) console.error("Could not link coupon redemption to rental inquiry:", redemptionLinkError);
+    }
     let customerEmailSent = false;
     try {
       const customerEmail = await sendRentalTemplateEmail(supabase, inquiry.id, "received", "received:" + inquiry.id);
