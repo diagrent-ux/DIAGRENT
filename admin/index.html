@@ -587,11 +587,14 @@ async function saveRentalPayment(id,btn){
  try{
   const {error:updateError}=await db.from('rental_inquiries').update({payment_method:method,payment_amount:amount,payment_date:paymentDate,customer_type:customerType,payment_recorded_at:new Date().toISOString()}).eq('id',id);
   if(updateError)throw updateError;
-  const cachedRental=window.__diagrentRentalCache?.find(item=>item.id===id);if(cachedRental)Object.assign(cachedRental,{payment_method:method,payment_amount:amount,payment_date:paymentDate,customer_type:customerType,payment_recorded_at:new Date().toISOString()});window.dispatchEvent(new CustomEvent('diagrent:rentals-updated'));
+  const paymentRecordedAt=new Date().toISOString();
   const x=rental||{};
   const rowData={record_type:'income',event_date:String(x.start_at||x.created_at||new Date().toISOString()).slice(0,10),description:'Wynajem: '+(x.product_name||'sprzęt'),customer_name:[x.first_name,x.last_name].filter(Boolean).join(' '),amount:Number(x.total_price||0),amount_received:amount,payment_date:paymentDate,deposit_amount:Number(x.deposit||0),payment_method:method,document_number:x.contract_number||null,document_requested:false,document_type:null,document_issued_at:null,notes:'Rozliczenie automatycznie powiązane z umową '+id, rental_inquiry_id:id,customer_type:customerType};
   const {error:recordError}=await db.from('dn_records').upsert(rowData,{onConflict:'rental_inquiry_id'});
   if(recordError)throw recordError;
+  const cachedRental=window.__diagrentRentalCache?.find(item=>item.id===id);if(cachedRental)Object.assign(cachedRental,{payment_method:method,payment_amount:amount,payment_date:paymentDate,customer_type:customerType,payment_recorded_at:paymentRecordedAt});
+  window.dispatchEvent(new CustomEvent('diagrent:payment-saved',{detail:{id,payment_method:method,payment_amount:amount,payment_date:paymentDate,customer_type:customerType,payment_recorded_at:paymentRecordedAt}}));
+  window.dispatchEvent(new CustomEvent('diagrent:rentals-updated'));
   btn.textContent='✓ Rozliczenie zapisane';btn.classList.add('saved');notice('Zapisano rozliczenie umowy i zaktualizowano ewidencję sprzedaży.');
   await refreshAll();
  }catch(e){notice('Nie udało się zapisać rozliczenia: '+(e.message||e),false);btn.disabled=false;btn.textContent=label;}
