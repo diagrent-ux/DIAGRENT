@@ -530,3 +530,8 @@
   .product-card-prices strong{font-size:19px}
   .product-card-button{min-height:42px;margin-top:3px}
 }
+
+
+/* Katalog: opis produktu widoczny od razu, bez rozwijania. */
+.product-description-text{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+@media(max-width:640px){.product-description-text{font-size:12px;line-height:1.4;margin-top:5px}}
