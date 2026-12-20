@@ -271,8 +271,8 @@
       if (availabilityMessage) {
         availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
         availabilityMessage.textContent = unavailable
-          ? "Produkt w tym terminie nie jest dostępny"
-          : (showAvailable ? "Produkt w tym terminie jest dostępny" : "");
+          ? "Produkt nie jest dostępny w tym terminie."
+          : (showAvailable ? "Produkt jest dostępny w tym terminie." : "");
       }
       return !unavailable;
     } catch (error) {
