@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
 
     const { data: coupon, error } = await supabase
       .from("rental_coupons")
-      .select("discount_percent")
+      .select("id,discount_percent,max_uses")
       .eq("code", code)
       .eq("active", true)
       .or("expires_at.is.null,expires_at.gt." + new Date().toISOString())
@@ -39,6 +39,14 @@ Deno.serve(async (req) => {
     if (error) throw error;
     if (!coupon) {
       return json({ valid: false, message: "Kod jest nieprawidłowy lub wygasł." });
+    }
+    if (coupon.max_uses !== null) {
+      const { count, error: usageError } = await supabase.from("rental_coupon_redemptions")
+        .select("id", { count: "exact", head: true }).eq("coupon_id", coupon.id);
+      if (usageError) throw usageError;
+      if (Number(count || 0) >= Number(coupon.max_uses)) {
+        return json({ valid: false, message: "Limit wykorzystania tego kodu został już osiągnięty." });
+      }
     }
 
     return json({ valid: true, discount_percent: Number(coupon.discount_percent) });
