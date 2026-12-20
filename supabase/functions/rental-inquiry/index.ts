@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
-import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
+import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
 import { rentalCalendarDays } from "../_shared/rental-duration.ts";
 
 Deno.serve(async (req) => {
@@ -82,10 +82,11 @@ Deno.serve(async (req) => {
     let couponDiscountAmount = 0;
     let couponClaimed = false;
     if (couponCode) {
-      const { data: claim, error: claimError } = await supabase.rpc("claim_rental_coupon", {
+      const { data: claimData, error: claimError } = await supabase.rpc("claim_rental_coupon", {
         p_code: couponCode,
         p_submission_key: submissionKey
       }).maybeSingle();
+      const claim = claimData as { valid: boolean; message?: string; already_claimed?: boolean; discount_percent: number } | null;
       if (claimError) throw claimError;
       if (!claim?.valid) return json({ error: claim?.message || "Kod rabatowy jest nieprawidłowy, wygasł lub wykorzystano już limit." }, 400);
       couponClaimed = !claim.already_claimed;
@@ -129,7 +130,7 @@ Deno.serve(async (req) => {
     let notificationStatus = "sent";
     let notificationError: string | null = null;
     try {
-      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", `<h2>Nowe zapytanie o wynajem</h2><p>Produkt: ${escapeHtml(product.name)}</p><p>Klient: ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p>Telefon: ${escapeHtml(phone)}</p><p>E-mail: ${escapeHtml(email)}</p><p>Adres klienta: ${escapeHtml(street)} ${escapeHtml(houseNumber)}, ${escapeHtml(city)}</p><p>Termin: ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p>Liczba dób: ${rentalDays}</p><p>Cena: ${totalPrice.toFixed(2)} zł</p><p>Kaucja: ${Number(product.deposit).toFixed(2)} zł</p><p>Dodatkowe informacje: ${escapeHtml(notes || "Brak")}</p>`);
+      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", renderDiagrentEmail("Nowe zapytanie o wynajem", `<p><b>Produkt:</b> ${escapeHtml(product.name)}</p><p><b>Klient:</b> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p><b>Telefon:</b> ${escapeHtml(phone)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Adres klienta:</b> ${escapeHtml(street)} ${escapeHtml(houseNumber)}, ${escapeHtml(city)}</p><p><b>Termin:</b> ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p><b>Liczba dób:</b> ${rentalDays}</p><p><b>Cena:</b> ${totalPrice.toFixed(2)} zł</p><p><b>Kaucja:</b> ${Number(product.deposit).toFixed(2)} zł</p><p><b>Dodatkowe informacje:</b> ${escapeHtml(notes || "Brak").replace(/\n/g,"<br>")}</p>`));
     } catch (mailError) {
       notificationStatus = "failed";
       notificationError = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
