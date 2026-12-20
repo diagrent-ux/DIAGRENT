@@ -451,7 +451,7 @@ function renderEmailTemplatePreview(){
  const code=$('email-template-code')?.value,subject=$('email-template-subject')?.value||'',html=$('email-template-html')?.value||'';
  const sample={customer_name:'Jan Kowalski',product_name:'Odkurzacz piorący',start_date:'20.12.2026, 10:00',end_date:'21.12.2026, 10:00',total_price:'180,00 zł',deposit:'300,00 zł',company_phone:'536 277 162',company_email:'diagrent@gmail.com',review_url:$('email-review-url')?.value||''};
  const render=x=>String(x).replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,k)=>sample[String(k).toLowerCase()]||'');
- const frame=$('email-template-preview-frame');if(frame)frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><body style="margin:0;background:#eeeae4;padding:12px"><html lang="pl"><meta charset="utf-8"><body style="font:14px Arial,sans-serif;padding:22px;color:#222"><p style="color:#777;font-size:12px">Temat: '+esc(render(subject))+'</p><hr>'+render(html)+'</body></html>';
+ const frame=$('email-template-preview-frame');if(frame)frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><body style="margin:0;background:#eeeae4;padding:12px;font-family:Arial,sans-serif"><div style="max-width:680px;margin:0 auto 10px;padding:8px 12px;background:#fff;border-radius:8px;color:#777;font-size:12px">Temat: '+esc(render(subject))+'</div>'+render(html)+'</body></html>';
 }
 function loadSelectedEmailTemplate(){
  const code=$('email-template-code')?.value,t=rentalEmailTemplateCache[code]||defaultRentalEmailTemplates[code];if(!t)return;
