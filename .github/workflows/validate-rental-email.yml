@@ -29,6 +29,7 @@ jobs:
         run: |
           deno check \
             supabase/functions/_shared/rental-emails.ts \
+            supabase/functions/_shared/rental-documents-pdf.ts \
             supabase/functions/rental-inquiry/index.ts \
             supabase/functions/confirm-rental/index.ts \
             supabase/functions/retry-notifications/index.ts \
