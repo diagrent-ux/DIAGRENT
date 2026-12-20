@@ -2,6 +2,17 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 const cors={ "Access-Control-Allow-Origin":Deno.env.get("SITE_ORIGIN")??"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS" };
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+const describeError=(error:unknown)=>{
+ if(error instanceof Error)return error.message;
+ if(error&&typeof error==="object"){
+  const value=error as Record<string,unknown>;
+  const parts=[value.message,value.details,value.hint,value.code].filter((part)=>typeof part==="string"&&part.trim()).map(String);
+  if(parts.length)return parts.join(" | ");
+  try{return JSON.stringify(value);}catch{return "Unknown structured email error";}
+ }
+ return String(error||"Email sending failed");
+};
+
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return reply({success:false,error:"Method not allowed"},405);
@@ -32,5 +43,5 @@ Deno.serve(async(req)=>{
   const result=await sendRentalTemplateEmail(admin,rentalId,"documents","documents:"+rentalId+":"+requestId,attachments);
   if(result.duplicate)return reply({success:false,error:"To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości."},409);
   return reply({success:true});
- }catch(error){console.error("send-rental-documents",error);return reply({success:false,error:error instanceof Error?error.message:"Email sending failed"},500);}
+ }catch(error){console.error("send-rental-documents",error);return reply({success:false,error:describeError(error)},500);}
 });
