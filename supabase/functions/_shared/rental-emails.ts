@@ -24,7 +24,8 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"re
    .from("rental_email_templates")
    .select("code")
    .order("code",{ascending:true});
-  const projectRef=String(Deno.env.get("SUPABASE_URL")||"").match(/^https?:\\/\\/([^.]+)/)?.[1]||"unknown";
+  const projectUrl=String(Deno.env.get("SUPABASE_URL")||"");
+  const projectRef=projectUrl?new URL(projectUrl).hostname.split(".")[0]:"unknown";
   const availableCodes=Array.isArray(availableTemplates)?availableTemplates.map((row:any)=>String(row.code)).filter(Boolean):[];
   const diagnostic={
    event:"RENTAL_EMAIL_TEMPLATE_MISSING",
