@@ -28,6 +28,33 @@
   const captchaWidgets = {};
   const captchaWaiters = {};
   const captchaPending = {};
+  const captchaReady = {};
+  let turnstileReady;
+  function waitForTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (turnstileReady) return turnstileReady;
+    turnstileReady = new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        apiScript?.removeEventListener("load", check);
+        apiScript?.removeEventListener("error", fail);
+        window.removeEventListener("load", check);
+        error ? reject(error) : resolve(window.turnstile);
+      };
+      const check = () => { if (window.turnstile) finish(); };
+      const fail = () => finish(new Error("Cloudflare Turnstile nie załadował się poprawnie."));
+      const apiScript = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      const timeout = window.setTimeout(() => finish(new Error("Przekroczono czas oczekiwania na Cloudflare Turnstile.")), 15000);
+      apiScript?.addEventListener("load", check);
+      apiScript?.addEventListener("error", fail);
+      window.addEventListener("load", check);
+      check();
+    });
+    return turnstileReady;
+  }
   const resetCaptcha = id => {
     captchaTokens[id] = "";
     captchaIssuedAt[id] = 0;
@@ -49,37 +76,49 @@
       const button = form.querySelector('button[type="submit"]');
       button?.parentElement?.insertBefore(holder, button);
     }
-    if (!window.turnstile) {
-      message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę.", true);
-      return;
-    }
-    captchaWidgets[id] = window.turnstile.render(holder, {
-      sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
-      ...(invisible ? { size: "invisible", execution: "execute" } : {}),
-      callback: token => {
-        captchaTokens[id] = token;
-        captchaIssuedAt[id] = Date.now();
-        if (captchaWaiters[id]) { captchaWaiters[id](token); delete captchaWaiters[id]; }
-        delete captchaPending[id];
-      },
-      "expired-callback": () => { captchaTokens[id] = ""; captchaIssuedAt[id] = 0; },
-      "error-callback": () => {
-        captchaTokens[id] = "";
-        captchaIssuedAt[id] = 0;
-        if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
-        delete captchaPending[id];
-        message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true);
-      }
+    captchaReady[id] = waitForTurnstile().then(turnstile => {
+      captchaWidgets[id] = turnstile.render(holder, {
+        sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
+        ...(invisible ? { size: "invisible", execution: "execute" } : {}),
+        callback: token => {
+          captchaTokens[id] = token;
+          captchaIssuedAt[id] = Date.now();
+          if (captchaWaiters[id]) { captchaWaiters[id](token); delete captchaWaiters[id]; }
+          delete captchaPending[id];
+        },
+        "expired-callback": () => { captchaTokens[id] = ""; captchaIssuedAt[id] = 0; },
+        "error-callback": () => {
+          captchaTokens[id] = "";
+          captchaIssuedAt[id] = 0;
+          if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
+          delete captchaPending[id];
+          message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true);
+        }
+      });
+      return true;
+    }).catch(error => {
+      console.error("DIAGRENT Turnstile initialization failed", error);
+      message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę i spróbuj ponownie.", true);
+      return false;
     });
   }
-  function requestCaptchaToken(id) {
+  async function requestCaptchaToken(id) {
+    const readyForCaptcha = await captchaReady[id];
+    if (!readyForCaptcha || !window.turnstile || captchaWidgets[id] === undefined) return "";
     const fresh = captchaTokens[id] && Date.now() - (captchaIssuedAt[id] || 0) < 240000;
-    if (fresh) return Promise.resolve(captchaTokens[id]);
+    if (fresh) return captchaTokens[id];
     if (captchaPending[id]) return captchaPending[id];
-    if (!window.turnstile || captchaWidgets[id] === undefined) return Promise.resolve("");
     captchaPending[id] = new Promise(resolve => {
       captchaWaiters[id] = resolve;
-      window.turnstile.execute(captchaWidgets[id]);
+      try {
+        window.turnstile.execute(captchaWidgets[id]);
+      } catch (error) {
+        console.error("DIAGRENT Turnstile execution failed", error);
+        delete captchaWaiters[id];
+        delete captchaPending[id];
+        resolve("");
+        return;
+      }
       window.setTimeout(() => {
         if (captchaWaiters[id]) { delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
       }, 12000);
