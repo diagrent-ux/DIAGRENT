@@ -26,12 +26,13 @@ function loadRental(){
  set('customer-email',x.email);set('customer-phone',x.phone);
  set('customer-type',x.customer_type==='business'?'business':'consumer');
  set('product',x.product_name||'');
+ set('serial',x.product_serial_number||'');
  set('start',x.start_at?new Date(x.start_at).toISOString().slice(0,16):'');
  set('end',x.end_at?new Date(x.end_at).toISOString().slice(0,16):'');
  set('price',x.total_price);set('deposit',x.deposit);
  set('number','DR/'+new Date(x.created_at||Date.now()).getFullYear()+'/'+String(x.id).slice(0,8).toUpperCase());
  set('notes',x.notes||'');
- $('doc-status').textContent='Wczytano dane wynajmu. Uzupełnij brakujące dane klienta, numer seryjny i stan wyposażenia.';
+ $('doc-status').textContent='Wczytano dane wynajmu. Uzupełnij brakujące dane klienta i stan wyposażenia.';
 }
 function readData(){
  return {
