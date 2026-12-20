@@ -96,6 +96,7 @@
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
 
   let rentalSubmitting = false;
+  let rentalCaptchaPending = false;
   let appliedCoupon = null;
   const createRentalSubmissionKey = () => {
     const bytes = new Uint8Array(16);
@@ -345,13 +346,15 @@
   rentalForm?.addEventListener("submit", async event => {
     event.preventDefault();
     // Block repeated submit events, including Enter-key and programmatic submissions.
-    if (rentalSubmitting) return;
+    if (rentalSubmitting || rentalCaptchaPending) return;
     const product = selectedProduct();
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
+    rentalCaptchaPending = true;
     const token = await requestCaptchaToken("rental-turnstile");
+    rentalCaptchaPending = false;
     if (!token) { message("rental-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); return; }
-    if (!await checkRentalAvailability(true)) { message("rental-form-message", "Wybrany termin jest niedostępny albo nie udało się potwierdzić dostępności. Wybierz inny termin.", true); return; }
     rentalSubmitting = true;
+    if (!await checkRentalAvailability(true)) { rentalSubmitting = false; message("rental-form-message", "Wybrany termin jest niedostępny albo nie udało się potwierdzić dostępności. Wybierz inny termin.", true); return; }
     rentalForm.setAttribute("aria-busy", "true");
     const button = rentalForm.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
