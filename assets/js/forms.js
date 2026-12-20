@@ -475,7 +475,7 @@
     const button = rentalForm.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
     const data = new FormData(rentalForm);
-    const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), street: String(data.get("street") || "").trim(), house_number: String(data.get("house_number") || "").trim(), city: String(data.get("city") || "").trim(), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "" };
+    const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), street: String(data.get("street") || "").trim(), house_number: String(data.get("house_number") || "").trim(), apartment_number: String(data.get("apartment_number") || "").trim(), city: String(data.get("city") || "").trim(), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "" };
     try {
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
