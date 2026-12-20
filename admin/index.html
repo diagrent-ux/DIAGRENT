@@ -921,6 +921,6 @@ $('block-form').addEventListener('submit',addBlock);$('refresh-rentals').onclick
 const {data:{session}}=await db.auth.getSession();if(session?.user){try{await enter(session.user);}catch(e){$('login-error').textContent=e.message;show($('login-error'),true);}}
 })();
 </script>
-<script src="../assets/js/admin-workflow.js?v=20261220-7"></script>
+<script src="../assets/js/admin-workflow.js?v=20261220-8"></script>
 <script src="../assets/js/admin-documents.js?v=20261220-11"></script>
 </body></html>
