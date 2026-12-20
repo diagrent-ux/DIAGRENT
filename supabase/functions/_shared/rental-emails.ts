@@ -19,7 +19,32 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"re
   admin.from("rental_email_settings").select("review_url").eq("id",1).maybeSingle()
  ]);
  if(rentalError||!rental)throw new Error("Nie znaleziono wynajmu.");
- if(templateError||!template)throw new Error("Brak szablonu wiadomości: "+code);
+ if(templateError||!template){
+  const {data:availableTemplates,error:diagnosticError}=await admin
+   .from("rental_email_templates")
+   .select("code")
+   .order("code",{ascending:true});
+  const projectRef=String(Deno.env.get("SUPABASE_URL")||"").match(/^https?:\\/\\/([^.]+)/)?.[1]||"unknown";
+  const availableCodes=Array.isArray(availableTemplates)?availableTemplates.map((row:any)=>String(row.code)).filter(Boolean):[];
+  const diagnostic={
+   event:"RENTAL_EMAIL_TEMPLATE_MISSING",
+   requested_code:code,
+   project_ref:projectRef,
+   lookup_error:templateError?describeEmailError(templateError):null,
+   diagnostic_query_error:diagnosticError?describeEmailError(diagnosticError):null,
+   available_codes:availableCodes,
+   available_count:availableCodes.length,
+   checked_at:new Date().toISOString()
+  };
+  console.error(JSON.stringify(diagnostic));
+  throw new Error(
+   "Brak szablonu wiadomości: "+code+
+   " | DIAGNOSTYKA: projekt="+projectRef+
+   "; dostępne kody=["+availableCodes.join(", ")+"]"+
+   (templateError?"; błąd odczytu="+describeEmailError(templateError):"")+
+   (diagnosticError?"; błąd diagnostyczny="+describeEmailError(diagnosticError):"")
+  );
+ }
  const recipient=String(rental.email||"").trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))throw new Error("Nieprawidłowy adres e-mail klienta.");
  const productName=(rental.products as {name?:string}|null)?.name||"Sprzęt DIAGRENT";
