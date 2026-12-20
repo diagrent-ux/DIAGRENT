@@ -15,7 +15,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"re
  const [{data:rental,error:rentalError},{data:template,error:templateError},{data:lessor},{data:emailSettings}]=await Promise.all([
   admin.from("rental_inquiries").select("*,products(name)").eq("id",rentalId).single(),
   admin.from("rental_email_templates").select("subject,html_body").eq("code",code).single(),
-  admin.from("lessor_settings").select("email,phone").eq("id",1).maybeSingle(),
+  admin.from("lessor_settings").select("email,phone,default_pickup_place").eq("id",1).maybeSingle(),
   admin.from("rental_email_settings").select("review_url").eq("id",1).maybeSingle()
  ]);
  if(rentalError||!rental)throw new Error("Nie znaleziono wynajmu.");
@@ -56,11 +56,13 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"re
   product_name:productName,start_date:fmt(rental.start_at),end_date:fmt(rental.end_at),
   total_price:money(rental.total_price),deposit:money(rental.deposit),
   company_phone:String(lessor?.phone||"536 277 162"),company_email:String(lessor?.email||"diagrent@gmail.com"),
+  pickup_place:String(lessor?.default_pickup_place||"Grodzisk Wielkopolski — dokładny adres przekazywany klientowi indywidualnie"),
   review_url:String(emailSettings?.review_url||"")
  };
  const render=(source:string)=>source.replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,key)=>escapeHtml(vars[String(key).toLowerCase()]??""));
  const subject=render(template.subject).replace(/<[^>]*>/g,"").slice(0,200);
  let bodyTemplate=template.html_body;
+ if(code==="documents")bodyTemplate=bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.","{{pickup_place}}");
  if(code==="completion"&&!vars.review_url)bodyTemplate=bodyTemplate.replace(/<p[^>]*>[\s\S]*?{{\s*review_url\s*}}[\s\S]*?<\/p>/i,"");
  const html=render(bodyTemplate);
  const {data:claim,error:claimError}=await admin.rpc("claim_rental_email",{p_rental_id:rentalId,p_event_key:eventKey,p_template_code:code,p_recipient:recipient,p_subject:subject});
