@@ -58,11 +58,15 @@ async function buildEmailPdfAttachments(d){
  const css='@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:11pt/1.48 Arial,sans-serif;color:#252525;margin:0}.document{width:178mm;min-height:250mm;padding:0;background:#fff}.doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #f28b35;padding-bottom:10px;margin-bottom:18px}.brand{font-size:21pt;font-weight:900;letter-spacing:1px}.doc-meta{text-align:right;font-size:9pt}h2{font-size:13pt;margin:17px 0 7px;border-bottom:1px solid #ddd;padding-bottom:4px}h3{font-size:11pt;margin:14px 0 5px}p{margin:6px 0}table{width:100%;border-collapse:collapse;font-size:9pt}td,th{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{background:#f6f2ed;width:17%}.pre{white-space:pre-wrap}.write-lines{height:65px;border-bottom:1px solid #aaa;margin:6px 0 14px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,#ddd 22px)}.small{font-size:8.5pt;color:#555;margin-top:14px}';
  const out=[];
  for(const kind of kinds){
-  const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;width:210mm;background:#fff;z-index:-1;pointer-events:none;';
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;width:210mm;background:#fff;z-index:2147483647;pointer-events:none;';
   host.innerHTML='<style>'+css+'</style>'+builders[kind](d);document.body.appendChild(host);
   try{
+   const source=host.querySelector('.document');
+   const textContent=(source?.innerText||source?.textContent||'').trim();
+   const rect=source?.getBoundingClientRect();
+   if(!source||textContent.length<80||!rect||rect.width<100||rect.height<100)throw new Error('Dokument '+kind+' nie ma poprawnej treści lub wymiarów (tekst: '+textContent.length+', rozmiar: '+Math.round(rect?.width||0)+'×'+Math.round(rect?.height||0)+').');
    const data=await window.html2pdf().set({margin:[16,16,16,16],filename:names[kind],image:{type:'jpeg',quality:.94},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(host.querySelector('.document')).outputPdf('datauristring');
-   const base64=String(data).split(',')[1];if(!base64)throw new Error('Nie udało się zakodować pliku '+names[kind]);
+   const base64=String(data).split(',')[1];if(!base64||base64.length<12000)throw new Error('PDF '+names[kind]+' jest pusty lub podejrzanie mały ('+(base64?.length||0)+' znaków Base64). Wysyłka została zatrzymana.');
    out.push({name:names[kind],mimeType:'application/pdf',base64});
   }finally{host.remove();}
  }
