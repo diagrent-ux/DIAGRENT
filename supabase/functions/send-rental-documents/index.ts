@@ -148,7 +148,8 @@ Deno.serve(async (req) => {
     if (result.duplicate) {
       return reply({
         success: false,
-        error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości.",
+        already_sent: result.status === "sent",
+        error: result.status === "sent" ? "Pakiet dokumentów został już wysłany." : "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości.",
       }, 409);
     }
     return reply({ success: true });
