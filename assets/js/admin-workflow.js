@@ -97,7 +97,7 @@ function availabilityHtml(x){
 
 function detail(x){
  const confirmed=x.status==='confirmed',completed=x.status==='completed',pending=x.status==='pending';
- const contract=!!x.has_contract_pdf,protocol=!!x.has_protocol_pdf,payment=!!x.payment_recorded_at;
+ const contract=!!x.has_contract_pdf,protocol=!!x.has_protocol_pdf,payment=!!x.payment_recorded_at||(!!x.payment_method&&!!x.payment_date&&x.payment_amount!==null&&x.payment_amount!==undefined);
  const steps=[
  {done:!pending&&x.status!=='rejected',title:'1. Weryfikacja zgłoszenia i dostępności',desc:'Sprawdź termin, sprzęt, konflikt w kalendarzu oraz dane kontaktowe.'},
  {done:!pending&&x.status!=='rejected',title:'2. Potwierdzenie wynajmu',desc:'Po potwierdzeniu klient otrzyma wiadomość e-mail.'},
