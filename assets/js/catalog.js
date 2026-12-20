@@ -66,7 +66,7 @@
         '<div class="product-card-main">' + image + '<div class="product-card-content">' +
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 class="product-card-title">' + esc(product.name) + '</h2>' +
-        (product.description ? '<details class="product-description"><summary>Opis produktu</summary><p class="muted">' + esc(product.description) + '</p></details>' : '') +
+        (product.description ? '<p class="product-description-text">' + esc(product.description) + '</p>' : '') +
         '</div></div>' +
         '<div class="product-card-prices">' +
         '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
