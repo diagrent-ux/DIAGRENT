@@ -15,6 +15,7 @@ Deno.serve(async (req) => {
     const email = String(payload.email ?? "").trim();
     const street = String(payload.street ?? "").trim();
     const houseNumber = String(payload.house_number ?? "").trim();
+    const apartmentNumber = String(payload.apartment_number ?? "").trim();
     const city = String(payload.city ?? "").trim();
     const startAt = new Date(payload.start_at);
     const endAt = new Date(payload.end_at);
