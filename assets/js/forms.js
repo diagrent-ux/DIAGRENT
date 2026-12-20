@@ -456,7 +456,7 @@
     try {
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
-      message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Skontaktujemy się z Tobą.");
+      message("rental-form-message", result?.message || "Twoje zapytanie o wynajem zostało wysłane. Dziękujemy! Poczekaj na kontakt z naszej strony — potwierdzimy dostępność sprzętu i ustalimy szczegóły. Wysłanie zapytania nie oznacza jeszcze rezerwacji terminu.");
       document.dispatchEvent(new Event("diagrent:rental-success"));
       rentalForm.reset();
       rentalSubmissionKey = createRentalSubmissionKey();
