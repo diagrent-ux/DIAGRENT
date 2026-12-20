@@ -439,7 +439,7 @@ function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDo
     customerPhone: text(rental.phone, ""),
     nip: extras.nip ?? "",
     product: getProductName(rental),
-    serial: extras.serial || (Array.isArray(rental.products) ? rental.products[0]?.serial_number : rental.products?.serial_number) || "",
+    serial: (Array.isArray(rental.products) ? rental.products[0]?.serial_number : rental.products?.serial_number) || extras.serial || "",
     start: text(rental.start_at, ""),
     end: text(rental.end_at, ""),
     price: Number(rental.total_price ?? 0),
