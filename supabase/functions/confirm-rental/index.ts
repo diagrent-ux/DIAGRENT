@@ -60,26 +60,6 @@ Deno.serve(async (req) => {
           customer_confirmation_next_attempt_at:emailStatus==="failed"?new Date(Date.now()+5*60000).toISOString():null
         }).eq("id",inquiry_id);
       }
-      if(status==="confirmed"){
-        let documentsEmailStatus:"sent"|"failed"="failed";
-        let documentsEmailError:string|null=null;
-        try{
-          const endpoint=(url.endsWith("/")?url.slice(0,-1):url)+"/functions/v1/send-rental-documents";
-          const response=await fetch(endpoint,{method:"POST",headers:{"Authorization":"Bearer "+token,"apikey":anonKey,"Content-Type":"application/json"},body:JSON.stringify({rental_id:inquiry_id,request_id:inquiry_id})});
-          const result=await response.json().catch(()=>({}));
-          if(response.ok&&result?.success===true)documentsEmailStatus="sent";
-          else if(response.status===409&&result?.already_sent===true)documentsEmailStatus="sent";
-          else documentsEmailError=String(result?.error||"Nie udało się wysłać pakietu dokumentów.").slice(0,1000);
-        }catch(documentsError){
-          documentsEmailError=documentsError instanceof Error?documentsError.message.slice(0,1000):"Unknown documents email error";
-        }
-        await admin.from("rental_inquiries").update({
-          customer_documents_status:documentsEmailStatus,
-          customer_documents_error:documentsEmailError,
-          customer_documents_last_attempt_at:new Date().toISOString()
-        }).eq("id",inquiry_id);
-        if(documentsEmailStatus==="failed")return json({success:true,status,email_sent:emailStatus==="sent",documents_email_sent:false,message:"Wynajem potwierdzony, ale pakiet dokumentów nie został wysłany. Sprawdź ustawienia i ponów wysyłkę.",documents_error:documentsEmailError});
-      }
       if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:"Status zmieniony, ale e-mail do klienta nie został wysłany.",email_error:emailError});
     }
     return json({success:true,status});
