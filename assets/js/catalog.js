@@ -7,8 +7,15 @@
   const splitInfoLines = value => String(value ?? "").split(/\r?\n/).flatMap(line => line.split(/\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ][^:]{1,55}:)/)).map(line => line.trim()).filter(Boolean);
   const inquirySection = document.getElementById("zapytanie");
   const hideHomepagePromosForRental = () => {
-    document.getElementById("propozycja-sprzetu")?.setAttribute("hidden", "");
-    document.querySelectorAll(".home-reassurance").forEach(section => section.setAttribute("hidden", ""));
+    const sections = [
+      document.getElementById("propozycja-sprzetu"),
+      ...document.querySelectorAll(".home-reassurance")
+    ].filter(Boolean);
+    sections.forEach(section => {
+      section.hidden = true;
+      section.setAttribute("aria-hidden", "true");
+      section.style.setProperty("display", "none", "important");
+    });
   };
   const hideInquiry = () => {
     if (!inquirySection) return;
