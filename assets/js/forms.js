@@ -173,11 +173,11 @@
     return captchaPending[id];
   }
   if (rentalForm) {
-    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
+    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", true);
   }
-  if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
-  if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message");
-  if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
+  if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message", true);
+  if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", true);
+  if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message", true);
 
   let rentalSubmitting = false;
   let rentalCaptchaPending = false;
@@ -487,10 +487,11 @@
 
   contactForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    const token = captchaTokens["contact-turnstile"];
-    if (!token) { message("contact-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
     const button = contactForm.querySelector('button[type="submit"]');
-    button.disabled = true; button.textContent = "Wysyłanie…";
+    button.disabled = true; button.textContent = "Weryfikacja…";
+    const token = await requestCaptchaToken("contact-turnstile");
+    if (!token) { message("contact-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); button.disabled = false; button.textContent = "Wyślij wiadomość →"; return; }
+    button.textContent = "Wysyłanie…";
     const data = new FormData(contactForm);
     const payload = { name: String(data.get("name") || "").trim(), email: String(data.get("email") || "").trim(), message: String(data.get("message") || "").trim(), turnstile_token: token };
     try {
@@ -506,10 +507,11 @@
 
   suggestionForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    const token = captchaTokens["suggestion-turnstile"];
-    if (!token) { message("suggestion-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
     const button = suggestionForm.querySelector('button[type="submit"]');
-    button.disabled = true; button.textContent = "Wysyłanie…";
+    button.disabled = true; button.textContent = "Weryfikacja…";
+    const token = await requestCaptchaToken("suggestion-turnstile");
+    if (!token) { message("suggestion-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); button.disabled = false; button.textContent = "Zaproponuj sprzęt →"; return; }
+    button.textContent = "Wysyłanie…";
     const data = new FormData(suggestionForm);
     const payload = { name: String(data.get("name") || "").trim(), email: String(data.get("email") || "").trim(), equipment: String(data.get("equipment") || "").trim(), details: String(data.get("details") || "").trim(), turnstile_token: token };
     try {
@@ -525,12 +527,13 @@
 
   serviceForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    const token = captchaTokens["service-turnstile"];
-    if (!token) { message("service-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
     const files = document.getElementById("service-files")?.files || [];
     if (files.length > 5) { message("service-form-message", "Możesz dodać maksymalnie 5 plików.", true); return; }
     for (const file of files) if (file.size > 8 * 1024 * 1024) { message("service-form-message", "Każdy plik może mieć maksymalnie 8 MB.", true); return; }
-    const button = serviceForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Wysyłanie…";
+    const button = serviceForm.querySelector('button[type="submit"]'); button.disabled = true; button.textContent = "Weryfikacja…";
+    const token = await requestCaptchaToken("service-turnstile");
+    if (!token) { message("service-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); button.disabled = false; button.textContent = "Wyślij zapytanie →"; return; }
+    button.textContent = "Wysyłanie…";
     const body = new FormData(serviceForm); body.append("turnstile_token", token); if (service?.id) body.append("service_id", service.id);
     try {
       const { data: result, error } = await db.functions.invoke("service-inquiry", { body });
