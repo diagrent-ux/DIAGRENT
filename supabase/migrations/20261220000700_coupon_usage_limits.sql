@@ -17,6 +17,7 @@ create index if not exists rental_coupon_redemptions_coupon_id_idx
 
 alter table public.rental_coupon_redemptions enable row level security;
 grant select on public.rental_coupon_redemptions to authenticated;
+grant all on public.rental_coupon_redemptions to service_role;
 drop policy if exists "Admins read coupon redemptions" on public.rental_coupon_redemptions;
 create policy "Admins read coupon redemptions"
 on public.rental_coupon_redemptions for select to authenticated
