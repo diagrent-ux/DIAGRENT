@@ -118,5 +118,5 @@ window.addEventListener('diagrent:rental-confirmed',event=>{
  const tab=document.querySelector('[data-tab="documents"]');if(tab)tab.click();
  $('doc-status').textContent='Wynajem został potwierdzony. Dane dostępne w rezerwacji zostały automatycznie wczytane.';
 });
-document.getElementById('doc-pdf-copy-logs')?.addEventListener('click',async()=>{const text=emailPdfDiagnostics.map(x=>JSON.stringify(x,null,2)).join('\n\n');try{await navigator.clipboard.writeText(text);$('doc-status').textContent='Logi diagnostyczne skopiowane.';}catch(e){$('doc-status').textContent='Nie udało się skopiować logów. Zaznacz i skopiuj tekst w sekcji Diagnostyka PDF.';}});
+
 })();
