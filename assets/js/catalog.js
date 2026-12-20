@@ -4,6 +4,8 @@
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
+  const slugify = value => String(value || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const productPageUrl = product => "produkt.html?" + new URLSearchParams({ product_id: String(product.id), slug: slugify(product.name) }).toString();
   const splitInfoLines = value => String(value ?? "").split(/\r?\n/).flatMap(line => line.split(/\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ][^:]{1,55}:)/)).map(line => line.trim()).filter(Boolean);
   const inquirySection = document.getElementById("zapytanie");
   const hideHomepagePromosForRental = () => {
@@ -76,8 +78,9 @@
       return '<article class="card product-card" data-product-id="' + esc(product.id) + '">' +
         '<div class="product-card-main">' + image + '<div class="product-card-content">' +
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
-        '<h2 class="product-card-title">' + esc(product.name) + '</h2>' +
+        '<h2 class="product-card-title"><a href="' + esc(productPageUrl(product)) + '" aria-label="Zobacz szczegóły: ' + esc(product.name) + '">' + esc(product.name) + '</a></h2>' +
         (product.description ? '<p class="product-description-text">' + esc(product.description) + '</p>' : '') +
+        '<a class="product-card-detail-link" href="' + esc(productPageUrl(product)) + '">Zobacz szczegóły →</a>' +
         '</div></div>' +
         '<div class="product-card-prices">' +
         '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
