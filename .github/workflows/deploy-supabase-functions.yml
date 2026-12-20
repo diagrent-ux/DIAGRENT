@@ -35,7 +35,7 @@ jobs:
           api="https://api.supabase.com/v1/projects/erggabxyyzpkhbwzjwcs/database/migrations"
           migration="20261220_restore_documents_email_template"
           file="supabase/migrations/${migration}.sql"
-          history="$(curl --fail-with-body --silent --show-error \\
+          history="$(curl --fail-with-body --silent --show-error \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api")"
 
           if echo "$history" | jq -e --arg name "$migration" 'any(.[]; .name == $name)' >/dev/null; then
@@ -43,8 +43,8 @@ jobs:
           else
             echo "Applying required migration $migration..."
             payload="$(jq -n --arg name "$migration" --rawfile query "$file" '{name:$name,query:$query}')"
-            curl --fail-with-body --silent --show-error -X POST "$api" \\
-              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \\
+            curl --fail-with-body --silent --show-error -X POST "$api" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
               -H "Content-Type: application/json" --data "$payload"
             echo "Migration $migration applied."
           fi
