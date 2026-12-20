@@ -541,14 +541,5 @@
     } catch (err) { message("service-form-message", err.message || "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.", true); resetCaptcha("service-turnstile"); }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie →"; }
   });
-  const paymentToggle = document.getElementById("toggle-rental-payment");
-  const paymentSummary = document.getElementById("rental-payment-summary");
-  paymentToggle?.addEventListener("click", () => {
-    const expanded = paymentToggle.getAttribute("aria-expanded") === "true";
-    paymentToggle.setAttribute("aria-expanded", String(!expanded));
-    if (paymentSummary) paymentSummary.hidden = expanded;
-    paymentToggle.textContent = expanded ? "Pokaż rozliczenie płatności" : "Ukryj rozliczenie płatności";
-  });
-
   loadReferenceData();
 })();
