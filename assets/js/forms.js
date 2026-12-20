@@ -182,6 +182,17 @@
   let rentalSubmitting = false;
   let rentalCaptchaPending = false;
   let appliedCoupon = null;
+  // Start the invisible anti-spam challenge while the customer fills in the form,
+  // rather than making them wait for it only after pressing "Wynajmij".
+  let rentalCaptchaWarmupStarted = false;
+  rentalForm?.addEventListener("focusin", () => {
+    if (rentalCaptchaWarmupStarted) return;
+    rentalCaptchaWarmupStarted = true;
+    requestCaptchaToken("rental-turnstile").catch(error => {
+      console.warn("DIAGRENT CAPTCHA pre-warm failed; it will retry on submit.", error);
+    });
+  }, { once: true });
+  let availabilityCache = null;
   const createRentalSubmissionKey = () => {
     const bytes = new Uint8Array(16);
     window.crypto.getRandomValues(bytes);
@@ -250,6 +261,18 @@
       return false;
     }
     const from = startTime.toISOString(), until = endTime.toISOString();
+    const cacheKey = [product.id, from, until].join("|");
+    // This is only a short-lived UI cache. The rental-inquiry Edge Function
+    // always checks availability again before inserting, so it cannot bypass booking protection.
+    if (availabilityCache?.key === cacheKey && Date.now() - availabilityCache.at < 20000) {
+      if (availabilityMessage) {
+        availabilityMessage.style.color = availabilityCache.available ? "#17633a" : "#a32222";
+        availabilityMessage.textContent = availabilityCache.available
+          ? (showAvailable ? "Produkt jest dostępny w tym terminie." : "")
+          : "Produkt nie jest dostępny w tym terminie.";
+      }
+      return availabilityCache.available;
+    }
     if (availabilityMessage) { availabilityMessage.style.color = "#805b00"; availabilityMessage.textContent = "Sprawdzam dostępność wybranego okresu…"; }
     try {
       // Public users must not read private rental inquiries or internal calendar blocks.
@@ -262,6 +285,7 @@
       if (error) throw error;
       if (checkId !== availabilityCheckId) return false;
       const unavailable = available !== true;
+      availabilityCache = { key: cacheKey, at: Date.now(), available: !unavailable };
       if (availabilityMessage) {
         availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
         availabilityMessage.textContent = unavailable
