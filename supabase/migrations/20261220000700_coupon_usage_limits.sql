@@ -40,6 +40,10 @@ begin
 
   if found then
     select c.* into v_coupon from public.rental_coupons c where c.id = v_existing.coupon_id;
+    if v_coupon.code <> upper(trim(coalesce(p_code, ''))) then
+      return query select false, null::integer, 'To zapytanie ma już przypisany inny kod rabatowy.', true;
+      return;
+    end if;
     return query select true, v_coupon.discount_percent, 'Kod został już przypisany do tego zapytania.', true;
     return;
   end if;
