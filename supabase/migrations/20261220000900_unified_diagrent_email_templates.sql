@@ -7,7 +7,7 @@ alter table public.rental_email_templates
   add constraint rental_email_templates_code_check
   check (code in ('received','confirmation','documents','completion','rejection','date_changed'));
 
-insert into public.rental_email_templates (code,name,subject,html_body,updated_at)
+insert into public.rental_email_templates (code,name,subject,html_body)
 values
 (
  'received',
