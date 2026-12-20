@@ -28,7 +28,6 @@
   const captchaWidgets = {};
   const captchaWaiters = {};
   const captchaPending = {};
-  const invisibleCaptchaIds = new Set(["rental-turnstile", "coupon-turnstile"]);
   const resetCaptcha = id => {
     captchaTokens[id] = "";
     captchaIssuedAt[id] = 0;
