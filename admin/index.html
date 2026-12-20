@@ -639,6 +639,14 @@ async function openSavedRentalPdf(inquiryId,documentType,win){
  notice(documentType==='contract'?'Otworzono zapisany PDF umowy.':'Otworzono zapisany PDF protokołu.');
  return true;
 }
+async function sendRentalDocumentsAfterContract(inquiryId){
+ try{
+  const {data,error}=await db.functions.invoke('send-rental-documents',{body:{rental_id:inquiryId,request_id:inquiryId}});
+  if(error)throw error;
+  if(data?.success){notice(data.already_sent?'Pakiet dokumentów był już wcześniej wysłany.':'Po otwarciu umowy wysłano klientowi pakiet dokumentów (bez umowy).');return true;}
+  throw new Error(data?.error||'Nie udało się wysłać pakietu dokumentów.');
+ }catch(e){console.error('DIAGRENT — wysyłka pakietu dokumentów:',e);notice('Umowa jest gotowa, ale pakiet dokumentów nie został wysłany: '+(e.message||e),false);return false;}
+}
 async function printRentalContract(x,productName){
  if(!x)return;
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
@@ -848,6 +856,7 @@ async function saveRentalPdf(meta,element){
    if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
    if(btn){btn.textContent='Zapisano w archiwum';btn.disabled=true;}
    await loadRentals();
+   if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
    return;
   }
   const blob=await window.html2pdf().set({margin:8,filename:'document.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,ignoreElements:el=>el.tagName==='BUTTON'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(element).outputPdf('blob');
@@ -859,7 +868,9 @@ async function saveRentalPdf(meta,element){
    if(raceError||!raceWinner?.storage_path)throw uploadError;
    const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(raceWinner.storage_path,300);if(linkError)throw linkError;
    if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
-   await loadRentals();return;
+   await loadRentals();
+   if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
+   return;
   }
   const row={inquiry_id:meta.inquiryId,document_type:meta.documentType,document_number:String(meta.documentNumber||''),storage_path:path,file_name:(meta.documentType==='contract'?'Umowa ':'Protokół ')+safeNumber+'.pdf',created_by:user.id};
   const {error:dbError}=await db.from('rental_documents').insert(row);if(dbError)throw dbError;
@@ -868,6 +879,7 @@ async function saveRentalPdf(meta,element){
   if(btn){btn.textContent='Zapisano w archiwum';btn.disabled=true;}
   notice('Dokument PDF zapisano w prywatnym archiwum DIAGRENT.');
   await loadRentals();
+  if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
  }catch(e){const btn=element?.querySelector('#archive-pdf-btn');if(btn){btn.disabled=false;btn.textContent='Ponów zapis PDF';}notice('Nie udało się zapisać PDF: '+(e.message||e),false);}
 }
 async function openRentalArchive(inquiryId){
