@@ -105,6 +105,8 @@ Deno.serve(async (req) => {
       let binary = "";
       for (let offset = 0; offset < receiptBytes.length; offset += 0x8000) binary += String.fromCharCode(...receiptBytes.subarray(offset, Math.min(offset + 0x8000, receiptBytes.length)));
       attachments.push({ name: String(receiptData.receipt_number).replace(/[^a-zA-Z0-9._-]/g, "_") + ".pdf", mimeType: "application/pdf", base64: btoa(binary) });
+      const { error: ledgerError } = await admin.from("dn_records").update({ document_number: String(receiptData.receipt_number), document_requested: true, document_type: "Rachunek", document_issued_at: String(receiptData.payment_date || new Date().toISOString()).slice(0, 10) }).eq("rental_inquiry_id", rentalId);
+      if (ledgerError) throw new Error("Nie udało się zaktualizować ewidencji działalności nierejestrowanej: " + ledgerError.message);
     }
 
     const product = Array.isArray(rental.products) ? rental.products[0] : rental.products;
