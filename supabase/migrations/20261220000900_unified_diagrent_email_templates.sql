@@ -109,7 +109,7 @@ $rejection$
 <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase">Nowy termin wynajmu</p>
 <p style="margin:0;font-size:14px;line-height:1.6"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}<br><b>Czynsz:</b> {{total_price}}<br><b>Kaucja:</b> {{deposit}}</p>
 </td></tr></table>
-$ date_changed $
+$date_changed$
 )
 on conflict (code) do update
 set name = excluded.name,
