@@ -51,70 +51,25 @@ function withdrawal(d){return '<section class="document">'+header(d,'POUCZENIE I
 function complaint(d){return '<section class="document">'+header(d,'FORMULARZ REKLAMACYJNY')+'<p><b>Adresat:</b> '+esc(d.lessor||'DIAGRENT')+', e-mail: '+esc(d.email||'—')+', adres: '+esc(d.address||'—')+'</p><p>Imię i nazwisko / firma: '+esc(d.customer||'')+'</p><p>Adres / e-mail / telefon: '+esc([d.customerAddress,d.customerEmail,d.customerPhone].filter(Boolean).join(' · '))+'</p><p>Nr umowy: '+esc(d.number||'—')+'　 Sprzęt: '+esc(d.product||'—')+'</p><h2>Opis reklamacji</h2><p>Data i okoliczności zauważenia problemu:</p><div class="write-lines"></div><p>Opis problemu i ewentualne żądanie:</p><div class="write-lines"></div><p>Załączniki (np. zdjęcia): ______________________________________________</p><p>Data: __________________　 Podpis: ______________________________</p><p class="small">Reklamację można złożyć również w inny sposób. Formularz nie ogranicza ustawowych praw klienta. Termin odpowiedzi stosuje się zgodnie z obowiązującymi przepisami.</p></section>';}
 function incident(d){return '<section class="document">'+header(d,'ZGŁOSZENIE AWARII / USZKODZENIA / UTRATY')+'<p>Najemca: '+esc(d.customer||'—')+'　 Nr umowy: '+esc(d.number||'—')+'</p><p>Sprzęt: '+esc(d.product||'—')+'　 Nr seryjny: '+esc(d.serial||'—')+'</p><p>Data i godzina zdarzenia: __________________　 Miejsce: __________________</p><p>Rodzaj: ☐ awaria　 ☐ uszkodzenie　 ☐ utrata　 ☐ kradzież　 ☐ wypadek　 ☐ inne</p><p>Opis zdarzenia i okoliczności:</p><div class="write-lines"></div><p>Czy wystąpiło zagrożenie lub obrażenia? __________________________________________</p><p>Podjęte działania / wezwanie służb / numer zgłoszenia: </p><div class="write-lines"></div><p>Zdjęcia / świadkowie / załączniki: ______________________________________________</p><p>Data i podpis Najemcy: ______________________________</p><p class="small">W razie zagrożenia natychmiast przerwij pracę i wezwij odpowiednie służby. Nie uruchamiaj ponownie urządzenia, jeśli może to zwiększyć zagrożenie lub szkodę. Niezwłocznie poinformuj DIAGRENT.</p></section>';}
 const builders={contract,rules,protocol,safety,withdrawal,complaint,incident};
-const emailPdfDiagnostics=[];
-function emailPdfLog(stage,details={}){
- const entry={time:new Date().toISOString(),stage,...details};
- emailPdfDiagnostics.push(entry);
- console.info('[DIAGRENT PDF]',entry);
- const panel=$('doc-pdf-diagnostics');
- if(panel){panel.hidden=false;panel.textContent=emailPdfDiagnostics.map(x=>JSON.stringify(x)).join('\n');}
-}
-async function buildEmailPdfAttachments(d){
- const kinds=['rules','safety','withdrawal','complaint','incident'];
- const names={rules:'Regulamin-wynajmu.pdf',safety:'Zasady-bezpiecznego-uzytkowania.pdf',withdrawal:'Pouczenie-o-odstapieniu.pdf',complaint:'Formularz-reklamacyjny.pdf',incident:'Zgloszenie-awarii-lub-uszkodzenia.pdf'};
- emailPdfDiagnostics.length=0;
- emailPdfLog('START',{count:kinds.length,html2pdfType:typeof window.html2pdf,userAgent:navigator.userAgent});
- if(typeof window.html2pdf!=='function')throw new Error('Nie załadowano generatora PDF. Odśwież panel i spróbuj ponownie.');
- const css='@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:11pt/1.48 Arial,sans-serif;color:#252525;margin:0}.document{width:178mm;min-height:250mm;padding:0;background:#fff}.doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #f28b35;padding-bottom:10px;margin-bottom:18px}.brand{font-size:21pt;font-weight:900;letter-spacing:1px}.doc-meta{text-align:right;font-size:9pt}h2{font-size:13pt;margin:17px 0 7px;border-bottom:1px solid #ddd;padding-bottom:4px}h3{font-size:11pt;margin:14px 0 5px}p{margin:6px 0}table{width:100%;border-collapse:collapse;font-size:9pt}td,th{border:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{background:#f6f2ed;width:17%}.pre{white-space:pre-wrap}.write-lines{height:65px;border-bottom:1px solid #aaa;margin:6px 0 14px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 21px,#ddd 22px)}.small{font-size:8.5pt;color:#555;margin-top:14px}';
- const out=[];
- for(const kind of kinds){
-  const host=document.createElement('div');host.id='diagrent-email-pdf-'+kind;host.style.cssText='position:fixed;left:0;top:0;width:210mm;background:#fff;z-index:2147483647;pointer-events:none;opacity:0;';
-  host.innerHTML='<style>'+css+'</style>'+builders[kind](d);document.body.appendChild(host);
-  try{
-   const source=host.querySelector('.document');
-   const rect=source?.getBoundingClientRect();
-   const sourceInfo={kind,name:names[kind],htmlLength:source?.innerHTML?.length||0,textLength:source?.innerText?.length||0,childCount:source?.children?.length||0,scrollWidth:source?.scrollWidth||0,scrollHeight:source?.scrollHeight||0,rect:rect?{width:Math.round(rect.width),height:Math.round(rect.height),x:Math.round(rect.x),y:Math.round(rect.y)}:null,display:source?getComputedStyle(source).display:null};
-   emailPdfLog('SOURCE_DOM',sourceInfo);
-   if(!source||sourceInfo.textLength<80)throw new Error('Dokument źródłowy jest pusty: '+names[kind]);
-   const worker=window.html2pdf().set({margin:[16,16,16,16],filename:names[kind],image:{type:'jpeg',quality:.94},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123,onclone:clonedDocument=>{const clonedHost=clonedDocument.getElementById(host.id);if(!clonedHost)throw new Error('Nie znaleziono dokumentu do renderowania: '+names[kind]);clonedHost.style.cssText='position:static;left:auto;top:auto;width:210mm;margin:0;background:#fff;z-index:auto;opacity:1;';const clonedSource=clonedHost.querySelector('.document');emailPdfLog('CLONED_DOM',{kind,found:!!clonedSource,textLength:clonedSource?.innerText?.length||0,htmlLength:clonedSource?.innerHTML?.length||0,rect:clonedSource?{width:Math.round(clonedSource.getBoundingClientRect().width),height:Math.round(clonedSource.getBoundingClientRect().height)}:null});}},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(source);
-   const canvas=await worker.toCanvas().get('canvas');
-   let min=255,max=0,sum=0,samples=0;
-   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-   for(let y=0;y<canvas.height;y+=Math.max(1,Math.floor(canvas.height/80))){for(let x=0;x<canvas.width;x+=Math.max(1,Math.floor(canvas.width/80))){const k=(y*canvas.width+x)*4;const lum=(pixels[k]+pixels[k+1]+pixels[k+2])/3;min=Math.min(min,lum);max=Math.max(max,lum);sum+=lum;samples++;}}
-   const canvasInfo={kind,width:canvas.width,height:canvas.height,bytes:canvas.width*canvas.height*4,sampledPixels:samples,minLuminance:Math.round(min),maxLuminance:Math.round(max),averageLuminance:Math.round(sum/samples)};
-   emailPdfLog('CANVAS_RENDERED',canvasInfo);
-   if(canvas.width<100||canvas.height<100||max-min<3)throw new Error('Renderowanie zwróciło pusty lub jednolity obraz: '+names[kind]);
-   const data=await worker.toPdf().outputPdf('datauristring');
-   const base64=String(data).split(',')[1];if(!base64)throw new Error('Nie udało się zakodować pliku '+names[kind]);
-   const decoded=atob(base64);
-   const pages=(decoded.match(/\/Type\s*\/Page\b/g)||[]).length;
-   const pdfInfo={kind,name:names[kind],dataUriLength:String(data).length,base64Length:base64.length,decodedBytes:decoded.length,pdfHeader:decoded.slice(0,8),pageMarkers:pages,hasEof:decoded.includes('%%EOF')};
-   emailPdfLog('PDF_CREATED',pdfInfo);
-   if(decoded.length<1000||decoded.slice(0,5)!=='%PDF-'||!pdfInfo.hasEof)throw new Error('Wygenerowany plik '+names[kind]+' jest pusty lub nie jest prawidłowym PDF.');
-   out.push({name:names[kind],mimeType:'application/pdf',base64});
-  }catch(error){emailPdfLog('ERROR',{kind,name:names[kind],message:error?.message||String(error),stack:error?.stack||null});throw error;}
-  finally{host.remove();}
- }
- emailPdfLog('ALL_PDFS_READY',{count:out.length,files:out.map(x=>({name:x.name,base64Length:x.base64.length}))});
- return out;
-}
 async function sendDocumentEmail(){
  const d=readData(),email=d.customerEmail;
  if(!email){$('doc-status').textContent='Uzupełnij adres e-mail klienta.';return;}
  if(!v('doc-rental-select')){$('doc-status').textContent='Wybierz konkretny wynajem z listy przed wysyłką.';return;}
  if(!d.customer||!d.product||!d.start||!d.end){$('doc-status').textContent='Wybierz wynajem i uzupełnij dane klienta, sprzętu oraz terminu.';return;}
- const btn=$('doc-email');btn.disabled=true;const old=btn.textContent;btn.textContent='Generowanie PDF i wysyłka…';
+ const btn=$('doc-email');btn.disabled=true;const old=btn.textContent;btn.textContent='Generowanie PDF na serwerze i wysyłka…';
  try{
-  const attachments=await buildEmailPdfAttachments(d);
   const {data:{session}}=await window.diagrentSupabase.auth.getSession();
   if(!session?.access_token)throw new Error('Sesja administratora wygasła. Zaloguj się ponownie.');
-  const send=async(allowResend)=>{const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({rental_id:v('doc-rental-select'),request_id:crypto.randomUUID(),attachments,allow_resend:allowResend})});return {response,result:await response.json().catch(()=>({}))};};
+  const document_data={
+   customerAddress:d.customerAddress,nip:d.nip,serial:d.serial,
+   equipment:d.equipment,notes:d.notes,place:d.place
+  };
+  const send=async(allowResend)=>{const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({rental_id:v('doc-rental-select'),request_id:crypto.randomUUID(),document_data,allow_resend:allowResend})});return {response,result:await response.json().catch(()=>({}))};};
   let outcome=await send(false);
   if(outcome.result.already_sent&&confirm('Pakiet dokumentów był już wysłany do klienta. Czy na pewno wysłać go ponownie?'))outcome=await send(true);
   if(!outcome.response.ok||outcome.result.success!==true)throw new Error(outcome.result.error||'Nie udało się wysłać wiadomości.');
   $('doc-status').textContent='Wysłano wiadomość do '+email+' z kompletem 5 dokumentów PDF. Historia wysyłek jest dostępna w Ustawieniach.';
- }catch(e){emailPdfLog('SEND_FAILED',{message:e?.message||String(e),stack:e?.stack||null});$('doc-status').textContent='Wysyłka nie powiodła się: '+(e.message||e)+' Szczegóły: rozwiń Diagnostyka PDF poniżej.'; }
+ }catch(e){$('doc-status').textContent='Wysyłka nie powiodła się: '+(e.message||e); }
  finally{btn.disabled=false;btn.textContent=old;}
 }
 function generate(){
