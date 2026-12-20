@@ -7,6 +7,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/site.css?v=20261217-3">
+<style id="rental-form-compact-spacing">
+/* Katalog – ograniczenie pustych przestrzeni w dolnej części formularza, szczególnie na mobile. */
+#zapytanie{padding-top:26px!important;padding-bottom:0!important}
+#rental-inquiry-form{padding-bottom:14px}
+#rental-inquiry-form .formgrid{row-gap:10px}
+#rental-inquiry-form .field{gap:3px}
+#rental-inquiry-form .field.full>p.notice{margin:0!important;line-height:1.45}
+#rental-inquiry-form .field.full>button[type="submit"]{margin:0!important;min-height:50px}
+#rental-inquiry-form #rental-form-message{margin:2px 0 0!important}
+#propozycja-sprzetu{padding-top:20px!important}
+@media(max-width:640px){
+ #zapytanie{padding-top:18px!important}
+ #rental-inquiry-form{padding:16px 14px 10px!important}
+ #rental-inquiry-form .formgrid{row-gap:8px}
+ #rental-inquiry-form .field.full>p.notice{font-size:12px;line-height:1.4}
+ #rental-inquiry-form .field.full>button[type="submit"]{min-height:48px}
+ #propozycja-sprzetu{padding-top:14px!important;padding-bottom:18px!important}
+ #propozycja-sprzetu .intro{margin-bottom:18px}
+}
+</style>
+
 </head>
 <body>
 
