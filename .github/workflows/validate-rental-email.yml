@@ -30,7 +30,9 @@ jobs:
           deno check \
             supabase/functions/_shared/rental-emails.ts \
             supabase/functions/_shared/rental-documents-pdf.ts \
+            supabase/functions/_shared/rental-documents-pdf.test.ts \
             supabase/functions/rental-inquiry/index.ts \
             supabase/functions/confirm-rental/index.ts \
             supabase/functions/retry-notifications/index.ts \
             supabase/functions/send-rental-documents/index.ts
+          deno test --allow-net=raw.githubusercontent.com,pdf-lib.js.org,esm.sh supabase/functions/_shared/rental-documents-pdf.test.ts
