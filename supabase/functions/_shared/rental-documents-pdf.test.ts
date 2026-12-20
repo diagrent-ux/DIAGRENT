@@ -1,4 +1,4 @@
-import { buildRentalDocumentEmailAttachments } from "./rental-documents-pdf.ts";
+import { buildRentalDocumentEmailAttachments, formatRentalCustomerAddress } from "./rental-documents-pdf.ts";
 
 Deno.test("generates five valid PDF attachments with Polish customer data", async () => {
   const rental = {
@@ -82,4 +82,11 @@ Deno.test("rejects oversized manual document fields", async () => {
     throw error;
   }
   throw new Error("Generator zaakceptował zbyt długie pole notes.");
+});
+
+Deno.test("formats customer address with an optional apartment number", () => {
+  const withApartment = formatRentalCustomerAddress({ street: "ul. Testowa", house_number: "10", apartment_number: "12", city: "Grodzisk Wielkopolski" });
+  if (withApartment !== "ul. Testowa, 10/12, Grodzisk Wielkopolski") throw new Error("Nieprawidłowy adres z numerem mieszkania: " + withApartment);
+  const withoutApartment = formatRentalCustomerAddress({ street: "ul. Testowa", house_number: "10", apartment_number: null, city: "Grodzisk Wielkopolski" });
+  if (withoutApartment !== "ul. Testowa, 10, Grodzisk Wielkopolski") throw new Error("Nieprawidłowy adres bez numeru mieszkania: " + withoutApartment);
 });
