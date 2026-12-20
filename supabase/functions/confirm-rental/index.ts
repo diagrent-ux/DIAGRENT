@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       let documentsEmailError:string|null=null;
       if(status==="completed"){
         try{
-          const endpoint=url.replace(/\\/$/,"")+"/functions/v1/send-rental-documents";
+          const endpoint=(url.endsWith("/")?url.slice(0,-1):url)+"/functions/v1/send-rental-documents";
           const response=await fetch(endpoint,{method:"POST",headers:{"Authorization":"Bearer "+token,"apikey":anonKey,"Content-Type":"application/json"},body:JSON.stringify({rental_id:inquiry_id,request_id:inquiry_id})});
           const result=await response.json().catch(()=>({}));
           if(response.ok&&result?.success===true){
