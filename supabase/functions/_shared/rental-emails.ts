@@ -88,6 +88,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const money = (value: unknown) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
   const vars: Record<string, string> = {
     customer_name: [rental.first_name, rental.last_name].filter(Boolean).join(" "),
+    customer_address: [rental.street, [rental.house_number, rental.apartment_number].filter(Boolean).join("/"), rental.city].filter(Boolean).join(" "),
     product_name: productName,
     start_date: fmt(rental.start_at),
     end_date: fmt(rental.end_at),
