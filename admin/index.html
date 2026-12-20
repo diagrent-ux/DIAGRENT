@@ -652,7 +652,7 @@ async function printRentalContract(x,productName){
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
  win.document.write('<!doctype html><title>Przygotowywanie umowy…</title><p>Przygotowywanie dokumentu…</p>');
  try{
-  if(await openSavedRentalPdf(x.id,'contract',win))return;
+  if(await openSavedRentalPdf(x.id,'contract',win)){await sendRentalDocumentsAfterContract(x.id);return;}
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
   const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone,default_pickup_place').eq('id',1).maybeSingle();
@@ -921,6 +921,6 @@ $('block-form').addEventListener('submit',addBlock);$('refresh-rentals').onclick
 const {data:{session}}=await db.auth.getSession();if(session?.user){try{await enter(session.user);}catch(e){$('login-error').textContent=e.message;show($('login-error'),true);}}
 })();
 </script>
-<script src="../assets/js/admin-workflow.js?v=20261220-6"></script>
+<script src="../assets/js/admin-workflow.js?v=20261220-7"></script>
 <script src="../assets/js/admin-documents.js?v=20261220-11"></script>
 </body></html>
