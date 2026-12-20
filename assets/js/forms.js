@@ -260,14 +260,16 @@
     const from = first.start.toISOString(), until = last.after.toISOString();
     if (availabilityMessage) { availabilityMessage.style.color = "#805b00"; availabilityMessage.textContent = "Sprawdzam dostępność całych dni…"; }
     try {
-      const [{ data: rentals, error: rentalError }, { data: blocks, error: blockError }] = await Promise.all([
-        db.from("rental_inquiries").select("id,start_at,end_at").eq("product_id", product.id).in("status", ["pending", "confirmed"]).lt("start_at", until).gte("end_at", from).limit(1),
-        db.from("availability_blocks").select("id,reason").or("product_id.is.null,product_id.eq." + product.id).lt("starts_at", until).gte("ends_at", from).limit(1)
-      ]);
-      if (rentalError) throw rentalError;
-      if (blockError) throw blockError;
+      // Public users must not read private rental inquiries or internal calendar blocks.
+      // A SECURITY DEFINER RPC returns only the availability result, not booking/customer data.
+      const { data: available, error } = await db.rpc("check_public_rental_availability", {
+        p_product_id: product.id,
+        p_from: from,
+        p_until: until
+      });
+      if (error) throw error;
       if (checkId !== availabilityCheckId) return false;
-      const unavailable = Boolean(rentals?.length || blocks?.length);
+      const unavailable = available !== true;
       if (availabilityMessage) {
         availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
         availabilityMessage.textContent = unavailable
