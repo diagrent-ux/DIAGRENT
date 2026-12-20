@@ -71,7 +71,8 @@ async function buildEmailPdfAttachments(d){
 async function sendDocumentEmail(){
  const d=readData(),email=d.customerEmail;
  if(!email){$('doc-status').textContent='Uzupełnij adres e-mail klienta.';return;}
- if(!v('doc-rental-select')){$('doc-status').textContent='Wybierz konkretny wynajem z listy przed wysyłką.';return;}\n if(!d.customer||!d.product||!d.start||!d.end){$('doc-status').textContent='Wybierz wynajem i uzupełnij dane klienta, sprzętu oraz terminu.';return;}
+ if(!v('doc-rental-select')){$('doc-status').textContent='Wybierz konkretny wynajem z listy przed wysyłką.';return;}
+ if(!d.customer||!d.product||!d.start||!d.end){$('doc-status').textContent='Wybierz wynajem i uzupełnij dane klienta, sprzętu oraz terminu.';return;}
  const btn=$('doc-email');btn.disabled=true;const old=btn.textContent;btn.textContent='Generowanie PDF i wysyłka…';
  try{
   const attachments=await buildEmailPdfAttachments(d);
