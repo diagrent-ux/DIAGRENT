@@ -283,6 +283,14 @@
       return false;
     }
   }
+  function rentalCalendarDays(startValue, endValue) {
+    const dateKey = value => {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(value);
+      const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return Date.UTC(Number(fields.year), Number(fields.month) - 1, Number(fields.day));
+    };
+    return Math.max(1, Math.round((dateKey(endValue) - dateKey(startValue)) / 86400000));
+  }
   function calculate() {
     const product = selectedProduct();
     const daysEl = document.getElementById("rental-days");
@@ -315,8 +323,10 @@
       if(savingsRow) savingsRow.style.display="none";
       return;
     }
-    const diff = new Date(end.value).getTime() - new Date(start.value).getTime();
-    const days = diff > 0 ? Math.ceil(diff / 86400000) : 0;
+    const startDate = new Date(start.value), endDate = new Date(end.value);
+    const days = Number.isFinite(startDate.getTime()) && Number.isFinite(endDate.getTime()) && endDate > startDate
+      ? rentalCalendarDays(startDate, endDate)
+      : 0;
     if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dni" : last === 1 ? "dzień" : "dni"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
     const dailyPrice = Number(product.daily_price);
     const undiscountedTotal = days * dailyPrice;
