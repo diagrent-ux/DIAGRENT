@@ -383,16 +383,21 @@
     couponButton.disabled = true;
     couponButton.textContent = "Sprawdzanie…";
     try {
-      // Turnstile tokens are single-use. Request a fresh token only when applying the coupon.
-      resetCaptcha("coupon-turnstile");
-      const token = await requestCaptchaToken("coupon-turnstile");
-      if (!token) {
-        const diag = captchaDiagnostics["coupon-turnstile"] || { stage: "no-diagnostic" };
-        console.error("[DIAGRENT] Coupon CAPTCHA failed before validation", diag);
-        throw new Error("Nie udało się uruchomić weryfikacji (" + diag.stage + "). Odśwież stronę i spróbuj ponownie.");
-      }
-      const { data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } });
+      // Normal coupon checks do not invoke Cloudflare. The server requests CAPTCHA
+      // only after detecting several attempts from the same IP in a short window.
+      let { data, error } = await db.functions.invoke("validate-coupon", { body: { code } });
       if (error) throw error;
+      if (data?.captcha_required) {
+        resetCaptcha("coupon-turnstile");
+        const token = await requestCaptchaToken("coupon-turnstile");
+        if (!token) {
+          const diag = captchaDiagnostics["coupon-turnstile"] || { stage: "no-diagnostic" };
+          console.error("[DIAGRENT] Adaptive coupon CAPTCHA failed", diag);
+          throw new Error("Nie udało się uruchomić weryfikacji (" + diag.stage + "). Spróbuj ponownie.");
+        }
+        ({ data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } }));
+        if (error) throw error;
+      }
       if (!data?.valid) throw new Error(data?.message || "Kod jest nieprawidłowy lub wygasł.");
       appliedCoupon = { code, discount_percent: Number(data.discount_percent) };
       if (couponStatus) couponStatus.textContent = "Kod rabatowy został zastosowany.";
