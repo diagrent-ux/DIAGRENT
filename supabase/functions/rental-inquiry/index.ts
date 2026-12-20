@@ -80,13 +80,16 @@ Deno.serve(async (req) => {
     totalPrice = Number(totalPrice.toFixed(2));
     let couponDiscountPercent: number | null = null;
     let couponDiscountAmount = 0;
+    let couponClaimed = false;
     if (couponCode) {
-      const { data: coupon, error: couponError } = await supabase.from("rental_coupons").select("code,discount_percent,active,expires_at").eq("code", couponCode).maybeSingle();
-      if (couponError) throw couponError;
-      if (!coupon || !coupon.active || (coupon.expires_at && new Date(coupon.expires_at).getTime() <= Date.now())) {
-        return json({ error: "Kod rabatowy jest nieprawidłowy lub wygasł. Sprawdź kod i spróbuj ponownie." }, 400);
-      }
-      couponDiscountPercent = Number(coupon.discount_percent);
+      const { data: claim, error: claimError } = await supabase.rpc("claim_rental_coupon", {
+        p_code: couponCode,
+        p_submission_key: submissionKey
+      }).maybeSingle();
+      if (claimError) throw claimError;
+      if (!claim?.valid) return json({ error: claim?.message || "Kod rabatowy jest nieprawidłowy, wygasł lub wykorzystano już limit." }, 400);
+      couponClaimed = !claim.already_claimed;
+      couponDiscountPercent = Number(claim.discount_percent);
       couponDiscountAmount = Number((undiscountedTotal * couponDiscountPercent / 100).toFixed(2));
       totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
     }
@@ -103,7 +106,19 @@ Deno.serve(async (req) => {
         message: "To zapytanie zostało już przyjęte. Nie wysłaliśmy go ponownie."
       });
     }
-    if (insertError || !inquiry) throw insertError ?? new Error("Rental inquiry was not created");
+    if (insertError || !inquiry) {
+      if (couponClaimed) {
+        const { error: releaseError } = await supabase.rpc("release_rental_coupon_claim", { p_submission_key: submissionKey });
+        if (releaseError) console.error("Could not release coupon claim after failed inquiry insert:", releaseError);
+      }
+      throw insertError ?? new Error("Rental inquiry was not created");
+    }
+    if (couponCode) {
+      const { error: redemptionLinkError } = await supabase.from("rental_coupon_redemptions")
+        .update({ rental_inquiry_id: inquiry.id })
+        .eq("submission_key", submissionKey);
+      if (redemptionLinkError) console.error("Could not link coupon redemption to rental inquiry:", redemptionLinkError);
+    }
     let customerEmailSent = false;
     try {
       const customerEmail = await sendRentalTemplateEmail(supabase, inquiry.id, "received", "received:" + inquiry.id);
