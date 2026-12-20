@@ -35,4 +35,4 @@ jobs:
             supabase/functions/confirm-rental/index.ts \
             supabase/functions/retry-notifications/index.ts \
             supabase/functions/send-rental-documents/index.ts
-          deno test --allow-net=raw.githubusercontent.com,pdf-lib.js.org,esm.sh supabase/functions/_shared/rental-documents-pdf.test.ts
+          deno test --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org supabase/functions/_shared/rental-documents-pdf.test.ts
