@@ -238,12 +238,6 @@
   availabilityMessage.setAttribute("aria-live", "polite");
   end?.closest(".field")?.appendChild(availabilityMessage);
   let availabilityCheckId = 0;
-  const localDayBounds = value => {
-    if (!value) return null;
-    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-    if (!year || !month || !day) return null;
-    return { start: new Date(year, month - 1, day), after: new Date(year, month - 1, day + 1) };
-  };
   async function checkRentalAvailability(showAvailable = false) {
     const checkId = ++availabilityCheckId;
     const product = selectedProduct();
@@ -252,13 +246,12 @@
       return true;
     }
     const startTime = new Date(start.value), endTime = new Date(end.value);
-    const first = localDayBounds(start.value), last = localDayBounds(end.value);
-    if (!first || !last || !Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) {
+    if (!Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) {
       if (availabilityMessage) availabilityMessage.textContent = "";
       return false;
     }
-    const from = first.start.toISOString(), until = last.after.toISOString();
-    if (availabilityMessage) { availabilityMessage.style.color = "#805b00"; availabilityMessage.textContent = "Sprawdzam dostępność całych dni…"; }
+    const from = startTime.toISOString(), until = endTime.toISOString();
+    if (availabilityMessage) { availabilityMessage.style.color = "#805b00"; availabilityMessage.textContent = "Sprawdzam dostępność wybranego okresu…"; }
     try {
       // Public users must not read private rental inquiries or internal calendar blocks.
       // A SECURITY DEFINER RPC returns only the availability result, not booking/customer data.
@@ -286,12 +279,7 @@
     }
   }
   function rentalCalendarDays(startValue, endValue) {
-    const dateKey = value => {
-      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(value);
-      const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
-      return Date.UTC(Number(fields.year), Number(fields.month) - 1, Number(fields.day));
-    };
-    return Math.max(1, Math.round((dateKey(endValue) - dateKey(startValue)) / 86400000));
+    return Math.max(1, Math.ceil((endValue.getTime() - startValue.getTime()) / 86400000));
   }
   function calculate() {
     const product = selectedProduct();
