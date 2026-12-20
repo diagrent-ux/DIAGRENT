@@ -60,18 +60,19 @@
         ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
         : "";
       const image = imageUrl
-        ? '<img src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy" style="width:100%;height:220px;object-fit:contain;background:#f5f7fa;border-radius:12px">'
-        : '<div class="product-placeholder" style="height:220px">🔧</div>';
-      return '<article class="card" data-product-id="' + esc(product.id) + '">' + image +
+        ? '<img class="product-card-image" src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy">'
+        : '<div class="product-placeholder product-card-image">🔧</div>';
+      return '<article class="card product-card" data-product-id="' + esc(product.id) + '">' +
+        '<div class="product-card-main">' + image + '<div class="product-card-content">' +
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
-        '<h2 style="font-size:25px;margin:12px 0">' + esc(product.name) + '</h2>' +
-        (product.description ? '<p class="muted">' + esc(product.description) + '</p>' : '') +
-
-        '<div style="display:flex;gap:22px;flex-wrap:wrap;margin:18px 0">' +
-        '<div><div class="eyebrow">Cena wynajmu</div><strong style="font-size:25px;color:var(--navy)">' + money(product.daily_price) + ' <small style="font-size:13px">/ doba</small></strong></div>' +
-        '<div><div class="eyebrow">Kaucja zwrotna</div><strong style="font-size:25px;color:var(--navy)">' + money(product.deposit) + '</strong></div></div>' +
-        (product.availability_note ? '<p class="notice">' + esc(product.availability_note) + '</p>' : '') +
-        '<button class="btn" type="button" data-select-product="' + esc(product.id) + '" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-top:16px;min-height:50px">Wynajmij →</button></article>';
+        '<h2 class="product-card-title">' + esc(product.name) + '</h2>' +
+        (product.description ? '<details class="product-description"><summary>Opis produktu</summary><p class="muted">' + esc(product.description) + '</p></details>' : '') +
+        '</div></div>' +
+        '<div class="product-card-prices">' +
+        '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
+        '<div><div class="eyebrow">Kaucja zwrotna</div><strong>' + money(product.deposit) + '</strong></div></div>' +
+        (product.availability_note ? '<p class="notice product-availability">' + esc(product.availability_note) + '</p>' : '') +
+        '<button class="btn product-card-button" type="button" data-select-product="' + esc(product.id) + '">Wynajmij →</button></article>';
     }).join("");
     const requestedProductId = new URLSearchParams(window.location.search).get("product_id");
     if (requestedProductId) {

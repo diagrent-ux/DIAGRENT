@@ -500,3 +500,33 @@
   .page-hero h1{margin-top:4px;margin-bottom:12px}
   .page-hero .hero-actions{margin-top:18px}
 }
+
+
+/* Katalog: kompaktowe karty produktów — odwracalne przez usunięcie tej sekcji. */
+.product-card{padding:18px;min-width:0}
+.product-card-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.product-card-image{display:block;width:100%;height:160px;object-fit:contain;background:#f5f7fa;border-radius:12px}
+.product-card-content{min-width:0}
+.product-card-title{font-size:21px;line-height:1.25;margin:9px 0 7px;color:var(--navy)}
+.product-description{margin-top:5px;font-size:13px;line-height:1.5;color:var(--muted)}
+.product-description summary{color:#a6531c;font-weight:700;cursor:pointer}
+.product-description p{margin:6px 0 0}
+.product-card-prices{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
+.product-card-prices>div{min-width:0}
+.product-card-prices .eyebrow{font-size:10px;letter-spacing:1.4px}
+.product-card-prices strong{display:block;font-size:21px;line-height:1.3;color:var(--navy)}
+.product-card-prices strong small{font-size:12px}
+.product-availability{margin:0 0 8px}
+.product-card-button{width:100%;margin-top:6px;min-height:44px}
+@media(max-width:640px){
+  .product-card{padding:14px}
+  .product-card-main{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start;gap:13px}
+  .product-card-image{height:104px;object-fit:contain}
+  .product-card-title{font-size:17px;line-height:1.25;margin:7px 0 4px}
+  .product-card .tag{font-size:10px;padding:4px 8px}
+  .product-description{font-size:12px}
+  .product-card-prices{gap:12px;margin:12px 0}
+  .product-card-prices .eyebrow{font-size:9px;letter-spacing:1px}
+  .product-card-prices strong{font-size:19px}
+  .product-card-button{min-height:42px;margin-top:3px}
+}
