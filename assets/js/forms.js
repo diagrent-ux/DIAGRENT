@@ -271,8 +271,8 @@
       if (availabilityMessage) {
         availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
         availabilityMessage.textContent = unavailable
-          ? "Ten produkt jest niedostępny w wybranym zakresie dni. Zmień termin."
-          : (showAvailable ? "Termin dostępny — sprawdziliśmy całe dni odbioru i zwrotu." : "");
+          ? "Produkt w tym terminie nie jest dostępny"
+          : (showAvailable ? "Produkt w tym terminie jest dostępny" : "");
       }
       return !unavailable;
     } catch (error) {
