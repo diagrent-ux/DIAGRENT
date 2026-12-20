@@ -288,8 +288,6 @@
   const couponStatus = document.getElementById("rental-coupon-message");
   if (couponInput && couponButton) {
     setupCaptcha(couponInput.closest("form") || rentalForm || document.body, "coupon-turnstile", "rental-coupon-message", true);
-    couponInput.addEventListener("focus", () => { requestCaptchaToken("coupon-turnstile"); }, { once: true });
-    couponInput.addEventListener("input", () => { requestCaptchaToken("coupon-turnstile"); });
   }
   couponButton?.addEventListener("click", async () => {
     const code = String(couponInput?.value || "").trim().toUpperCase();
@@ -299,8 +297,10 @@
     couponButton.disabled = true;
     couponButton.textContent = "Sprawdzanie…";
     try {
+      // Turnstile tokens are single-use. Request a fresh token only when applying the coupon.
+      resetCaptcha("coupon-turnstile");
       const token = await requestCaptchaToken("coupon-turnstile");
-      if (!token) throw new Error("Nie udało się zweryfikować kodu. Spróbuj ponownie.");
+      if (!token) throw new Error("Nie udało się uruchomić weryfikacji. Odśwież stronę i spróbuj ponownie.");
       const { data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } });
       if (error) throw error;
       if (!data?.valid) throw new Error(data?.message || "Kod jest nieprawidłowy lub wygasł.");
@@ -327,7 +327,6 @@
       couponButton.disabled = false;
       couponButton.textContent = "Zastosuj kod";
       calculate();
-      requestCaptchaToken("coupon-turnstile");
     }
   });
   couponInput?.addEventListener("input", () => { appliedCoupon = null; const status=document.getElementById("rental-coupon-message"); if(status)status.textContent="Zastosuj kod, aby naliczyć rabat."; calculate(); });
