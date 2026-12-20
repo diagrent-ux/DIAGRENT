@@ -409,6 +409,42 @@ function incidentPdf(d: DocumentData): Promise<Uint8Array> {
   });
 }
 
+
+export async function buildRentalReceiptPdf(
+  rental: RentalRow,
+  lessor: LessorRow,
+  receiptNumber: string,
+  snapshot?: { amount_due?: number; amount_received?: number; payment_method?: string; payment_date?: string },
+): Promise<Uint8Array> {
+  const customer = [rental.first_name, rental.last_name].map((x) => String(x ?? "").trim()).filter(Boolean).join(" ");
+  const amountDue = Number(snapshot?.amount_due ?? rental.total_price ?? 0);
+  const amountReceived = Number(snapshot?.amount_received ?? rental.payment_amount ?? 0);
+  const outstanding = Math.max(0, amountDue - amountReceived);
+  const paymentDate = String(snapshot?.payment_date ?? rental.payment_date ?? rental.created_at ?? new Date().toISOString());
+  const paymentMethod = text(snapshot?.payment_method ?? rental.payment_method, "Nie podano");
+  return createDocumentPdf("RACHUNEK ZA WYNAJEM SPRZĘTU", receiptNumber, formatDate(paymentDate, true), (w) => {
+    w.heading("Rachunek za wynajem sprzętu");
+    w.field("Wystawca: " + text(lessor.full_name));
+    w.field("Adres wystawcy: " + text(lessor.postal_address));
+    w.field("Kontakt: " + [lessor.email, lessor.phone].filter(Boolean).join(" / "));
+    w.field("Nabywca: " + text(customer));
+    w.field("Adres / dane kontaktowe nabywcy: " + [rental.email, rental.phone].filter(Boolean).join(" / "));
+    w.heading("Przedmiot rozliczenia");
+    w.field("Usługa: Wynajem sprzętu — " + getProductName(rental));
+    w.field("Okres wynajmu: " + formatDate(rental.start_at ?? null) + " – " + formatDate(rental.end_at ?? null));
+    w.field("Data wystawienia i otrzymania płatności: " + formatDate(paymentDate, true));
+    w.field("Forma płatności: " + paymentMethod);
+    w.heading("Rozliczenie");
+    w.field("Wartość usługi: " + formatMoney(amountDue));
+    w.field("Otrzymano: " + formatMoney(amountReceived));
+    w.field("Pozostało do zapłaty: " + formatMoney(outstanding));
+    if (Number(rental.deposit ?? 0) > 0) {
+      w.paragraph("Kaucja: " + formatMoney(rental.deposit) + " — nie jest wliczona w wartość usługi.", 8.5);
+    }
+    w.paragraph("Dokument stanowi potwierdzenie rozliczenia wynajmu. Nie jest paragonem fiskalnym.", 8.2);
+  });
+}
+
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunkSize = 0x8000;

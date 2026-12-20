@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
-import { buildRentalDocumentEmailAttachments } from "../_shared/rental-documents-pdf.ts";
+import { buildRentalDocumentEmailAttachments, buildRentalReceiptPdf } from "../_shared/rental-documents-pdf.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("SITE_ORIGIN") ?? "*",
@@ -82,6 +82,32 @@ Deno.serve(async (req) => {
 
     const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
     if (attachments.length !== 5) throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
+
+    // Attach one stable, order-linked receipt when a payment has been recorded.
+    if (rental.payment_recorded_at && Number(rental.payment_amount) > 0) {
+      const { data: receiptData, error: receiptError } = await admin.rpc("get_or_create_rental_receipt", { p_inquiry_id: rentalId });
+      if (receiptError || !receiptData?.receipt_number) throw new Error("Nie udało się przygotować rachunku: " + (receiptError?.message || "brak numeru rachunku"));
+      let receiptBytes: Uint8Array;
+      const receiptPath = String(receiptData.storage_path || (rentalId + "/receipt/" + String(receiptData.receipt_number).replace(/[^a-zA-Z0-9._-]/g, "_") + ".pdf"));
+      if (!receiptPath.startsWith(rentalId + "/receipt/") || !receiptPath.toLowerCase().endsWith(".pdf")) throw new Error("Nieprawidłowa ścieżka archiwum rachunku.");
+      if (receiptData.storage_path) {
+        const { data: savedReceipt, error: savedReceiptError } = await admin.storage.from("rental-documents").download(receiptPath);
+        if (savedReceiptError || !savedReceipt) throw new Error("Nie udało się pobrać zapisanego rachunku: " + (savedReceiptError?.message || "brak pliku"));
+        receiptBytes = new Uint8Array(await savedReceipt.arrayBuffer());
+      } else {
+        receiptBytes = await buildRentalReceiptPdf(rental, lessor, String(receiptData.receipt_number), receiptData);
+        const { error: uploadReceiptError } = await admin.storage.from("rental-documents").upload(receiptPath, new Blob([Uint8Array.from(receiptBytes).buffer as ArrayBuffer], { type: "application/pdf" }), { contentType: "application/pdf", upsert: true });
+        if (uploadReceiptError) throw new Error("Nie udało się zapisać rachunku w archiwum: " + uploadReceiptError.message);
+        const fileName = String(receiptData.receipt_number).replace(/[^a-zA-Z0-9._-]/g, "_") + ".pdf";
+        const { error: updateReceiptError } = await admin.from("rental_receipts").update({ storage_path: receiptPath, file_name: fileName }).eq("inquiry_id", rentalId);
+        if (updateReceiptError) throw new Error("Nie udało się powiązać rachunku z wynajmem: " + updateReceiptError.message);
+      }
+      let binary = "";
+      for (let offset = 0; offset < receiptBytes.length; offset += 0x8000) binary += String.fromCharCode(...receiptBytes.subarray(offset, Math.min(offset + 0x8000, receiptBytes.length)));
+      attachments.push({ name: String(receiptData.receipt_number).replace(/[^a-zA-Z0-9._-]/g, "_") + ".pdf", mimeType: "application/pdf", base64: btoa(binary) });
+      const { error: ledgerError } = await admin.from("dn_records").update({ document_number: String(receiptData.receipt_number), document_requested: true, document_type: "Rachunek", document_issued_at: String(receiptData.payment_date || new Date().toISOString()).slice(0, 10) }).eq("rental_inquiry_id", rentalId);
+      if (ledgerError) throw new Error("Nie udało się zaktualizować ewidencji działalności nierejestrowanej: " + ledgerError.message);
+    }
 
     const product = Array.isArray(rental.products) ? rental.products[0] : rental.products;
     if (product?.manual_path) {
