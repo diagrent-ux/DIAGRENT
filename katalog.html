@@ -75,6 +75,12 @@
 #rental-inquiry-form .formgrid>.field textarea{margin-block:0!important}
 @media(max-width:640px){#rental-inquiry-form .formgrid{row-gap:6px!important}}
 </style>
+
+<style id="catalog-hide-homepage-only-sections">
+/* Sekcje promocyjne są dostępne wyłącznie na stronie głównej. */
+#propozycja-sprzetu,
+.home-reassurance{display:none!important}
+</style>
 </head>
 <body>
 
@@ -101,7 +107,7 @@
 <div class="field full"><label for="rental-notes">Dodatkowe informacje (opcjonalnie)</label><textarea id="rental-notes" name="notes" placeholder="Jeśli chcesz, dopisz dodatkowe informacje."></textarea></div>
 <div class="field full"><p class="notice">Administratorem danych jest osoba prowadząca DIAGRENT. Dane z formularza wykorzystamy do obsługi zapytania i kontaktu w sprawie wynajmu. Szczegóły, w tym informacje o prawach i odbiorcach danych, znajdziesz w <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityce prywatności</a>.</p><button class="btn" type="submit">Wynajmij</button><p class="notice">Wysłanie formularza oznacza zapytanie, a nie rezerwację terminu. Dostępność potwierdzimy po kontakcie.</p><p id="rental-form-message" class="notice" role="status" aria-live="polite"></p></div>
 </div></form></section>
-<section id="propozycja-sprzetu" class="section alt"><div class="wrap"><div class="intro"><div class="eyebrow">Rozwijamy ofertę</div><h2>Brakuje sprzętu w naszej ofercie?</h2><p>Nie znalazłeś urządzenia, którego potrzebujesz? Napisz nam, czego szukasz. Twoja propozycja pomoże nam rozwijać ofertę DIAGRENT.</p></div><form id="equipment-suggestion-form" class="formbox"><div class="formgrid"><div class="field"><label for="suggestion-name">Imię</label><input id="suggestion-name" name="name" autocomplete="given-name" required maxlength="100"></div><div class="field"><label for="suggestion-email">Adres e-mail</label><input id="suggestion-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field full"><label for="suggestion-equipment">Jakiego sprzętu brakuje?</label><input id="suggestion-equipment" name="equipment" placeholder="Np. miernik, kamera inspekcyjna…" required maxlength="200"></div><div class="field full"><label for="suggestion-details">Dodatkowe informacje (opcjonalnie)</label><textarea id="suggestion-details" name="details" placeholder="Możesz opisać, do czego potrzebujesz tego sprzętu." maxlength="2000"></textarea></div><div class="field full"><p class="notice">Dane wykorzystamy do rozpatrzenia propozycji i ewentualnego kontaktu. Szczegóły znajdziesz w <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityce prywatności</a>.</p><button class="btn" type="submit">Zaproponuj sprzęt →</button><p class="notice">To tylko sugestia — nie jest zamówieniem ani rezerwacją.</p><p id="suggestion-form-message" class="notice" role="status" aria-live="polite"></p></div></div></form></div></section>
+
 </div></section>
 </main>
 <footer><div class="wrap foot"><b>DIAGRENT</b><span>© <span data-year></span> DIAGRENT · <span data-site-field="pickup_place">Grodzisk Wielkopolski</span> · <a href="polityka-prywatnosci.html">Polityka prywatności</a> · <a href="polityka-cookies.html">Polityka cookies</a> · <a href="#" data-privacy-settings>Ustawienia prywatności</a></span></div></footer>
