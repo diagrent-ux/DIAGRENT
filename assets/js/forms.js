@@ -29,6 +29,11 @@
   const captchaWaiters = {};
   const captchaPending = {};
   const captchaReady = {};
+  const captchaDiagnostics = {};
+  const setCaptchaDiagnostic = (id, stage, details = {}) => {
+    captchaDiagnostics[id] = { stage, at: new Date().toISOString(), ...details };
+    console.info("[DIAGRENT CAPTCHA]", id, captchaDiagnostics[id]);
+  };
   let turnstileReady;
   function waitForTurnstile() {
     if (window.turnstile) return Promise.resolve(window.turnstile);
@@ -61,6 +66,7 @@
     if (window.turnstile && captchaWidgets[id] !== undefined) window.turnstile.reset(captchaWidgets[id]);
   };
   function setupCaptcha(form, id, messageId, invisible = false) {
+    setCaptchaDiagnostic(id, "waiting-for-api", { apiAvailable: Boolean(window.turnstile) });
     const holder = document.createElement("div");
     holder.id = id;
     if (invisible) {
@@ -77,17 +83,21 @@
       button?.parentElement?.insertBefore(holder, button);
     }
     captchaReady[id] = waitForTurnstile().then(turnstile => {
+      setCaptchaDiagnostic(id, "rendering-widget", { apiAvailable: true });
+      try {
       captchaWidgets[id] = turnstile.render(holder, {
         sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
         ...(invisible ? { size: "invisible", execution: "execute" } : {}),
         callback: token => {
+          setCaptchaDiagnostic(id, "token-received", { tokenLength: String(token || "").length });
           captchaTokens[id] = token;
           captchaIssuedAt[id] = Date.now();
           if (captchaWaiters[id]) { captchaWaiters[id](token); delete captchaWaiters[id]; }
           delete captchaPending[id];
         },
         "expired-callback": () => { captchaTokens[id] = ""; captchaIssuedAt[id] = 0; },
-        "error-callback": () => {
+        "error-callback": errorCode => {
+          setCaptchaDiagnostic(id, "cloudflare-error-callback", { errorCode: String(errorCode || "unknown") });
           captchaTokens[id] = "";
           captchaIssuedAt[id] = 0;
           if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
@@ -95,8 +105,14 @@
           message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true);
         }
       });
+      setCaptchaDiagnostic(id, "widget-ready", { widgetCreated: captchaWidgets[id] !== undefined });
       return true;
+      } catch (error) {
+        setCaptchaDiagnostic(id, "render-threw", { error: String(error?.message || error) });
+        throw error;
+      }
     }).catch(error => {
+      setCaptchaDiagnostic(id, "api-load-failed", { error: String(error?.message || error), apiAvailable: Boolean(window.turnstile), scriptFound: Boolean(document.querySelector("script[src*=challenges.cloudflare.com/turnstile]")) });
       console.error("DIAGRENT Turnstile initialization failed", error);
       message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę i spróbuj ponownie.", true);
       return false;
@@ -104,15 +120,20 @@
   }
   async function requestCaptchaToken(id) {
     const readyForCaptcha = await captchaReady[id];
-    if (!readyForCaptcha || !window.turnstile || captchaWidgets[id] === undefined) return "";
+    if (!readyForCaptcha || !window.turnstile || captchaWidgets[id] === undefined) {
+      setCaptchaDiagnostic(id, "not-ready-before-execute", { readyForCaptcha, apiAvailable: Boolean(window.turnstile), widgetCreated: captchaWidgets[id] !== undefined });
+      return "";
+    }
     const fresh = captchaTokens[id] && Date.now() - (captchaIssuedAt[id] || 0) < 240000;
     if (fresh) return captchaTokens[id];
     if (captchaPending[id]) return captchaPending[id];
     captchaPending[id] = new Promise(resolve => {
       captchaWaiters[id] = resolve;
+      setCaptchaDiagnostic(id, "execute-called", { widgetId: String(captchaWidgets[id]) });
       try {
         window.turnstile.execute(captchaWidgets[id]);
       } catch (error) {
+        setCaptchaDiagnostic(id, "execute-threw", { error: String(error?.message || error) });
         console.error("DIAGRENT Turnstile execution failed", error);
         delete captchaWaiters[id];
         delete captchaPending[id];
@@ -120,7 +141,7 @@
         return;
       }
       window.setTimeout(() => {
-        if (captchaWaiters[id]) { delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
+        if (captchaWaiters[id]) { setCaptchaDiagnostic(id, "token-timeout", { waitMs: 12000, apiAvailable: Boolean(window.turnstile) }); delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
       }, 12000);
     });
     return captchaPending[id];
@@ -339,7 +360,11 @@
       // Turnstile tokens are single-use. Request a fresh token only when applying the coupon.
       resetCaptcha("coupon-turnstile");
       const token = await requestCaptchaToken("coupon-turnstile");
-      if (!token) throw new Error("Nie udało się uruchomić weryfikacji. Odśwież stronę i spróbuj ponownie.");
+      if (!token) {
+        const diag = captchaDiagnostics["coupon-turnstile"] || { stage: "no-diagnostic" };
+        console.error("[DIAGRENT] Coupon CAPTCHA failed before validation", diag);
+        throw new Error("Nie udało się uruchomić weryfikacji (" + diag.stage + "). Odśwież stronę i spróbuj ponownie.");
+      }
       const { data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } });
       if (error) throw error;
       if (!data?.valid) throw new Error(data?.message || "Kod jest nieprawidłowy lub wygasł.");
