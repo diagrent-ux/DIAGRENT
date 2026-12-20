@@ -82,10 +82,11 @@ Deno.serve(async (req) => {
     let couponDiscountAmount = 0;
     let couponClaimed = false;
     if (couponCode) {
-      const { data: claim, error: claimError } = await supabase.rpc("claim_rental_coupon", {
+      const { data: claimData, error: claimError } = await supabase.rpc("claim_rental_coupon", {
         p_code: couponCode,
         p_submission_key: submissionKey
       }).maybeSingle();
+      const claim = claimData as { valid: boolean; message?: string; already_claimed?: boolean; discount_percent: number } | null;
       if (claimError) throw claimError;
       if (!claim?.valid) return json({ error: claim?.message || "Kod rabatowy jest nieprawidłowy, wygasł lub wykorzystano już limit." }, 400);
       couponClaimed = !claim.already_claimed;
