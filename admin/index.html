@@ -273,7 +273,7 @@ td,th{border-bottom:1px solid #eee8e0}
 </div>
 <div class="notice">Wydawaj klientowi przede wszystkim umowę, regulamin, protokół i wymagane dla danego urządzenia informacje/instrukcję bezpieczeństwa. Formularze odstąpienia i reklamacji są przekazywane zgodnie z obowiązkami informacyjnymi. Załącznik bezpieczeństwa nie zastępuje instrukcji producenta.</div>
 <div class="actions"><button class="btn" type="button" id="doc-generate">Generuj cały pakiet / drukuj</button><button class="btn secondary" type="button" id="doc-email">Przygotuj e-mail do klienta</button><button class="btn secondary" type="button" id="doc-clear">Wyczyść dane klienta</button></div>
-<p class="muted" id="doc-status" role="status">Pakiet otworzy się w osobnym oknie. Wybierz Drukuj → Zapisz jako PDF.</p>
+<p class="muted" id="doc-status" role="status">Pakiet otworzy się w osobnym oknie. Wybierz Drukuj → Zapisz jako PDF.</p>\n<details id="doc-pdf-diagnostics-wrap" class="notice" style="margin-top:12px"><summary>Diagnostyka PDF (logi ostatniej próby)</summary><pre id="doc-pdf-diagnostics" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;font-size:11px"></pre><button type="button" class="btn secondary" id="doc-pdf-copy-logs" style="margin-top:8px">Kopiuj logi</button></details>
 </div>
 </section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
@@ -857,5 +857,5 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 })();
 </script>
 <script src="../assets/js/admin-workflow.js?v=20261220-5"></script>
-<script src="../assets/js/admin-documents.js?v=20261220-6"></script>
+<script src="../assets/js/admin-documents.js?v=20261220-7"></script>
 </body></html>
