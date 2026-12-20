@@ -74,10 +74,10 @@ Deno.serve(async (req) => {
     if (previousError) throw previousError;
     if (previous?.length && !data.allow_resend) {
       return reply({
-        success: false,
+        success: true,
         already_sent: true,
-        error: "Pakiet dokumentów był już wysłany. Czy chcesz wysłać go ponownie?",
-      }, 409);
+        message: "Pakiet dokumentów został już wcześniej wysłany.",
+      });
     }
 
     const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
@@ -120,11 +120,8 @@ Deno.serve(async (req) => {
       attachments,
     );
     if (result.duplicate) {
-      return reply({
-        success: false,
-        already_sent: result.status === "sent",
-        error: result.status === "sent" ? "Pakiet dokumentów został już wysłany." : "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości.",
-      }, 409);
+      if (result.status === "sent") return reply({ success: true, already_sent: true, message: "Pakiet dokumentów został już wcześniej wysłany." });
+      return reply({ success: false, already_sent: false, error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości." }, 409);
     }
     return reply({ success: true });
   } catch (error) {

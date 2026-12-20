@@ -639,12 +639,20 @@ async function openSavedRentalPdf(inquiryId,documentType,win){
  notice(documentType==='contract'?'Otworzono zapisany PDF umowy.':'Otworzono zapisany PDF protokołu.');
  return true;
 }
+async function sendRentalDocumentsAfterContract(inquiryId){
+ try{
+  const {data,error}=await db.functions.invoke('send-rental-documents',{body:{rental_id:inquiryId,request_id:inquiryId}});
+  if(error)throw error;
+  if(data?.success){notice(data.already_sent?'Pakiet dokumentów był już wcześniej wysłany.':'Po otwarciu umowy wysłano klientowi pakiet dokumentów (bez umowy).');return true;}
+  throw new Error(data?.error||'Nie udało się wysłać pakietu dokumentów.');
+ }catch(e){console.error('DIAGRENT — wysyłka pakietu dokumentów:',e);notice('Umowa jest gotowa, ale pakiet dokumentów nie został wysłany: '+(e.message||e),false);return false;}
+}
 async function printRentalContract(x,productName){
  if(!x)return;
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
  win.document.write('<!doctype html><title>Przygotowywanie umowy…</title><p>Przygotowywanie dokumentu…</p>');
  try{
-  if(await openSavedRentalPdf(x.id,'contract',win))return;
+  if(await openSavedRentalPdf(x.id,'contract',win)){await sendRentalDocumentsAfterContract(x.id);return;}
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
   const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone,default_pickup_place').eq('id',1).maybeSingle();
@@ -729,7 +737,7 @@ async function printRentalProtocol(x,productName='Sprzęt'){
   notice('Nie udało się przygotować protokołu: '+msg,false);
  }
 }
-async function changeRental(id,status,btn){const label=btn.textContent;btn.disabled=true;btn.textContent='Zapisywanie…';try{const {data:{session}}=await db.auth.getSession();const {data,error}=await db.functions.invoke('confirm-rental',{body:{inquiry_id:id,status},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;if(data?.error)throw new Error(data.error);notice(status==='confirmed'?(data?.documents_email_sent===false?'Wynajem potwierdzony, ale pakiet dokumentów nie został wysłany. Sprawdź ustawienia i ponów wysyłkę.':data?.email_sent===false?'Wynajem potwierdzony i dokumenty wysłane, ale e-mail potwierdzający nie został wysłany.':'Wynajem potwierdzony. Wysłano e-mail oraz pakiet dokumentów z instrukcją (jeśli została dodana).'):status==='completed'?(data?.email_sent===false?'Wynajem zakończony, ale e-mail z podziękowaniem nie został wysłany.':'Wynajem zakończony. Wysłano e-mail z podziękowaniem.'): 'Zmieniono status wynajmu.');await refreshAll();if(status==='confirmed'){window.dispatchEvent(new CustomEvent('diagrent:rental-confirmed',{detail:{id}}));}}catch(e){let message=e?.message||'Nie udało się zmienić statusu.';try{const response=e?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)message=body.error;else if(body?.message)message=body.message;else if(body?.msg)message=body.msg;}}catch(_parseError){}notice(message,false);btn.disabled=false;btn.textContent=label;}}
+async function changeRental(id,status,btn){const label=btn.textContent;btn.disabled=true;btn.textContent='Zapisywanie…';try{const {data:{session}}=await db.auth.getSession();const {data,error}=await db.functions.invoke('confirm-rental',{body:{inquiry_id:id,status},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;if(data?.error)throw new Error(data.error);notice(status==='confirmed'?(data?.email_sent===false?'Wynajem potwierdzony, ale e-mail z potwierdzeniem nie został wysłany.':'Wynajem potwierdzony. Wysłano e-mail z potwierdzeniem. Pakiet dokumentów zostanie wysłany przy pierwszym otwarciu umowy.'):status==='completed'?(data?.email_sent===false?'Wynajem zakończony, ale e-mail z podziękowaniem nie został wysłany.':'Wynajem zakończony. Wysłano e-mail z podziękowaniem.'): 'Zmieniono status wynajmu.');await refreshAll();if(status==='confirmed'){window.dispatchEvent(new CustomEvent('diagrent:rental-confirmed',{detail:{id}}));}}catch(e){let message=e?.message||'Nie udało się zmienić statusu.';try{const response=e?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)message=body.error;else if(body?.message)message=body.message;else if(body?.msg)message=body.msg;}}catch(_parseError){}notice(message,false);btn.disabled=false;btn.textContent=label;}}
 async function loadServiceInquiries(){const {data,error}=await db.from('service_inquiries').select('*').order('created_at',{ascending:false}).limit(150);if(error)throw error;const body=$('service-inquiries-table');body.replaceChildren();if(!data.length){body.innerHTML='<tr><td colspan="6">Brak zapytań.</td></tr>';return;}for(const x of data){const tr=document.createElement('tr');const files=(x.attachment_paths||[]).map((p,i)=>'<button class="btn small secondary" data-file="'+esc(p)+'">Załącznik '+(i+1)+'</button>').join(' ');tr.innerHTML='<td>'+esc(date(x.created_at))+'</td><td><b>'+esc(x.first_name+' '+x.last_name)+'</b><br>'+esc(x.phone)+'<br><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></td><td>'+esc(x.property_address)+'<br>'+esc(x.building_type)+'</td><td>'+esc(x.preferred_date||'Nie podano')+'<br>'+esc(x.description)+'</td><td>'+(files||'—')+'</td><td><small title="'+esc(x.notification_error||'')+'" style="display:block;margin-bottom:6px;color:'+(x.notification_status==='failed'?'#a32222':x.notification_status==='sent'?'#17643a':'#805b00')+'">E-mail: '+(x.notification_status==='failed'?'BŁĄD — sprawdź ręcznie':x.notification_status==='sent'?'wysłany':'oczekuje')+'</small>'+(x.notification_status==='failed'?'<button class="btn small secondary" data-retry-notice="'+x.id+'" data-retry-kind="admin">Wyślij ponownie</button>':'')+'<select data-service-status="'+x.id+'"><option value="new">Nowe</option><option value="in_progress">W trakcie</option><option value="completed">Zakończone</option><option value="rejected">Odrzucone</option></select><button class="btn small secondary" data-save-service="'+x.id+'">Zapisz</button></td>';body.appendChild(tr);tr.querySelector('select').value=x.status;tr.querySelectorAll('[data-file]').forEach(b=>b.addEventListener('click',()=>openAttachment(b.dataset.file)));tr.querySelector('[data-save-service]').addEventListener('click',()=>updateServiceStatus(x.id,tr.querySelector('select').value));}body.querySelectorAll('[data-retry-notice]').forEach(b=>b.addEventListener('click',()=>retryNotification(b)));}
 async function openAttachment(path){try{const {data,error}=await db.storage.from('service-attachments').createSignedUrl(path,300);if(error)throw error;window.open(data.signedUrl,'_blank','noopener');}catch(e){notice('Nie udało się otworzyć załącznika: '+e.message,false);}}
 async function updateServiceStatus(id,status){try{const {error}=await db.from('service_inquiries').update({status}).eq('id',id);if(error)throw error;notice('Zapisano status zapytania o usługę.');await refreshStats();}catch(e){notice(e.message,false);}}
@@ -848,6 +856,7 @@ async function saveRentalPdf(meta,element){
    if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
    if(btn){btn.textContent='Zapisano w archiwum';btn.disabled=true;}
    await loadRentals();
+   if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
    return;
   }
   const blob=await window.html2pdf().set({margin:8,filename:'document.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,ignoreElements:el=>el.tagName==='BUTTON'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(element).outputPdf('blob');
@@ -859,7 +868,9 @@ async function saveRentalPdf(meta,element){
    if(raceError||!raceWinner?.storage_path)throw uploadError;
    const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(raceWinner.storage_path,300);if(linkError)throw linkError;
    if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
-   await loadRentals();return;
+   await loadRentals();
+   if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
+   return;
   }
   const row={inquiry_id:meta.inquiryId,document_type:meta.documentType,document_number:String(meta.documentNumber||''),storage_path:path,file_name:(meta.documentType==='contract'?'Umowa ':'Protokół ')+safeNumber+'.pdf',created_by:user.id};
   const {error:dbError}=await db.from('rental_documents').insert(row);if(dbError)throw dbError;
@@ -868,6 +879,7 @@ async function saveRentalPdf(meta,element){
   if(btn){btn.textContent='Zapisano w archiwum';btn.disabled=true;}
   notice('Dokument PDF zapisano w prywatnym archiwum DIAGRENT.');
   await loadRentals();
+  if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
  }catch(e){const btn=element?.querySelector('#archive-pdf-btn');if(btn){btn.disabled=false;btn.textContent='Ponów zapis PDF';}notice('Nie udało się zapisać PDF: '+(e.message||e),false);}
 }
 async function openRentalArchive(inquiryId){
@@ -909,6 +921,6 @@ $('block-form').addEventListener('submit',addBlock);$('refresh-rentals').onclick
 const {data:{session}}=await db.auth.getSession();if(session?.user){try{await enter(session.user);}catch(e){$('login-error').textContent=e.message;show($('login-error'),true);}}
 })();
 </script>
-<script src="../assets/js/admin-workflow.js?v=20261220-6"></script>
+<script src="../assets/js/admin-workflow.js?v=20261220-7"></script>
 <script src="../assets/js/admin-documents.js?v=20261220-11"></script>
 </body></html>
