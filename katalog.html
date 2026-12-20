@@ -65,6 +65,16 @@
   #rental-inquiry-form .formgrid>.field>textarea{margin:0!important}
 }
 </style>
+<style id="rental-form-compact-field-spacing">
+/* Formularz: równy, mały odstęp między wszystkimi polami, także po polu daty zwrotu. */
+#rental-inquiry-form .formgrid{row-gap:6px!important}
+#rental-inquiry-form .formgrid>.field{margin-block:0!important;padding-block:0!important;min-height:0!important}
+#rental-inquiry-form .formgrid>.field label{margin:0!important}
+#rental-inquiry-form .formgrid>.field input,
+#rental-inquiry-form .formgrid>.field select,
+#rental-inquiry-form .formgrid>.field textarea{margin-block:0!important}
+@media(max-width:640px){#rental-inquiry-form .formgrid{row-gap:6px!important}}
+</style>
 </head>
 <body>
 
