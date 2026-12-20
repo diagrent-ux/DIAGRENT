@@ -1,5 +1,16 @@
 import { escapeHtml, sendEmail } from "./http.ts";
 
+function describeEmailError(error: unknown): string {
+ if (error instanceof Error) return error.message;
+ if (error && typeof error === "object") {
+  const value = error as Record<string, unknown>;
+  const parts = [value.message, value.details, value.hint, value.code].filter((part) => typeof part === "string" && part.trim()).map(String);
+  if (parts.length) return parts.join(" | ");
+  try { return JSON.stringify(value); } catch { return "Unknown structured email error"; }
+ }
+ return String(error || "Email delivery failed");
+}
+
 export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"received"|"confirmation"|"documents"|"completion"|"rejection",eventKey:string,attachments?:Array<{name:string,mimeType:string,base64:string}>){
  const [{data:rental,error:rentalError},{data:template,error:templateError},{data:lessor},{data:emailSettings}]=await Promise.all([
   admin.from("rental_inquiries").select("*,products(name)").eq("id",rentalId).single(),
@@ -42,7 +53,7 @@ export async function sendRentalTemplateEmail(admin:any,rentalId:string,code:"re
   const {error}=await admin.rpc("finish_rental_email",{p_log_id:logId,p_success:true,p_error:null});if(error)throw error;
   return {sent:true,duplicate:false};
  }catch(error){
-  await admin.rpc("finish_rental_email",{p_log_id:logId,p_success:false,p_error:error instanceof Error?error.message:"Email delivery failed"});
+  await admin.rpc("finish_rental_email",{p_log_id:logId,p_success:false,p_error:describeEmailError(error)});
   throw error;
  }
 }
