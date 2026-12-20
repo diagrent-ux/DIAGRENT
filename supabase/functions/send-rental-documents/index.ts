@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
         receiptBytes = new Uint8Array(await savedReceipt.arrayBuffer());
       } else {
         receiptBytes = await buildRentalReceiptPdf(rental, lessor, String(receiptData.receipt_number), receiptData);
-        const { error: uploadReceiptError } = await admin.storage.from("rental-documents").upload(receiptPath, new Blob([receiptBytes], { type: "application/pdf" }), { contentType: "application/pdf", upsert: true });
+        const { error: uploadReceiptError } = await admin.storage.from("rental-documents").upload(receiptPath, new Blob([Uint8Array.from(receiptBytes).buffer as ArrayBuffer], { type: "application/pdf" }), { contentType: "application/pdf", upsert: true });
         if (uploadReceiptError) throw new Error("Nie udało się zapisać rachunku w archiwum: " + uploadReceiptError.message);
         const fileName = String(receiptData.receipt_number).replace(/[^a-zA-Z0-9._-]/g, "_") + ".pdf";
         const { error: updateReceiptError } = await admin.from("rental_receipts").update({ storage_path: receiptPath, file_name: fileName }).eq("inquiry_id", rentalId);
