@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
+import { rentalCalendarDays } from "../_shared/rental-duration.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -82,7 +83,7 @@ Deno.serve(async (req) => {
       .lt("starts_at", rangeEnd).gte("ends_at", rangeStart).limit(1);
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
-    const rentalDays = Math.ceil((endAt.getTime() - startAt.getTime()) / 86400000);
+    const rentalDays = rentalCalendarDays(startAt, endAt);
     const baseDailyPrice = Number(product.daily_price);
     const undiscountedTotal = Number((rentalDays * baseDailyPrice).toFixed(2));
     let totalPrice = 0;
