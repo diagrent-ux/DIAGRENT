@@ -24,29 +24,73 @@
   }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const captchaTokens = {};
+  const captchaIssuedAt = {};
   const captchaWidgets = {};
+  const captchaWaiters = {};
+  const captchaPending = {};
+  const invisibleCaptchaIds = new Set(["rental-turnstile", "coupon-turnstile"]);
   const resetCaptcha = id => {
-    if (window.turnstile && captchaWidgets[id] !== undefined) window.turnstile.reset(captchaWidgets[id]);
     captchaTokens[id] = "";
+    captchaIssuedAt[id] = 0;
+    if (window.turnstile && captchaWidgets[id] !== undefined) window.turnstile.reset(captchaWidgets[id]);
   };
-  function setupCaptcha(form, id, messageId) {
+  function setupCaptcha(form, id, messageId, invisible = false) {
     const holder = document.createElement("div");
     holder.id = id;
-    holder.style.margin = "12px 0";
-    const button = form.querySelector('button[type="submit"]');
-    button?.parentElement?.insertBefore(holder, button);
+    if (invisible) {
+      holder.style.position = "absolute";
+      holder.style.width = "1px";
+      holder.style.height = "1px";
+      holder.style.overflow = "hidden";
+      holder.style.opacity = "0";
+      holder.setAttribute("aria-hidden", "true");
+      form.appendChild(holder);
+    } else {
+      holder.style.margin = "12px 0";
+      const button = form.querySelector('button[type="submit"]');
+      button?.parentElement?.insertBefore(holder, button);
+    }
     if (!window.turnstile) {
       message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę.", true);
       return;
     }
     captchaWidgets[id] = window.turnstile.render(holder, {
       sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
-      callback: token => { captchaTokens[id] = token; },
-      "expired-callback": () => { captchaTokens[id] = ""; },
-      "error-callback": () => { captchaTokens[id] = ""; message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true); }
+      ...(invisible ? { size: "invisible", execution: "execute" } : {}),
+      callback: token => {
+        captchaTokens[id] = token;
+        captchaIssuedAt[id] = Date.now();
+        if (captchaWaiters[id]) { captchaWaiters[id](token); delete captchaWaiters[id]; }
+        delete captchaPending[id];
+      },
+      "expired-callback": () => { captchaTokens[id] = ""; captchaIssuedAt[id] = 0; },
+      "error-callback": () => {
+        captchaTokens[id] = "";
+        captchaIssuedAt[id] = 0;
+        if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
+        delete captchaPending[id];
+        message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true);
+      }
     });
   }
-  if (rentalForm) setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
+  function requestCaptchaToken(id) {
+    const fresh = captchaTokens[id] && Date.now() - (captchaIssuedAt[id] || 0) < 240000;
+    if (fresh) return Promise.resolve(captchaTokens[id]);
+    if (captchaPending[id]) return captchaPending[id];
+    if (!window.turnstile || captchaWidgets[id] === undefined) return Promise.resolve("");
+    captchaPending[id] = new Promise(resolve => {
+      captchaWaiters[id] = resolve;
+      window.turnstile.execute(captchaWidgets[id]);
+      window.setTimeout(() => {
+        if (captchaWaiters[id]) { delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
+      }, 12000);
+    });
+    return captchaPending[id];
+  }
+  if (rentalForm) {
+    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", true);
+    rentalForm.addEventListener("focusin", () => { requestCaptchaToken("rental-turnstile"); }, { once: true });
+  }
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
   if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message");
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message");
@@ -242,27 +286,21 @@
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
-  if (couponInput && couponButton && window.turnstile) {
-    const couponCaptchaHolder = document.createElement("div");
-    couponCaptchaHolder.id = "coupon-turnstile";
-    couponCaptchaHolder.style.marginTop = "4px";
-    couponButton.parentElement?.appendChild(couponCaptchaHolder);
-    captchaWidgets["coupon-turnstile"] = window.turnstile.render(couponCaptchaHolder, {
-      sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
-      callback: token => { captchaTokens["coupon-turnstile"] = token; },
-      "expired-callback": () => { captchaTokens["coupon-turnstile"] = ""; },
-      "error-callback": () => { captchaTokens["coupon-turnstile"] = ""; message("rental-coupon-message", "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true); }
-    });
+  if (couponInput && couponButton) {
+    setupCaptcha(couponInput.closest("form") || rentalForm || document.body, "coupon-turnstile", "rental-coupon-message", true);
+    couponInput.addEventListener("focus", () => { requestCaptchaToken("coupon-turnstile"); }, { once: true });
+    couponInput.addEventListener("input", () => { requestCaptchaToken("coupon-turnstile"); });
   }
   couponButton?.addEventListener("click", async () => {
     const code = String(couponInput?.value || "").trim().toUpperCase();
-    const token = captchaTokens["coupon-turnstile"];
     appliedCoupon = null;
     if (!code) { if(couponStatus) couponStatus.textContent = "Wpisz kod rabatowy."; calculate(); return; }
     if (!/^[A-Z0-9-]{1,24}$/.test(code)) { if(couponStatus) couponStatus.textContent = "Kod jest nieprawidłowy."; calculate(); return; }
-    if (!token) { if(couponStatus) couponStatus.textContent = "Potwierdź weryfikację antyspamową."; calculate(); return; }
     couponButton.disabled = true;
+    couponButton.textContent = "Sprawdzanie…";
     try {
+      const token = await requestCaptchaToken("coupon-turnstile");
+      if (!token) throw new Error("Nie udało się zweryfikować kodu. Spróbuj ponownie.");
       const { data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } });
       if (error) throw error;
       if (!data?.valid) throw new Error(data?.message || "Kod jest nieprawidłowy lub wygasł.");
@@ -287,7 +325,9 @@
     } finally {
       resetCaptcha("coupon-turnstile");
       couponButton.disabled = false;
+      couponButton.textContent = "Zastosuj kod";
       calculate();
+      requestCaptchaToken("coupon-turnstile");
     }
   });
   couponInput?.addEventListener("input", () => { appliedCoupon = null; const status=document.getElementById("rental-coupon-message"); if(status)status.textContent="Zastosuj kod, aby naliczyć rabat."; calculate(); });
@@ -308,8 +348,8 @@
     if (rentalSubmitting) return;
     const product = selectedProduct();
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
-    const token = captchaTokens["rental-turnstile"];
-    if (!token) { message("rental-form-message", "Zaznacz weryfikację antyspamową przed wysłaniem.", true); return; }
+    const token = await requestCaptchaToken("rental-turnstile");
+    if (!token) { message("rental-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); return; }
     if (!await checkRentalAvailability(true)) { message("rental-form-message", "Wybrany termin jest niedostępny albo nie udało się potwierdzić dostępności. Wybierz inny termin.", true); return; }
     rentalSubmitting = true;
     rentalForm.setAttribute("aria-busy", "true");
