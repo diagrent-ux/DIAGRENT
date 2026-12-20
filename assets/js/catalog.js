@@ -6,6 +6,10 @@
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
   const splitInfoLines = value => String(value ?? "").split(/\r?\n/).flatMap(line => line.split(/\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ][^:]{1,55}:)/)).map(line => line.trim()).filter(Boolean);
   const inquirySection = document.getElementById("zapytanie");
+  const hideHomepagePromosForRental = () => {
+    document.getElementById("propozycja-sprzetu")?.setAttribute("hidden", "");
+    document.querySelectorAll(".home-reassurance").forEach(section => section.setAttribute("hidden", ""));
+  };
   const hideInquiry = () => {
     if (!inquirySection) return;
     inquirySection.removeAttribute("data-open");
@@ -78,6 +82,7 @@
     if (requestedProductId) {
       const requestedProduct = normalized.find(product => String(product.id) === String(requestedProductId));
       if (requestedProduct && inquirySection) {
+        hideHomepagePromosForRental();
         const eyebrow = inquirySection.querySelector(".intro .eyebrow");
         const heading = inquirySection.querySelector(".intro h2");
         const description = inquirySection.querySelector(".intro p");
@@ -156,6 +161,7 @@
       }
       const inquirySection = document.getElementById("zapytanie");
       if (inquirySection) {
+        hideHomepagePromosForRental();
         const product = normalized.find(item => item.id === button.dataset.selectProduct);
         const eyebrow = inquirySection.querySelector(".intro .eyebrow");
         const heading = inquirySection.querySelector(".intro h2");
