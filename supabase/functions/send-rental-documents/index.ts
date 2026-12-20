@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: rental, error: rentalError } = await admin.from("rental_inquiries")
-      .select("*,products(name)").eq("id", rentalId).single();
+      .select("*,products(name,serial_number,manual_path)").eq("id", rentalId).single();
     if (rentalError || !rental || !["confirmed", "completed"].includes(rental.status)) {
       return reply({
         success: false,
@@ -83,6 +83,24 @@ Deno.serve(async (req) => {
     const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
     if (attachments.length !== 5) throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
 
+    const product = Array.isArray(rental.products) ? rental.products[0] : rental.products;
+    if (product?.manual_path) {
+      const manualPath = String(product.manual_path);
+      if (!manualPath.startsWith(String(rental.product_id) + "/") || !/^[a-zA-Z0-9._/-]+\.pdf$/i.test(manualPath)) {
+        throw new Error("Nieprawidłowa ścieżka instrukcji przypisanej do produktu.");
+      }
+      const { data: manualFile, error: manualError } = await admin.storage.from("product-manuals").download(manualPath);
+      if (manualError || !manualFile) throw new Error("Nie udało się pobrać instrukcji produktu: " + (manualError?.message || "brak pliku"));
+      if (manualFile.size > 10 * 1024 * 1024) throw new Error("Instrukcja produktu przekracza limit 10 MB.");
+      const manualBytes = new Uint8Array(await manualFile.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < manualBytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...manualBytes.subarray(offset, Math.min(offset + 0x8000, manualBytes.length)));
+      }
+      const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
+      attachments.push({ name: productName + "-instrukcja.pdf", mimeType: "application/pdf", base64: btoa(binary) });
+    }
+
     let totalBytes = 0;
     for (const file of attachments) {
       if (file.mimeType !== "application/pdf" || !file.base64 || !/^[a-zA-Z0-9._-]{1,100}\.pdf$/i.test(file.name)) {
@@ -90,8 +108,8 @@ Deno.serve(async (req) => {
       }
       totalBytes += Math.floor(file.base64.length * 3 / 4);
     }
-    if (totalBytes > 18 * 1024 * 1024) {
-      return reply({ success: false, error: "Załączniki przekraczają limit 18 MB." }, 413);
+    if (totalBytes > 25 * 1024 * 1024) {
+      return reply({ success: false, error: "Załączniki przekraczają limit 25 MB." }, 413);
     }
 
     const result = await sendRentalTemplateEmail(
