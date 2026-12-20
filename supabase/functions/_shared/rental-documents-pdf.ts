@@ -1,5 +1,5 @@
-import { PDFDocument, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
-import * as fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1?target=deno";
+import { PDFDocument, rgb } from "npm:pdf-lib@1.17.1";
+import fontkit from "npm:@pdf-lib/fontkit@1.1.1";
 
 type RentalRow = Record<string, unknown> & {
   id: string;
