@@ -53,6 +53,7 @@ function init(){
  $('wf-list').addEventListener('click',e=>{const card=e.target.closest('[data-id]');if(card){selectedId=card.dataset.id;render();}});
  $('wf-detail').addEventListener('click',action);
  window.addEventListener('diagrent:rentals-updated',()=>{render();});
+ window.addEventListener('diagrent:rental-status-updated',e=>{if(e.detail?.status==='completed'){filter='completed';selectedId=String(e.detail.id);$('wf-filters').querySelectorAll('button').forEach(z=>z.classList.toggle('selected',z.dataset.filter==='completed'));render();}});
  document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{if(btn!==b){b.classList.remove('active');pane.classList.remove('active');}}));
  setTimeout(()=>{show();render();let attempts=0;const waitForRentals=setInterval(()=>{attempts++;if(Array.isArray(window.__diagrentRentalCache)){render();if(window.__diagrentRentalCache.length||attempts>30)clearInterval(waitForRentals);}if(attempts>60)clearInterval(waitForRentals);},250);});
 }
@@ -102,7 +103,7 @@ function detail(x){
  {done:!pending&&x.status!=='rejected',title:'2. Potwierdzenie wynajmu',desc:'Po potwierdzeniu klient otrzyma wiadomość e-mail.'},
  {done:!!contract,title:'3. Umowa najmu',desc:'Wygeneruj dokument z danymi klienta i warunkami wynajmu.'},
  {done:completed,title:'4. Wydanie sprzętu',desc:'Przy wydaniu uzupełnij protokół, stan faktyczny i podpisy.'},
- {done:payment,title:'5. Rozliczenie płatności',desc:'Zapisz otrzymaną kwotę i formę płatności — aktualizuje ewidencję sprzedaży.'},
+ {done:payment,title:'5. Rozliczenie płatności',desc:'Zapisz otrzymaną kwotę i formę płatności.'},
  {done:completed,title:'6. Przyjęcie zwrotu',desc:'Sprawdź sprzęt, wyposażenie, stan i rozlicz kaucję. Dopiero potem oznacz wynajem jako zakończony.'}
  ];
  $('wf-detail').innerHTML='<div class="wf-rental-top"><div><div class="wf-eyebrow">KARTA WYNAJMU</div><h3 style="margin:3px 0">'+esc([x.first_name,x.last_name].filter(Boolean).join(' '))+'</h3><span class="muted" style="font-size:12px">'+esc(x.email||'')+' · '+esc(x.phone||'')+'</span></div><span class="wf-status '+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><div class="wf-summary"><div class="wf-info"><small>Wynajmowany sprzęt</small><b>'+esc(x.product_name)+'</b></div><div class="wf-info"><small>Termin</small><b>'+esc(dt(x.start_at))+' – '+esc(dt(x.end_at))+'</b></div><div class="wf-info"><small>Czynsz</small><b>'+money(x.total_price)+'</b></div><div class="wf-info"><small>Kaucja</small><b>'+money(x.deposit)+'</b></div></div>'+(x.notes?'<div class="wf-warning"><b>Uwagi klienta:</b> '+esc(x.notes)+'</div>':'')+'<div class="wf-process-head"><h3>Przebieg wynajmu</h3></div><div class="wf-steps">'+
