@@ -1,0 +1,498 @@
+import { PDFDocument, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
+import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.1.1?target=deno";
+
+type RentalRow = Record<string, unknown> & {
+  id: string;
+  status: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  start_at?: string | null;
+  end_at?: string | null;
+  created_at?: string | null;
+  total_price?: number | string | null;
+  deposit?: number | string | null;
+  products?: { name?: string | null } | Array<{ name?: string | null }> | null;
+};
+
+type LessorRow = {
+  full_name: string;
+  postal_address: string;
+  email: string;
+  phone: string;
+};
+
+export type RentalDocumentExtras = {
+  customerAddress?: string;
+  nip?: string;
+  serial?: string;
+  equipment?: string;
+  notes?: string;
+  place?: string;
+};
+
+type DocumentData = {
+  lessor: string;
+  address: string;
+  email: string;
+  phone: string;
+  customer: string;
+  customerAddress: string;
+  customerEmail: string;
+  customerPhone: string;
+  nip: string;
+  product: string;
+  serial: string;
+  start: string;
+  end: string;
+  price: number;
+  deposit: number;
+  place: string;
+  number: string;
+  equipment: string;
+  notes: string;
+  date: string;
+};
+
+const FONT_URLS = [
+  "https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf",
+  "https://pdf-lib.js.org/assets/ubuntu/Ubuntu-R.ttf",
+];
+let fontBytesPromise: Promise<Uint8Array> | null = null;
+
+async function getUnicodeFontBytes(): Promise<Uint8Array> {
+  if (!fontBytesPromise) {
+    fontBytesPromise = (async () => {
+      const errors: string[] = [];
+      for (const url of FONT_URLS) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          const isTrueType = bytes.length > 10 && bytes[0] === 0 && bytes[1] === 1;
+          const isOpenType = bytes.length > 10 && String.fromCharCode(...bytes.slice(0, 4)) === "OTTO";
+          if (!isTrueType && !isOpenType) throw new Error("Odpowiedź nie jest plikiem czcionki TTF/OTF.");
+          if (bytes.length > 3_000_000) throw new Error("Plik czcionki przekracza dozwolony rozmiar.");
+          return bytes;
+        } catch (error) {
+          errors.push(url + ": " + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+      throw new Error("Nie udało się pobrać czcionki obsługującej polskie znaki. " + errors.join("; "));
+    })().catch((error) => {
+      fontBytesPromise = null;
+      throw error;
+    });
+  }
+  return fontBytesPromise;
+}
+
+const PAGE_WIDTH = 595.28;
+const PAGE_HEIGHT = 841.89;
+const MARGIN = 46;
+const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
+const DARK = rgb(0.16, 0.16, 0.16);
+const MUTED = rgb(0.40, 0.39, 0.37);
+const ORANGE = rgb(0.95, 0.48, 0.18);
+const LIGHT = rgb(0.97, 0.95, 0.92);
+const LINE = rgb(0.86, 0.84, 0.81);
+
+function text(value: unknown, fallback = "—"): string {
+  const result = String(value ?? "").trim();
+  return result || fallback;
+}
+
+function formatDate(value: string | null | undefined, dateOnly = false): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat("pl-PL", {
+    timeZone: "Europe/Warsaw",
+    dateStyle: dateOnly ? "long" : "medium",
+    ...(dateOnly ? {} : { timeStyle: "short" as const }),
+  }).format(parsed);
+}
+
+function formatMoney(value: unknown): string {
+  const amount = Number(value ?? 0);
+  return new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" }).format(
+    Number.isFinite(amount) ? amount : 0,
+  );
+}
+
+function wrapLine(value: string, font: any, size: number, maxWidth: number): string[] {
+  const output: string[] = [];
+  for (const sourceLine of value.split(/\r?\n/)) {
+    const words = sourceLine.split(/\s+/).filter(Boolean);
+    if (!words.length) {
+      output.push("");
+      continue;
+    }
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? line + " " + word : word;
+      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+        line = candidate;
+        continue;
+      }
+      if (line) {
+        output.push(line);
+        line = "";
+      }
+      if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+        line = word;
+      } else {
+        let part = "";
+        for (const character of word) {
+          const next = part + character;
+          if (part && font.widthOfTextAtSize(next, size) > maxWidth) {
+            output.push(part);
+            part = character;
+          } else {
+            part = next;
+          }
+        }
+        line = part;
+      }
+    }
+    if (line) output.push(line);
+  }
+  return output;
+}
+
+async function createDocumentPdf(title: string, number: string, date: string, build: (writer: PdfWriter) => void): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  const font = await pdf.embedFont(await getUnicodeFontBytes(), { subset: true });
+  const writer = new PdfWriter(pdf, font, title, number, date);
+  build(writer);
+  writer.finish();
+  const bytes = await pdf.save({ useObjectStreams: true });
+  if (bytes.length < 1000 || String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") {
+    throw new Error("Wygenerowany dokument PDF jest pusty lub nieprawidłowy: " + title);
+  }
+  return bytes;
+}
+
+class PdfWriter {
+  private page: any;
+  private cursor = PAGE_HEIGHT - 92;
+  private pageCount = 0;
+
+  constructor(
+    private readonly pdf: any,
+    private readonly font: any,
+    private readonly title: string,
+    private readonly number: string,
+    private readonly date: string,
+  ) {
+    this.addPage();
+  }
+
+  private addPage(): void {
+    this.page = this.pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    this.pageCount++;
+    this.cursor = PAGE_HEIGHT - 92;
+    this.page.drawText("DIAGRENT", {
+      x: MARGIN, y: PAGE_HEIGHT - 42, size: 17, font: this.font, color: DARK,
+    });
+    this.page.drawText("Wynajem sprzętu", {
+      x: MARGIN, y: PAGE_HEIGHT - 56, size: 8, font: this.font, color: MUTED,
+    });
+    const meta = "Nr: " + this.number + "   Data: " + this.date;
+    const metaWidth = this.font.widthOfTextAtSize(meta, 7.5);
+    this.page.drawText(meta, {
+      x: PAGE_WIDTH - MARGIN - Math.min(metaWidth, CONTENT_WIDTH * 0.65),
+      y: PAGE_HEIGHT - 47, size: 7.5, font: this.font, color: MUTED,
+      maxWidth: CONTENT_WIDTH * 0.65,
+    });
+    this.page.drawLine({
+      start: { x: MARGIN, y: PAGE_HEIGHT - 67 },
+      end: { x: PAGE_WIDTH - MARGIN, y: PAGE_HEIGHT - 67 },
+      thickness: 2.2, color: ORANGE,
+    });
+    this.page.drawText(this.title, {
+      x: MARGIN, y: PAGE_HEIGHT - 84, size: 8, font: this.font, color: MUTED,
+      maxWidth: CONTENT_WIDTH,
+    });
+  }
+
+  private ensureSpace(height: number): void {
+    if (this.cursor - height < 54) this.addPage();
+  }
+
+  heading(value: string): void {
+    this.ensureSpace(28);
+    this.cursor -= 4;
+    this.page.drawText(value, {
+      x: MARGIN, y: this.cursor - 12, size: 11.5, font: this.font, color: DARK,
+      maxWidth: CONTENT_WIDTH,
+    });
+    this.cursor -= 18;
+    this.page.drawLine({
+      start: { x: MARGIN, y: this.cursor + 1 },
+      end: { x: PAGE_WIDTH - MARGIN, y: this.cursor + 1 },
+      thickness: 0.5, color: LINE,
+    });
+    this.cursor -= 7;
+  }
+
+  paragraph(value: string, size = 9.1, gap = 6): void {
+    const lineHeight = size * 1.48;
+    const lines = wrapLine(value, this.font, size, CONTENT_WIDTH);
+    for (const line of lines) {
+      this.ensureSpace(lineHeight + gap);
+      this.page.drawText(line || " ", {
+        x: MARGIN, y: this.cursor - size, size, font: this.font, color: DARK,
+        maxWidth: CONTENT_WIDTH,
+      });
+      this.cursor -= lineHeight;
+    }
+    this.cursor -= gap;
+  }
+
+  field(value: string): void {
+    this.paragraph(value, 8.8, 3);
+  }
+
+  writingLines(count = 3): void {
+    for (let i = 0; i < count; i++) {
+      this.ensureSpace(22);
+      this.page.drawLine({
+        start: { x: MARGIN, y: this.cursor - 12 },
+        end: { x: PAGE_WIDTH - MARGIN, y: this.cursor - 12 },
+        thickness: 0.45, color: LINE,
+      });
+      this.cursor -= 22;
+    }
+    this.cursor -= 4;
+  }
+
+  finish(): void {
+    const pages = this.pdf.getPages();
+    pages.forEach((page: any, index: number) => {
+      page.drawLine({
+        start: { x: MARGIN, y: 38 },
+        end: { x: PAGE_WIDTH - MARGIN, y: 38 },
+        thickness: 0.45, color: LINE,
+      });
+      const footer = "DIAGRENT - Wynajem sprzętu";
+      page.drawText(footer, { x: MARGIN, y: 24, size: 7, font: this.font, color: MUTED });
+      const pageText = "Strona " + (index + 1) + " / " + pages.length;
+      const width = this.font.widthOfTextAtSize(pageText, 7);
+      page.drawText(pageText, {
+        x: PAGE_WIDTH - MARGIN - width, y: 24, size: 7, font: this.font, color: MUTED,
+      });
+    });
+  }
+}
+
+function addRentalDetails(w: PdfWriter, d: DocumentData): void {
+  w.heading("Przedmiot i warunki wynajmu");
+  w.field("Sprzęt: " + d.product);
+  w.field("Nr seryjny / ID: " + text(d.serial));
+  w.field("Wydanie: " + formatDate(d.start));
+  w.field("Zwrot: " + formatDate(d.end));
+  w.field("Czynsz łącznie: " + formatMoney(d.price));
+  w.field("Kaucja: " + formatMoney(d.deposit));
+  w.field("Miejsce: " + text(d.place, "ustalane indywidualnie"));
+  w.heading("Wyposażenie i stan sprzętu");
+  w.paragraph(text(d.equipment, "Do uzupełnienia w protokole wydania."));
+  if (d.notes) {
+    w.heading("Dodatkowe ustalenia");
+    w.paragraph(d.notes);
+  }
+}
+
+function addParties(w: PdfWriter, d: DocumentData): void {
+  w.heading("Strony i dane wynajmu");
+  w.field("Wynajmujący: " + d.lessor);
+  w.field("Adres wynajmującego: " + d.address);
+  w.field("Kontakt wynajmującego: " + [d.email, d.phone].filter(Boolean).join(" / "));
+  w.field("Klient: " + d.customer);
+  w.field("Adres klienta: " + text(d.customerAddress));
+  w.field("Kontakt klienta: " + [d.customerEmail, d.customerPhone].filter(Boolean).join(" / "));
+  if (d.nip) w.field("NIP klienta: " + d.nip);
+}
+
+function rulesPdf(d: DocumentData): Promise<Uint8Array> {
+  return createDocumentPdf("REGULAMIN WYNAJMU - KOPIA DLA KLIENTA", d.number, formatDate(d.date, true), (w) => {
+    w.heading("Regulamin wynajmu sprzętu");
+    w.paragraph("Wynajmujący: " + d.lessor + ", " + d.address + ", " + d.email + ", " + d.phone + ".");
+    w.heading("1. Zapytanie i zawarcie umowy");
+    w.paragraph("Wysłanie formularza na stronie jest zapytaniem, nie rezerwuje sprzętu i nie blokuje terminu. Umowa zostaje zawarta po uzgodnieniu sprzętu, terminu, ceny, kaucji i sposobu wydania oraz zwrotu.");
+    w.heading("2. Cena i płatności");
+    w.paragraph("Czynsz, kaucja i ewentualne dodatkowe opłaty są przedstawiane przed zawarciem umowy. Kaucja zabezpiecza roszczenia, nie jest automatyczną opłatą ani karą. Rozliczenie kaucji następuje po zwrocie sprzętu; potrącenie wymaga wskazania podstawy i kwoty.");
+    w.heading("3. Wydanie");
+    w.paragraph("Klient ma możliwość obejrzenia sprzętu i sprawdzenia kompletności. Stan, wyposażenie i widoczne zastrzeżenia zapisuje się w protokole. Wynajmujący przekazuje instrukcję i informacje wymagane dla danego urządzenia.");
+    w.heading("4. Użytkowanie i piecza");
+    w.paragraph("Klient używa sprzętu zgodnie z przeznaczeniem, instrukcją i przepisami, nie obchodzi zabezpieczeń, nie dokonuje samowolnych napraw i nie udostępnia sprzętu osobom trzecim bez zgody. Chroni sprzęt i zwraca go w uzgodnionym terminie.");
+    w.heading("5. Awaria, szkoda lub kradzież");
+    w.paragraph("W razie awarii lub zagrożenia klient przerywa pracę i kontaktuje się z Wynajmującym. W przypadku kradzieży lub podejrzenia przestępstwa niezwłocznie zawiadamia Policję i informuje Wynajmującego.");
+    w.heading("6. Odpowiedzialność");
+    w.paragraph("Klient odpowiada za szkody w zakresie wynikającym z umowy i przepisów prawa. Nie odpowiada za normalne zużycie ani wady, za które odpowiada Wynajmujący. Postanowienia regulaminu nie ograniczają praw konsumenta ani odpowiedzialności, której nie można wyłączyć.");
+    w.heading("7. Zwrot i reklamacje");
+    w.paragraph("Zwrot potwierdza protokół. Reklamacje można składać na " + (d.email || "adres e-mail Wynajmującego") + ". Konsument zachowuje prawa wynikające z obowiązujących przepisów, w tym prawo odstąpienia, jeżeli przysługuje w danej sytuacji.");
+    w.paragraph("Regulamin należy przekazać klientowi przed zawarciem umowy. W razie rozbieżności pierwszeństwo mają bezwzględnie obowiązujące przepisy prawa.", 8.2);
+  });
+}
+
+function safetyPdf(d: DocumentData): Promise<Uint8Array> {
+  return createDocumentPdf("ZASADY BEZPIECZNEGO UŻYTKOWANIA", d.number, formatDate(d.date, true), (w) => {
+    w.heading("Załącznik - zasady bezpiecznego użytkowania");
+    addRentalDetails(w, d);
+    w.heading("Oświadczenia Najemcy");
+    w.paragraph("Najemca zobowiązuje się: używać urządzenia zgodnie z przeznaczeniem i instrukcją producenta; stosować wymagane środki ochrony; nie usuwać osłon i zabezpieczeń; nie dopuszczać do obsługi osób nieuprawnionych lub niezdolnych do bezpiecznej obsługi; przerwać pracę w razie awarii, uszkodzenia lub zagrożenia; nie naprawiać ani nie modyfikować sprzętu bez uzgodnienia.");
+    w.paragraph("DIAGRENT nie świadczy szkolenia zawodowego ani usługi operatora. Jeżeli przepisy lub charakter urządzenia wymagają kwalifikacji, uprawnień, szkolenia lub dodatkowego instruktażu, sprzęt może być używany wyłącznie po spełnieniu tych wymagań. Podpis Najemcy nie zastępuje wymaganych kwalifikacji ani obowiązków Wynajmującego.");
+    w.heading("Instrukcja i ostrzeżenia dotyczące konkretnego modelu");
+    w.field("Model / wersja: ______________________________________________________________");
+    w.field("Instrukcja producenta (nazwa, wersja lub adres): __________________________________");
+    w.paragraph("Najważniejsze ostrzeżenia i wymagane środki ochrony:");
+    w.writingLines(3);
+    w.heading("W razie awarii lub zagrożenia");
+    w.paragraph("Natychmiast przerwij pracę. Nie uruchamiaj ponownie urządzenia, jeżeli może to stwarzać zagrożenie lub pogłębić uszkodzenie. W razie zagrożenia życia lub zdrowia wezwij odpowiednie służby. Niezwłocznie powiadom DIAGRENT.");
+    w.paragraph("Potwierdzam otrzymanie instrukcji/informacji wskazanej powyżej: [ ] tak    [ ] nie - wyjaśnić przed wydaniem.");
+    w.paragraph("Wynajmujący - podpis: __________________________________    Najemca - podpis: __________________________________");
+  });
+}
+
+function withdrawalPdf(d: DocumentData): Promise<Uint8Array> {
+  return createDocumentPdf("POUCZENIE I FORMULARZ ODSTĄPIENIA", d.number, formatDate(d.date, true), (w) => {
+    w.heading("Pouczenie");
+    w.paragraph("Konsumentowi może przysługiwać ustawowe prawo odstąpienia od umowy zawartej na odległość lub poza lokalem przedsiębiorstwa. Co do zasady termin wynosi 14 dni, ale jego początek, długość i wyjątki zależą od okoliczności oraz rodzaju umowy. Sam odbiór osobisty sprzętu nie rozstrzyga o prawie odstąpienia - znaczenie ma sposób zawarcia umowy. Jeżeli prawo odstąpienia przysługuje, konsument może skorzystać z poniższego wzoru, ale nie ma takiego obowiązku.");
+    w.paragraph("Adresat: " + d.lessor + ", " + d.address + ", e-mail: " + d.email);
+    w.heading("Wzór oświadczenia");
+    w.paragraph("Ja/My (*) niniejszym informuję/informujemy (*) o odstąpieniu od umowy najmu sprzętu:");
+    w.field("Sprzęt: " + d.product);
+    w.field("Data zawarcia umowy: __________________________________________________________");
+    w.field("Imię i nazwisko konsumenta(-ów): ________________________________________________");
+    w.field("Adres konsumenta(-ów): _________________________________________________________");
+    w.field("Data: __________________________    Podpis (tylko wersja papierowa): __________________________");
+    w.paragraph("(*) Niepotrzebne skreślić.");
+    w.paragraph("Nie stosować tego pouczenia jako twierdzenia, że prawo odstąpienia zawsze przysługuje albo nigdy nie przysługuje. W konkretnym przypadku należy przekazać właściwe pouczenie ustawowe.", 8.2);
+  });
+}
+
+function complaintPdf(d: DocumentData): Promise<Uint8Array> {
+  return createDocumentPdf("FORMULARZ REKLAMACYJNY", d.number, formatDate(d.date, true), (w) => {
+    w.heading("Formularz reklamacyjny");
+    w.paragraph("Adresat: " + d.lessor + ", e-mail: " + d.email + ", adres: " + d.address);
+    w.field("Imię i nazwisko / firma: " + d.customer);
+    w.field("Adres / e-mail / telefon: " + [d.customerAddress, d.customerEmail, d.customerPhone].filter(Boolean).join(" / "));
+    w.field("Nr umowy: " + d.number + "    Sprzęt: " + d.product);
+    w.heading("Opis reklamacji");
+    w.paragraph("Data i okoliczności zauważenia problemu:");
+    w.writingLines(3);
+    w.paragraph("Opis problemu i ewentualne żądanie:");
+    w.writingLines(4);
+    w.field("Załączniki (np. zdjęcia): ________________________________________________________");
+    w.field("Data: __________________________    Podpis: _______________________________________");
+    w.paragraph("Reklamację można złożyć również w inny sposób. Formularz nie ogranicza ustawowych praw klienta. Termin odpowiedzi stosuje się zgodnie z obowiązującymi przepisami.", 8.2);
+  });
+}
+
+function incidentPdf(d: DocumentData): Promise<Uint8Array> {
+  return createDocumentPdf("ZGŁOSZENIE AWARII / USZKODZENIA / UTRATY", d.number, formatDate(d.date, true), (w) => {
+    w.heading("Zgłoszenie awarii / uszkodzenia / utraty");
+    w.field("Najemca: " + d.customer + "    Nr umowy: " + d.number);
+    w.field("Sprzęt: " + d.product + "    Nr seryjny: " + text(d.serial));
+    w.field("Data i godzina zdarzenia: __________________________    Miejsce: __________________________");
+    w.paragraph("Rodzaj: [ ] awaria    [ ] uszkodzenie    [ ] utrata    [ ] kradzież    [ ] wypadek    [ ] inne");
+    w.paragraph("Opis zdarzenia i okoliczności:");
+    w.writingLines(4);
+    w.field("Czy wystąpiło zagrożenie lub obrażenia? ____________________________________________");
+    w.paragraph("Podjęte działania / wezwanie służb / numer zgłoszenia:");
+    w.writingLines(3);
+    w.field("Zdjęcia / świadkowie / załączniki: _________________________________________________");
+    w.field("Data i podpis Najemcy: ____________________________________________________________");
+    w.paragraph("W razie zagrożenia natychmiast przerwij pracę i wezwij odpowiednie służby. Nie uruchamiaj ponownie urządzenia, jeśli może to zwiększyć zagrożenie lub szkodę. Niezwłocznie poinformuj DIAGRENT.", 8.2);
+  });
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
+  }
+  return btoa(binary);
+}
+
+function getProductName(rental: RentalRow): string {
+  const product = Array.isArray(rental.products) ? rental.products[0] : rental.products;
+  return text(product && typeof product === "object" ? product.name : null, "Sprzęt DIAGRENT");
+}
+
+function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDocumentExtras): DocumentData {
+  const createdAt = rental.created_at ? new Date(rental.created_at) : new Date();
+  const year = new Intl.DateTimeFormat("en", { timeZone: "Europe/Warsaw", year: "numeric" }).format(createdAt);
+  const now = new Date();
+  const customer = [rental.first_name, rental.last_name].map((x) => String(x ?? "").trim()).filter(Boolean).join(" ");
+  return {
+    lessor: text(lessor.full_name),
+    address: text(lessor.postal_address),
+    email: text(lessor.email),
+    phone: text(lessor.phone),
+    customer: text(customer),
+    customerAddress: extras.customerAddress ?? "",
+    customerEmail: text(rental.email, ""),
+    customerPhone: text(rental.phone, ""),
+    nip: extras.nip ?? "",
+    product: getProductName(rental),
+    serial: extras.serial ?? "",
+    start: text(rental.start_at, ""),
+    end: text(rental.end_at, ""),
+    price: Number(rental.total_price ?? 0),
+    deposit: Number(rental.deposit ?? 0),
+    place: extras.place ?? "",
+    number: "DR/" + year + "/" + String(rental.id).slice(0, 8).toUpperCase(),
+    equipment: extras.equipment ?? "",
+    notes: extras.notes ?? "",
+    date: now.toISOString(),
+  };
+}
+
+function validateExtra(value: unknown, key: keyof RentalDocumentExtras, maxLength: number): string {
+  const result = value == null ? "" : String(value);
+  if (result.length > maxLength) throw new Error("Pole " + key + " jest zbyt długie.");
+  return result.trim();
+}
+
+export async function buildRentalDocumentEmailAttachments(
+  rental: RentalRow,
+  lessor: LessorRow,
+  rawExtras: unknown,
+): Promise<Array<{ name: string; mimeType: string; base64: string }>> {
+  const source = rawExtras && typeof rawExtras === "object" ? rawExtras as Record<string, unknown> : {};
+  const extras: RentalDocumentExtras = {
+    customerAddress: validateExtra(source.customerAddress, "customerAddress", 500),
+    nip: validateExtra(source.nip, "nip", 30),
+    serial: validateExtra(source.serial, "serial", 120),
+    equipment: validateExtra(source.equipment, "equipment", 2500),
+    notes: validateExtra(source.notes, "notes", 2500),
+    place: validateExtra(source.place, "place", 300),
+  };
+  if (!rental.start_at || !rental.end_at || !rental.first_name || !rental.last_name || !rental.email) {
+    throw new Error("Wynajem nie zawiera kompletnych danych klienta lub terminu.");
+  }
+  if (!Number.isFinite(Number(rental.total_price)) || !Number.isFinite(Number(rental.deposit))) {
+    throw new Error("Wynajem zawiera nieprawidłową cenę lub kaucję.");
+  }
+  const d = makeDocumentData(rental, lessor, extras);
+  const documents = [
+    { name: "Regulamin-wynajmu.pdf", build: rulesPdf },
+    { name: "Zasady-bezpiecznego-uzytkowania.pdf", build: safetyPdf },
+    { name: "Pouczenie-o-odstapieniu.pdf", build: withdrawalPdf },
+    { name: "Formularz-reklamacyjny.pdf", build: complaintPdf },
+    { name: "Zgloszenie-awarii-lub-uszkodzenia.pdf", build: incidentPdf },
+  ];
+  const output: Array<{ name: string; mimeType: string; base64: string }> = [];
+  for (const document of documents) {
+    const bytes = await document.build(d);
+    output.push({ name: document.name, mimeType: "application/pdf", base64: bytesToBase64(bytes) });
+  }
+  const totalBytes = output.reduce((sum, item) => sum + Math.floor(item.base64.length * 3 / 4), 0);
+  if (totalBytes > 18 * 1024 * 1024) throw new Error("Załączniki przekraczają limit 18 MB.");
+  return output;
+}
