@@ -8,6 +8,10 @@ type RentalRow = Record<string, unknown> & {
   last_name?: string | null;
   email?: string | null;
   phone?: string | null;
+  street?: string | null;
+  house_number?: string | null;
+  apartment_number?: string | null;
+  city?: string | null;
   start_at?: string | null;
   end_at?: string | null;
   created_at?: string | null;
@@ -120,6 +124,15 @@ function formatMoney(value: unknown): string {
   return new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" }).format(
     Number.isFinite(amount) ? amount : 0,
   );
+}
+
+export function formatRentalCustomerAddress(rental: Pick<RentalRow, 'street' | 'house_number' | 'apartment_number' | 'city'>): string {
+  const street = String(rental.street ?? '').trim();
+  const house = String(rental.house_number ?? '').trim();
+  const apartment = String(rental.apartment_number ?? '').trim();
+  const streetNumber = house ? house + (apartment ? '/' + apartment : '') : apartment;
+  const city = String(rental.city ?? '').trim();
+  return [street, streetNumber, city].filter(Boolean).join(', ');
 }
 
 function wrapLine(value: string, font: any, size: number, maxWidth: number): string[] {
@@ -400,6 +413,7 @@ function incidentPdf(d: DocumentData): Promise<Uint8Array> {
   return createDocumentPdf("ZGŁOSZENIE AWARII / USZKODZENIA / UTRATY", d.number, formatDate(d.date, true), (w) => {
     w.heading("Zgłoszenie awarii / uszkodzenia / utraty");
     w.field("Najemca: " + d.customer + "    Nr umowy: " + d.number);
+    if (d.customerAddress) w.field("Adres Najemcy: " + d.customerAddress);
     w.field("Sprzęt: " + d.product + "    Nr seryjny: " + text(d.serial));
     w.field("Data i godzina zdarzenia: __________________________    Miejsce: __________________________");
     w.paragraph("Rodzaj: [ ] awaria    [ ] uszkodzenie    [ ] utrata    [ ] kradzież    [ ] wypadek    [ ] inne");
@@ -433,7 +447,7 @@ export async function buildRentalReceiptPdf(
     w.field("Adres wystawcy: " + text(lessor.postal_address));
     w.field("Kontakt: " + [lessor.email, lessor.phone].filter(Boolean).join(" / "));
     w.field("Nabywca: " + text(customer));
-    w.field("Adres / dane kontaktowe nabywcy: " + [rental.email, rental.phone].filter(Boolean).join(" / "));
+    w.field("Adres / dane kontaktowe nabywcy: " + [formatRentalCustomerAddress(rental), rental.email, rental.phone].filter(Boolean).join(" / "));
     w.heading("Przedmiot rozliczenia");
     w.field("Usługa: Wynajem sprzętu — " + getProductName(rental));
     w.field("Okres wynajmu: " + formatDate(rental.start_at ?? null) + " – " + formatDate(rental.end_at ?? null));
@@ -475,7 +489,7 @@ function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDo
     email: text(lessor.email),
     phone: text(lessor.phone),
     customer: text(customer),
-    customerAddress: extras.customerAddress ?? "",
+    customerAddress: extras.customerAddress || formatRentalCustomerAddress(rental),
     customerEmail: text(rental.email, ""),
     customerPhone: text(rental.phone, ""),
     nip: extras.nip ?? "",
