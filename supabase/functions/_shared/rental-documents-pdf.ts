@@ -52,6 +52,7 @@ type DocumentData = {
   number: string;
   equipment: string;
   notes: string;
+  manualIncluded: boolean;
   date: string;
 };
 
@@ -323,17 +324,20 @@ function rulesPdf(d: DocumentData): Promise<Uint8Array> {
     w.heading("1. Zapytanie i zawarcie umowy");
     w.paragraph("Wysłanie formularza na stronie jest zapytaniem, nie rezerwuje sprzętu i nie blokuje terminu. Umowa zostaje zawarta po uzgodnieniu sprzętu, terminu, ceny, kaucji i sposobu wydania oraz zwrotu.");
     w.heading("2. Cena i płatności");
-    w.paragraph("Czynsz, kaucja i ewentualne dodatkowe opłaty są przedstawiane przed zawarciem umowy. Kaucja zabezpiecza roszczenia, nie jest automatyczną opłatą ani karą. Rozliczenie kaucji następuje po zwrocie sprzętu; potrącenie wymaga wskazania podstawy i kwoty.");
-    w.heading("3. Wydanie");
-    w.paragraph("Klient ma możliwość obejrzenia sprzętu i sprawdzenia kompletności. Stan, wyposażenie i widoczne zastrzeżenia zapisuje się w protokole. Wynajmujący przekazuje instrukcję i informacje wymagane dla danego urządzenia.");
-    w.heading("4. Użytkowanie i piecza");
+    w.paragraph("Czynsz i kaucja są uzgadniane i przekazywane klientowi przed zawarciem umowy. Kaucja nie jest dodatkowym czynszem ani karą. W ciągu 24 godzin od zwrotu sprzętu Wynajmujący zwraca kaucję albo przekazuje rozliczenie z podaniem podstawy i kwoty ewentualnego potrącenia. Potrącenia nie obejmują zwykłego zużycia wynikającego z prawidłowego używania.");
+    w.paragraph("Poza uzgodnionym czynszem, kaucją i ewentualnym, wcześniej uzgodnionym kosztem dostawy DIAGRENT nie pobiera dodatkowych opłat ani kar umownych. Nie naliczamy automatycznych kar za opóźnienie. Przedłużenie najmu i dodatkowy czynsz wymagają wcześniejszego uzgodnienia.");
+    w.heading("3. Rezygnacja i odstąpienie");
+    w.paragraph("Klient może bezpłatnie zrezygnować z wynajmu przed podpisaniem umowy i wydaniem sprzętu. Jeżeli umowa zostanie zawarta na odległość lub poza lokalem przedsiębiorstwa, konsumentowi może dodatkowo przysługiwać ustawowe prawo odstąpienia. Co do zasady termin wynosi 14 dni; w przypadkach wskazanych w ustawie, w szczególności nieumówionej wizyty przedsiębiorcy w miejscu zamieszkania lub zwykłego pobytu konsumenta albo wycieczki, termin może wynosić 30 dni. Uprawnienie i sposób liczenia terminu zależą od okoliczności zawarcia umowy. Sam osobisty odbiór sprzętu nie przesądza o sposobie zawarcia umowy.");
+    w.heading("4. Miejsce i wydanie sprzętu");
+    w.paragraph("Odbiór i zwrot odbywają się w Grodzisku Wielkopolskim. Dokładny adres i godziny przekazujemy klientowi indywidualnie. Klient ma możliwość obejrzenia sprzętu i sprawdzenia kompletności. Stan, wyposażenie i widoczne zastrzeżenia zapisuje się w protokole. Wynajmujący przekazuje instrukcję producenta i informacje wymagane dla danego urządzenia.");
+    w.heading("5. Użytkowanie i piecza");
     w.paragraph("Klient używa sprzętu zgodnie z przeznaczeniem, instrukcją i przepisami, nie obchodzi zabezpieczeń, nie dokonuje samowolnych napraw i nie udostępnia sprzętu osobom trzecim bez zgody. Chroni sprzęt i zwraca go w uzgodnionym terminie.");
-    w.heading("5. Awaria, szkoda lub kradzież");
+    w.heading("6. Awaria, szkoda lub kradzież");
     w.paragraph("W razie awarii lub zagrożenia klient przerywa pracę i kontaktuje się z Wynajmującym. W przypadku kradzieży lub podejrzenia przestępstwa niezwłocznie zawiadamia Policję i informuje Wynajmującego.");
-    w.heading("6. Odpowiedzialność");
+    w.heading("7. Odpowiedzialność");
     w.paragraph("Klient odpowiada za szkody w zakresie wynikającym z umowy i przepisów prawa. Nie odpowiada za normalne zużycie ani wady, za które odpowiada Wynajmujący. Postanowienia regulaminu nie ograniczają praw konsumenta ani odpowiedzialności, której nie można wyłączyć.");
-    w.heading("7. Zwrot i reklamacje");
-    w.paragraph("Zwrot potwierdza protokół. Reklamacje można składać na " + (d.email || "adres e-mail Wynajmującego") + ". Konsument zachowuje prawa wynikające z obowiązujących przepisów, w tym prawo odstąpienia, jeżeli przysługuje w danej sytuacji.");
+    w.heading("8. Zwrot i reklamacje");
+    w.paragraph("Zwrot potwierdza protokół. Reklamacje można składać na adres " + d.email + " lub pisemnie na adres Wynajmującego wskazany w umowie. Konsument zachowuje wszystkie prawa wynikające z obowiązujących przepisów.");
   });
 }
 
@@ -344,14 +348,15 @@ function safetyPdf(d: DocumentData): Promise<Uint8Array> {
     w.heading("Oświadczenia Najemcy");
     w.paragraph("Najemca zobowiązuje się: używać urządzenia zgodnie z przeznaczeniem i instrukcją producenta; stosować wymagane środki ochrony; nie usuwać osłon i zabezpieczeń; nie dopuszczać do obsługi osób nieuprawnionych lub niezdolnych do bezpiecznej obsługi; przerwać pracę w razie awarii, uszkodzenia lub zagrożenia; nie naprawiać ani nie modyfikować sprzętu bez uzgodnienia.");
     w.paragraph("DIAGRENT nie świadczy szkolenia zawodowego ani usługi operatora. Jeżeli przepisy lub charakter urządzenia wymagają kwalifikacji, uprawnień, szkolenia lub dodatkowego instruktażu, sprzęt może być używany wyłącznie po spełnieniu tych wymagań. Podpis Najemcy nie zastępuje wymaganych kwalifikacji ani obowiązków Wynajmującego.");
-    w.heading("Instrukcja i ostrzeżenia dotyczące konkretnego modelu");
-    w.field("Model / wersja: ______________________________________________________________");
-    w.field("Instrukcja producenta (nazwa, wersja lub adres): __________________________________");
-    w.paragraph("Najważniejsze ostrzeżenia i wymagane środki ochrony:");
-    w.writingLines(3);
+    w.heading("Instrukcja producenta i informacje o konkretnym urządzeniu");
+    w.paragraph("Wynajmowany sprzęt: " + d.product + (d.serial ? "; numer seryjny / ID: " + d.serial : "") + ".");
+    w.paragraph(d.manualIncluded
+      ? "Instrukcja producenta właściwa dla tego produktu została dołączona do tej wiadomości e-mail jako osobny plik PDF. Przed uruchomieniem urządzenia należy zapoznać się z całą instrukcją, ostrzeżeniami i wymaganiami producenta."
+      : "Instrukcja producenta właściwa dla tego produktu zostanie przekazana Najemcy najpóźniej przy wydaniu sprzętu. Nie uruchamiaj urządzenia przed otrzymaniem i przeczytaniem instrukcji oraz wymaganych ostrzeżeń.");
+    w.paragraph("Przed wydaniem sprzętu Wynajmujący przekazuje również informacje o stanie, wyposażeniu, ograniczeniach i środkach ochrony właściwych dla konkretnego egzemplarza. Wszelkie dodatkowe ostrzeżenia i ustalenia należy wpisać do protokołu wydania.");
     w.heading("W razie awarii lub zagrożenia");
     w.paragraph("Natychmiast przerwij pracę. Nie uruchamiaj ponownie urządzenia, jeżeli może to stwarzać zagrożenie lub pogłębić uszkodzenie. W razie zagrożenia życia lub zdrowia wezwij odpowiednie służby. Niezwłocznie powiadom DIAGRENT.");
-    w.paragraph("Potwierdzam otrzymanie instrukcji/informacji wskazanej powyżej: [ ] tak    [ ] nie - wyjaśnić przed wydaniem.");
+    w.paragraph("Potwierdzenie przekazania instrukcji i informacji dla konkretnego egzemplarza następuje w protokole wydania. Jeżeli instrukcja lub wymagane informacje nie zostały przekazane, sprzętu nie należy wydawać do użytkowania do czasu ich przekazania.");
     w.paragraph("Wynajmujący - podpis: __________________________________    Najemca - podpis: __________________________________");
   });
 }
@@ -359,7 +364,7 @@ function safetyPdf(d: DocumentData): Promise<Uint8Array> {
 function withdrawalPdf(d: DocumentData): Promise<Uint8Array> {
   return createDocumentPdf("POUCZENIE I FORMULARZ ODSTĄPIENIA", d.number, formatDate(d.date, true), (w) => {
     w.heading("Pouczenie");
-    w.paragraph("Konsumentowi może przysługiwać ustawowe prawo odstąpienia od umowy zawartej na odległość lub poza lokalem przedsiębiorstwa. Co do zasady termin wynosi 14 dni, ale jego początek, długość i wyjątki zależą od okoliczności oraz rodzaju umowy. Sam odbiór osobisty sprzętu nie rozstrzyga o prawie odstąpienia - znaczenie ma sposób zawarcia umowy. Jeżeli prawo odstąpienia przysługuje, konsument może skorzystać z poniższego wzoru, ale nie ma takiego obowiązku.");
+    w.paragraph("Jeżeli umowa najmu została zawarta na odległość albo poza lokalem przedsiębiorstwa, konsumentowi co do zasady przysługuje prawo odstąpienia od umowy bez podawania przyczyny w terminie 14 dni. W przypadkach wskazanych w ustawie, w szczególności gdy umowa została zawarta podczas nieumówionej wizyty przedsiębiorcy w miejscu zamieszkania lub zwykłego pobytu konsumenta albo podczas wycieczki, termin wynosi 30 dni. Termin liczy się zgodnie z ustawą, z uwzględnieniem rodzaju umowy i okoliczności jej zawarcia. Jeżeli umowę zawarto w lokalu przedsiębiorstwa, ustawowe prawo odstąpienia właściwe dla umów zawieranych na odległość lub poza lokalem nie przysługuje, ale DIAGRENT umożliwia bezpłatną rezygnację przed podpisaniem umowy i wydaniem sprzętu. Sam osobisty odbiór sprzętu nie przesądza o miejscu i sposobie zawarcia umowy.");
     w.paragraph("Adresat: " + d.lessor + ", " + d.address + ", e-mail: " + d.email);
     w.heading("Wzór oświadczenia");
     w.paragraph("Ja/My (*) niniejszym informuję/informujemy (*) o odstąpieniu od umowy najmu sprzętu:");
@@ -369,7 +374,7 @@ function withdrawalPdf(d: DocumentData): Promise<Uint8Array> {
     w.field("Adres konsumenta(-ów): _________________________________________________________");
     w.field("Data: __________________________    Podpis (tylko wersja papierowa): __________________________");
     w.paragraph("(*) Niepotrzebne skreślić.");
-    w.paragraph("Nie stosować tego pouczenia jako twierdzenia, że prawo odstąpienia zawsze przysługuje albo nigdy nie przysługuje. W konkretnym przypadku należy przekazać właściwe pouczenie ustawowe.", 8.2);
+    w.paragraph("Aby skorzystać z prawa odstąpienia, wyślij jednoznaczne oświadczenie przed upływem właściwego terminu na adres e-mail " + d.email + " albo na adres korespondencyjny Wynajmującego wskazany powyżej. Możesz skorzystać z poniższego wzoru, ale nie jest to obowiązkowe. Do zachowania terminu wystarczy wysłanie oświadczenia przed jego upływem.");
   });
 }
 
@@ -480,10 +485,11 @@ function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDo
     end: text(rental.end_at, ""),
     price: Number(rental.total_price ?? 0),
     deposit: Number(rental.deposit ?? 0),
-    place: extras.place ?? "",
+    place: extras.place || "Grodzisk Wielkopolski — dokładny adres przekazywany klientowi indywidualnie",
     number: "DR/" + year + "/" + String(rental.id).slice(0, 8).toUpperCase(),
     equipment: extras.equipment ?? "",
     notes: extras.notes ?? "",
+    manualIncluded: Boolean((Array.isArray(rental.products) ? rental.products[0]?.manual_path : rental.products?.manual_path)),
     date: now.toISOString(),
   };
 }
