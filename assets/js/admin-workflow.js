@@ -54,6 +54,7 @@ function init(){
  $('wf-detail').addEventListener('click',action);
  window.addEventListener('diagrent:rentals-updated',()=>{render();});
  window.addEventListener('diagrent:rental-status-updated',e=>{if(e.detail?.status==='completed'){filter='completed';selectedId=String(e.detail.id);$('wf-filters').querySelectorAll('button').forEach(z=>z.classList.toggle('selected',z.dataset.filter==='completed'));render();}});
+ window.addEventListener('diagrent:payment-saved',e=>{const id=String(e.detail?.id||'');if(!id)return;const item=rows().find(r=>String(r.id)===id);if(item){item.payment_recorded_at=e.detail.payment_recorded_at||new Date().toISOString();item.payment_method=e.detail.payment_method;item.payment_amount=e.detail.payment_amount;item.payment_date=e.detail.payment_date;item.customer_type=e.detail.customer_type;}expandedPaymentId=null;selectedId=id;render();});
  document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{if(btn!==b){b.classList.remove('active');pane.classList.remove('active');}}));
  setTimeout(()=>{show();render();let attempts=0;const waitForRentals=setInterval(()=>{attempts++;if(Array.isArray(window.__diagrentRentalCache)){render();if(window.__diagrentRentalCache.length||attempts>30)clearInterval(waitForRentals);}if(attempts>60)clearInterval(waitForRentals);},250);});
 }
