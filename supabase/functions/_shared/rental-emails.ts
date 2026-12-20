@@ -88,6 +88,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const money = (value: unknown) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
   const vars: Record<string, string> = {
     customer_name: [rental.first_name, rental.last_name].filter(Boolean).join(" "),
+    customer_address: [rental.street, [rental.house_number, rental.apartment_number].filter(Boolean).join("/"), rental.city].filter(Boolean).join(" "),
     product_name: productName,
     start_date: fmt(rental.start_at),
     end_date: fmt(rental.end_at),
@@ -113,7 +114,10 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     bodyTemplate = bodyTemplate.replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/i, "");
     bodyTemplate = bodyTemplate.replace(/<p[^>]*>[\s\S]*?{{\s*review_url\s*}}[\s\S]*?<\/p>/i, "");
   }
-  const html = renderDiagrentEmail(emailTitles[code], render(bodyTemplate), vars.company_phone, vars.company_email);
+  const customerAddressBlock = vars.customer_address
+    ? `<p><b>Adres klienta:</b> ${escapeHtml(vars.customer_address)}</p>`
+    : "";
+  const html = renderDiagrentEmail(emailTitles[code], render(bodyTemplate) + customerAddressBlock, vars.company_phone, vars.company_email);
   const subject = render(template.subject).replace(/<[^>]*>/g, "").slice(0, 200);
   const { data: claim, error: claimError } = await admin.rpc("claim_rental_email", {
     p_rental_id: rentalId, p_event_key: eventKey, p_template_code: code, p_recipient: recipient, p_subject: subject,
