@@ -540,6 +540,6 @@
 /* Katalog i formularz: spójna hierarchia opisu oraz specyfikacji na telefonach. */
 @media(max-width:640px){
   .product-description-text{font-size:16px;line-height:1.5}
-  .intro .list{font-size:16px;line-height:1.5}
+  .intro .list{font-size:15px;line-height:1.5}
   .intro .list li{padding:4px 0}
 }
