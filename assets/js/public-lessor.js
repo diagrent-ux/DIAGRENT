@@ -34,7 +34,7 @@
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       if (!row) throw new Error("Dane DIAGRENT nie zostały jeszcze uzupełnione w panelu.");
-      ["full_name", "email", "phone"].forEach(key => setText(key, row[key]));
+      ["full_name", "email", "phone", "pickup_place"].forEach(key => setText(key, row[key]));
       setEmail(row.email);
       setPhone(row.phone);
       document.querySelectorAll("[data-lessor-loading]").forEach(node => { node.hidden = true; });
