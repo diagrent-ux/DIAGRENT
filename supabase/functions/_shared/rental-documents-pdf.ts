@@ -13,7 +13,7 @@ type RentalRow = Record<string, unknown> & {
   created_at?: string | null;
   total_price?: number | string | null;
   deposit?: number | string | null;
-  products?: { name?: string | null } | Array<{ name?: string | null }> | null;
+  products?: { name?: string | null; serial_number?: string | null; manual_path?: string | null } | Array<{ name?: string | null; serial_number?: string | null; manual_path?: string | null }> | null;
 };
 
 type LessorRow = {
@@ -334,7 +334,6 @@ function rulesPdf(d: DocumentData): Promise<Uint8Array> {
     w.paragraph("Klient odpowiada za szkody w zakresie wynikającym z umowy i przepisów prawa. Nie odpowiada za normalne zużycie ani wady, za które odpowiada Wynajmujący. Postanowienia regulaminu nie ograniczają praw konsumenta ani odpowiedzialności, której nie można wyłączyć.");
     w.heading("7. Zwrot i reklamacje");
     w.paragraph("Zwrot potwierdza protokół. Reklamacje można składać na " + (d.email || "adres e-mail Wynajmującego") + ". Konsument zachowuje prawa wynikające z obowiązujących przepisów, w tym prawo odstąpienia, jeżeli przysługuje w danej sytuacji.");
-    w.paragraph("Regulamin należy przekazać klientowi przed zawarciem umowy. W razie rozbieżności pierwszeństwo mają bezwzględnie obowiązujące przepisy prawa.", 8.2);
   });
 }
 
@@ -440,7 +439,7 @@ function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDo
     customerPhone: text(rental.phone, ""),
     nip: extras.nip ?? "",
     product: getProductName(rental),
-    serial: extras.serial ?? "",
+    serial: extras.serial || (Array.isArray(rental.products) ? rental.products[0]?.serial_number : rental.products?.serial_number) || "",
     start: text(rental.start_at, ""),
     end: text(rental.end_at, ""),
     price: Number(rental.total_price ?? 0),
