@@ -88,7 +88,7 @@ async function buildEmailPdfAttachments(d){
    const data=await worker.toPdf().outputPdf('datauristring');
    const base64=String(data).split(',')[1];if(!base64)throw new Error('Nie udało się zakodować pliku '+names[kind]);
    const decoded=atob(base64);
-   const pages=(decoded.match(/\\/Type\\s*\\/Page\\b/g)||[]).length;
+   const pages=(decoded.match(/\/Type\s*\/Page\b/g)||[]).length;
    const pdfInfo={kind,name:names[kind],dataUriLength:String(data).length,base64Length:base64.length,decodedBytes:decoded.length,pdfHeader:decoded.slice(0,8),pageMarkers:pages,hasEof:decoded.includes('%%EOF')};
    emailPdfLog('PDF_CREATED',pdfInfo);
    if(decoded.length<1000||decoded.slice(0,5)!=='%PDF-'||!pdfInfo.hasEof)throw new Error('Wygenerowany plik '+names[kind]+' jest pusty lub nie jest prawidłowym PDF.');
