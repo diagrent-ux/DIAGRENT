@@ -707,7 +707,8 @@ async function printRentalContract(x,productName){
   if(emailKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();if(error)throw error;customerDetails=data;}
   if(!customerDetails&&phoneKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();if(error)throw error;customerDetails=data;}
   const customerName=customerDetails?.full_name?.trim()||[x.first_name,x.last_name].filter(Boolean).join(' ');
-  const structuredAddress=[x.street,x.house_number].filter(Boolean).join(' ')+(x.city?', '+x.city:'');
+  const streetNumber=[x.house_number,x.apartment_number].filter(Boolean).join('/');
+  const structuredAddress=[x.street,streetNumber].filter(Boolean).join(' ')+(x.city?', '+x.city:'');
   const customerAddress=structuredAddress||customerDetails?.postal_address?.trim()||'Nie podano';
   const customerTaxId=customerDetails?.tax_id?.trim()||'Nie dotyczy';
   const dailyRate=Number(product?.daily_price||0);
@@ -759,7 +760,8 @@ async function printRentalProtocol(x,productName='Sprzęt'){
   if(emailKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();if(error)throw error;customerDetails=data;}
   if(!customerDetails&&phoneKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();if(error)throw error;customerDetails=data;}
   const customerName=customerDetails?.full_name?.trim()||[x.first_name,x.last_name].filter(Boolean).join(' ');
-  const structuredAddress=[x.street,x.house_number].filter(Boolean).join(' ')+(x.city?', '+x.city:'');
+  const streetNumber=[x.house_number,x.apartment_number].filter(Boolean).join('/');
+  const structuredAddress=[x.street,streetNumber].filter(Boolean).join(' ')+(x.city?', '+x.city:'');
   const customerAddress=structuredAddress||customerDetails?.postal_address?.trim()||'Nie podano';
   const customerTaxId=customerDetails?.tax_id?.trim()||'Nie dotyczy';
   const productTitle=product?.name||productName||'Sprzęt';
@@ -960,5 +962,5 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 })();
 </script>
 <script src="../assets/js/admin-workflow.js?v=20261220-13"></script>
-<script src="../assets/js/admin-documents.js?v=20261220-12"></script>
+<script src="../assets/js/admin-documents.js?v=20261220-13"></script>
 </body></html>
