@@ -173,8 +173,7 @@
     return captchaPending[id];
   }
   if (rentalForm) {
-    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", true);
-    rentalForm.addEventListener("focusin", () => { requestCaptchaToken("rental-turnstile"); }, { once: true });
+    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message");
   }
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message");
   if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message");
