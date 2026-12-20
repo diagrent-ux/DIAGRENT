@@ -65,17 +65,26 @@
     captchaIssuedAt[id] = 0;
     if (window.turnstile && captchaWidgets[id] !== undefined) window.turnstile.reset(captchaWidgets[id]);
   };
-  function setupCaptcha(form, id, messageId, invisible = false) {
+  function setupCaptcha(form, id, messageId, invisible = false, interactionOnly = false) {
     setCaptchaDiagnostic(id, "waiting-for-api", { apiAvailable: Boolean(window.turnstile) });
     const holder = document.createElement("div");
     holder.id = id;
-    if (invisible) {
+    if (invisible && !interactionOnly) {
       holder.style.position = "absolute";
       holder.style.width = "1px";
       holder.style.height = "1px";
       holder.style.overflow = "hidden";
       holder.style.opacity = "0";
       holder.setAttribute("aria-hidden", "true");
+      form.appendChild(holder);
+    } else if (interactionOnly) {
+      // Keep the widget available if Cloudflare needs a human interaction.
+      // With appearance="interaction-only", it stays hidden during normal background checks.
+      holder.style.position = "relative";
+      holder.style.width = "100%";
+      holder.style.minHeight = "0";
+      holder.style.margin = "8px 0";
+      holder.style.overflow = "visible";
       form.appendChild(holder);
     } else {
       holder.style.margin = "12px 0";
@@ -87,7 +96,24 @@
       try {
       captchaWidgets[id] = turnstile.render(holder, {
         sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
-        ...(invisible ? { size: "invisible", execution: "execute" } : {}),
+        ...(interactionOnly
+          ? { size: "normal", execution: "execute", appearance: "interaction-only" }
+          : invisible ? { size: "invisible", execution: "execute" } : {}),
+        "before-interactive-callback": () => {
+          setCaptchaDiagnostic(id, "interaction-required");
+          if (interactionOnly) message(messageId, "Dokończ krótką weryfikację Cloudflare, aby zastosować kod.", false);
+        },
+        "after-interactive-callback": () => setCaptchaDiagnostic(id, "interaction-finished"),
+        "timeout-callback": () => {
+          setCaptchaDiagnostic(id, "cloudflare-timeout-callback");
+          if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
+          delete captchaPending[id];
+        },
+        "unsupported-callback": () => {
+          setCaptchaDiagnostic(id, "unsupported-browser");
+          if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
+          delete captchaPending[id];
+        },
         callback: token => {
           setCaptchaDiagnostic(id, "token-received", { tokenLength: String(token || "").length });
           captchaTokens[id] = token;
@@ -141,8 +167,8 @@
         return;
       }
       window.setTimeout(() => {
-        if (captchaWaiters[id]) { setCaptchaDiagnostic(id, "token-timeout", { waitMs: 12000, apiAvailable: Boolean(window.turnstile) }); delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
-      }, 12000);
+        if (captchaWaiters[id]) { setCaptchaDiagnostic(id, "token-timeout", { waitMs: 30000, apiAvailable: Boolean(window.turnstile) }); delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
+      }, 30000);
     });
     return captchaPending[id];
   }
@@ -347,7 +373,7 @@
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
   if (couponInput && couponButton) {
-    setupCaptcha(couponInput.closest("form") || rentalForm || document.body, "coupon-turnstile", "rental-coupon-message", true);
+    setupCaptcha(couponInput.closest("form") || rentalForm || document.body, "coupon-turnstile", "rental-coupon-message", true, true);
   }
   couponButton?.addEventListener("click", async () => {
     const code = String(couponInput?.value || "").trim().toUpperCase();
