@@ -16,6 +16,34 @@ function init(){
  #pane-workflow{padding:26px!important}.wf-head,.wf-toolbar,.wf-layout{display:flex;gap:18px}.wf-head{justify-content:space-between;align-items:flex-start}.wf-eyebrow{font-size:11px;letter-spacing:1.6px;font-weight:900;color:#e8792d}.wf-head h2{margin:2px 0;font-size:27px}.wf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}.wf-stat{padding:14px 16px;border:1px solid #e8e1d8;border-radius:12px;background:#fff}.wf-stat span{display:block;color:#716b64;font-size:12px}.wf-stat b{display:block;font:800 25px Manrope,Arial;color:#292929;margin-top:3px}.wf-toolbar{align-items:center;justify-content:space-between;margin:16px 0;flex-wrap:wrap}.wf-filters{display:flex;gap:6px;flex-wrap:wrap}.wf-filters button{border:1px solid #e5ddd3;background:#fff;border-radius:8px;padding:8px 11px;font-weight:700;cursor:pointer;color:#4a433d}.wf-filters button.selected{background:#292929;color:white;border-color:#292929}.wf-toolbar input{padding:10px 12px;border:1px solid #ded7cf;border-radius:8px;min-width:240px;font:inherit}.wf-layout{align-items:flex-start}.wf-list{width:39%;min-width:300px;display:grid;gap:9px}.wf-rental{background:#fff;border:1px solid #e8e1d8;border-radius:12px;padding:14px;cursor:pointer;transition:.15s}.wf-rental:hover,.wf-rental.selected{border-color:#e8792d;box-shadow:0 4px 15px #e8792d18}.wf-rental-top{display:flex;justify-content:space-between;gap:8px}.wf-rental strong{font-size:15px}.wf-rental p{margin:5px 0;color:#6d6a66;font-size:12px}.wf-status{font-size:11px;font-weight:800;border-radius:20px;padding:4px 8px;background:#f2eee8;white-space:nowrap}.wf-status.pending{background:#fff3d6;color:#805b00}.wf-status.confirmed{background:#e8f2ff;color:#24528b}.wf-status.completed{background:#e9f6ec;color:#27633b}.wf-status.rejected{background:#fcebea;color:#9a3932}.wf-detail{flex:1;min-width:0;background:#fff;border:1px solid #e8e1d8;border-radius:14px;padding:20px;position:sticky;top:14px}.wf-empty{text-align:center;padding:44px 15px;color:#777}.wf-empty-icon{font-size:30px;color:#e8792d}.wf-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}.wf-info{background:#f8f5f0;padding:11px;border-radius:9px;min-width:0}.wf-info small{display:block;color:#716b64;font-size:11px}.wf-info b{display:block;overflow-wrap:anywhere;font-size:14px}.wf-steps{display:grid;gap:9px;margin:18px 0}.wf-payment{background:#fbf8f3;border:1px solid #e8e1d8;border-radius:12px;padding:14px;margin:14px 0}.wf-payment .field{margin:0}.wf-payment select,.wf-payment input{display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:7px;background:#fff}.wf-payment small{display:block;color:#716b64;margin-top:6px}.wf-step{display:flex;gap:12px;padding:16px;border:1px solid #e9e3db;border-radius:12px;align-items:flex-start;background:#fff}.wf-step:not(.done){border-left:4px solid #e8792d}.wf-step.done{border-left:4px solid #4d9b63}.wf-step-actions .btn{min-height:38px}.wf-step.done{background:#f1f8f1;border-color:#d6e8d8}.wf-step .num{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;background:#f1eee9;font-weight:900}.wf-step.done .num{background:#d7ead9;color:#27633b}.wf-step b{display:block;font-size:13px}.wf-step small{display:block;color:#716b64;margin-top:2px}.wf-step .btn{margin-top:8px}.wf-availability{display:grid;gap:4px;margin-top:10px;padding:10px 12px;border-radius:9px;background:#f8f5f0;font-size:13px}.wf-avail-good{color:#27633b}.wf-avail-bad{color:#a32222}.wf-avail-warn{color:#805b00}.wf-step-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.wf-done-label{display:inline-block;color:#27633b;font-size:12px;font-weight:800;margin-top:10px}.wf-muted{display:inline-block;color:#777;font-size:12px;margin-top:10px}.wf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.wf-warning{padding:11px;background:#fff6e9;border:1px solid #f1d8b8;border-radius:9px;font-size:12px;margin:12px 0}.wf-empty-list{padding:25px;text-align:center;color:#777;background:#fff;border:1px dashed #ddd;border-radius:10px}
  @media(max-width:850px){#pane-workflow{padding:16px!important}.wf-layout{display:block}.wf-list{width:100%;min-width:0;grid-template-columns:1fr;margin-bottom:14px}.wf-detail{position:static}.wf-stats{grid-template-columns:repeat(2,1fr)}.wf-head{align-items:center}.wf-head h2{font-size:22px}}
  @media(max-width:520px){.wf-toolbar{display:block}.wf-filters{margin-bottom:10px}.wf-toolbar input{width:100%;box-sizing:border-box;min-width:0}.wf-summary{grid-template-columns:1fr 1fr}.wf-head{align-items:flex-start;flex-direction:column}.wf-head .btn{width:100%}}
+ /* Mobile: keep navigation and support workspace immediately in view. */
+ @media(max-width:680px){
+  #dashboard .nav{order:1!important;position:static!important;margin:4px 0 8px!important;padding:8px!important;gap:5px!important}
+  #dashboard #pane-workflow{order:2!important;margin:0!important;padding:12px!important}
+  #dashboard .stats{order:0!important;margin:0 0 8px!important}
+  #dashboard .pane:not(#pane-workflow){order:3!important}
+  #pane-workflow .wf-stats{gap:6px;margin:10px 0}
+  #pane-workflow .wf-stat{padding:8px 10px}
+  #pane-workflow .wf-stat span{font-size:11px}
+  #pane-workflow .wf-stat b{font-size:20px}
+  #pane-workflow .wf-toolbar{margin:10px 0;display:block}
+  #pane-workflow .wf-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px;margin-bottom:8px;scrollbar-width:thin}
+  #pane-workflow .wf-filters button{flex:0 0 auto;padding:7px 9px;font-size:12px}
+  #pane-workflow .wf-list{max-height:230px;overflow-y:auto;overscroll-behavior:contain;gap:6px;margin-bottom:9px}
+  #pane-workflow .wf-rental{padding:10px}
+  #pane-workflow .wf-rental strong{font-size:13px}
+  #pane-workflow .wf-rental p{margin:3px 0;font-size:11px}
+  #pane-workflow .wf-detail{padding:12px}
+  #pane-workflow .wf-summary{gap:6px;margin:9px 0}
+  #pane-workflow .wf-info{padding:8px}
+  #pane-workflow .wf-info b{font-size:12px}
+  #pane-workflow .wf-step{padding:10px;gap:8px}
+  #pane-workflow .wf-step small{font-size:11px;line-height:1.4}
+  #pane-workflow .wf-step-actions{gap:5px}
+  #pane-workflow .wf-step-actions .btn{font-size:12px;padding:8px 10px}
+  #pane-workflow .wf-payment{padding:10px;margin:9px 0}
+ }
+
  `;document.head.append(style);
  nav.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.tab==='workflow')show();}));
  b.addEventListener('click',show);
