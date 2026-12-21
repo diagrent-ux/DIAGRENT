@@ -54,6 +54,11 @@ jobs:
                   path.write_text(script)
                   subprocess.run(["node", "--check", str(path)], check=True)
           PY
+      - name: Test rental email functions
+        run: |
+          deno test --allow-env --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org \
+            supabase/functions/_shared/rental-documents-pdf.test.ts \
+            supabase/functions/_shared/rental-emails.test.ts
       - name: Type-check rental email functions
         run: |
           deno check \
@@ -70,6 +75,4 @@ jobs:
             supabase/functions/confirm-rental/index.ts \
             supabase/functions/retry-notifications/index.ts \
             supabase/functions/send-rental-documents/index.ts
-          deno test --allow-env --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org \
-            supabase/functions/_shared/rental-documents-pdf.test.ts \
-            supabase/functions/_shared/rental-emails.test.ts
+
