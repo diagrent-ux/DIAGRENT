@@ -20,7 +20,7 @@ Deno.test("documents email reports the instruction when it is included in the ac
   if (!html.includes("do wiadomości dołączono 6 plików PDF.")) {
     throw new Error("The email should state the actual PDF attachment count.");
   }
-  if (!html.includes("Dołączono instrukcję producenta")) {
+  if (!html.includes("dołączono instrukcję producenta")) {
     throw new Error("The email should explicitly confirm that the manual is attached.");
   }
   if (!html.includes("Odkurzacz-instrukcja.pdf")) {
