@@ -164,7 +164,9 @@ export async function inspectRentalEmailAttachment(
         }
         pdfHeaderValid = binary.slice(0, 5) === "%PDF-";
         pdfEofValid = binary.slice(Math.max(0, binary.length - 2048)).includes("%%EOF");
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", decodedBytes));
+        const digestInput = new ArrayBuffer(decodedBytes.length);
+        new Uint8Array(digestInput).set(decodedBytes);
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", digestInput));
         sha256Prefix = Array.from(digest.slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
       }
     } catch {
