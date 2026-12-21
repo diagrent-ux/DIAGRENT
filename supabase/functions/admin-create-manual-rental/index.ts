@@ -6,7 +6,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  // This project does not ship generated Database types; keep the service-role client dynamically typed like the existing Edge Functions.\n  let admin: any = null;
+  // This project does not ship generated Database types; keep the service-role client dynamically typed like the existing Edge Functions.
+  let admin: any = null;
   let submissionKey = "";
   let couponClaimed = false;
 
