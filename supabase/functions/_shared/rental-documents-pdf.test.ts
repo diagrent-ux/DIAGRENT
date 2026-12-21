@@ -1,5 +1,4 @@
 import { buildRentalDocumentEmailAttachments, formatRentalCustomerAddress } from "./rental-documents-pdf.ts";
-import { inspectRentalEmailAttachment } from "./rental-emails.ts";
 
 Deno.test("generates five valid PDF attachments with Polish customer data", async () => {
   const rental = {
