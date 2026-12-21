@@ -82,6 +82,29 @@ export function describeEmailProviderRejection(result: unknown): string {
   for (const key of ["error", "message", "details", "reason", "description", "error_description"]) {
     append(response[key]);
   }
+  for (const key of ["attachment_errors", "attachmentErrors", "invalid_attachments", "invalidAttachments"]) {
+    const entries = response[key];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries.slice(0, 10)) {
+      if (typeof entry === "string") {
+        append(entry);
+        continue;
+      }
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const item = entry as Record<string, unknown>;
+      const name = typeof item.name === "string" ? item.name.slice(0, 100) : "";
+      const reason = item.message ?? item.error ?? item.reason ?? item.description;
+      let reasonText = "";
+      if (typeof reason === "string") reasonText = reason.trim().slice(0, 300);
+      else if (reason && typeof reason === "object" && !Array.isArray(reason)) {
+        const nested = reason as Record<string, unknown>;
+        const candidate = nested.message ?? nested.error ?? nested.reason;
+        if (typeof candidate === "string") reasonText = candidate.trim().slice(0, 300);
+      }
+      if (name && reasonText) append(name + ": " + reasonText);
+      else if (reasonText) append(reasonText);
+    }
+  }
 
   const providerCode = typeof response.code === "string" && response.code.trim()
     ? response.code.trim().slice(0, 80)
