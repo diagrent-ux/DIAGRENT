@@ -37,6 +37,7 @@ jobs:
             supabase/functions/service-inquiry/index.ts \
             supabase/functions/change-rental-date/index.ts \
             supabase/functions/rental-inquiry/index.ts \
+            supabase/functions/admin-create-manual-rental/index.ts \
             supabase/functions/confirm-rental/index.ts \
             supabase/functions/retry-notifications/index.ts \
             supabase/functions/send-rental-documents/index.ts
