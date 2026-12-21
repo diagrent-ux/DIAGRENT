@@ -189,10 +189,26 @@ async function createDocumentPdf(title: string, number: string, date: string, bu
   return bytes;
 }
 
+function addDocumentToPdf(
+  pdf: any,
+  font: any,
+  title: string,
+  number: string,
+  date: string,
+  build: (writer: PdfWriter) => void,
+): number[] {
+  const firstPageIndex = pdf.getPageCount();
+  const writer = new PdfWriter(pdf, font, title, number, date);
+  build(writer);
+  writer.finish();
+  const pageCount = pdf.getPageCount() - firstPageIndex;
+  return Array.from({ length: pageCount }, (_, index) => firstPageIndex + index);
+}
+
 class PdfWriter {
   private page: any;
   private cursor = PAGE_HEIGHT - 92;
-  private pageCount = 0;
+  private readonly pages: any[] = [];
 
   constructor(
     private readonly pdf: any,
@@ -206,7 +222,7 @@ class PdfWriter {
 
   private addPage(): void {
     this.page = this.pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-    this.pageCount++;
+    this.pages.push(this.page);
     this.cursor = PAGE_HEIGHT - 92;
     this.page.drawText("DIAGRENT", {
       x: MARGIN, y: PAGE_HEIGHT - 42, size: 17, font: this.font, color: DARK,
@@ -284,8 +300,7 @@ class PdfWriter {
   }
 
   finish(): void {
-    const pages = this.pdf.getPages();
-    pages.forEach((page: any, index: number) => {
+    this.pages.forEach((page: any, index: number) => {
       page.drawLine({
         start: { x: MARGIN, y: 38 },
         end: { x: PAGE_WIDTH - MARGIN, y: 38 },
@@ -293,7 +308,7 @@ class PdfWriter {
       });
       const footer = "DIAGRENT - Wynajem sprzętu";
       page.drawText(footer, { x: MARGIN, y: 24, size: 7, font: this.font, color: MUTED });
-      const pageText = "Strona " + (index + 1) + " / " + pages.length;
+      const pageText = "Strona " + (index + 1) + " / " + this.pages.length;
       const width = this.font.widthOfTextAtSize(pageText, 7);
       page.drawText(pageText, {
         x: PAGE_WIDTH - MARGIN - width, y: 24, size: 7, font: this.font, color: MUTED,
@@ -330,8 +345,8 @@ function addParties(w: PdfWriter, d: DocumentData): void {
   if (d.nip) w.field("NIP klienta: " + d.nip);
 }
 
-function rulesPdf(d: DocumentData): Promise<Uint8Array> {
-  return createDocumentPdf("REGULAMIN WYNAJMU - KOPIA DLA KLIENTA", d.number, formatDate(d.date, true), (w) => {
+function rulesPdf(pdf: any, font: any, d: DocumentData): number[] {
+  return addDocumentToPdf(pdf, font, "REGULAMIN WYNAJMU - KOPIA DLA KLIENTA", d.number, formatDate(d.date, true), (w) => {
     w.heading("Regulamin wynajmu sprzętu");
     w.paragraph("Wynajmujący: " + d.lessor + ", " + d.address + ", " + d.email + ", " + d.phone + ".");
     w.heading("1. Zapytanie i zawarcie umowy");
@@ -354,8 +369,8 @@ function rulesPdf(d: DocumentData): Promise<Uint8Array> {
   });
 }
 
-function safetyPdf(d: DocumentData): Promise<Uint8Array> {
-  return createDocumentPdf("ZASADY BEZPIECZNEGO UŻYTKOWANIA", d.number, formatDate(d.date, true), (w) => {
+function safetyPdf(pdf: any, font: any, d: DocumentData): number[] {
+  return addDocumentToPdf(pdf, font, "ZASADY BEZPIECZNEGO UŻYTKOWANIA", d.number, formatDate(d.date, true), (w) => {
     w.heading("Załącznik - zasady bezpiecznego użytkowania");
     addRentalDetails(w, d);
     w.heading("Oświadczenia Najemcy");
@@ -363,9 +378,7 @@ function safetyPdf(d: DocumentData): Promise<Uint8Array> {
     w.paragraph("DIAGRENT nie świadczy szkolenia zawodowego ani usługi operatora. Jeżeli przepisy lub charakter urządzenia wymagają kwalifikacji, uprawnień, szkolenia lub dodatkowego instruktażu, sprzęt może być używany wyłącznie po spełnieniu tych wymagań. Podpis Najemcy nie zastępuje wymaganych kwalifikacji ani obowiązków Wynajmującego.");
     w.heading("Instrukcja producenta i informacje o konkretnym urządzeniu");
     w.paragraph("Wynajmowany sprzęt: " + d.product + (d.serial ? "; numer seryjny / ID: " + d.serial : "") + ".");
-    w.paragraph(d.manualIncluded
-      ? "Instrukcja producenta właściwa dla tego produktu została dołączona do tej wiadomości e-mail jako osobny plik PDF. Przed uruchomieniem urządzenia należy zapoznać się z całą instrukcją, ostrzeżeniami i wymaganiami producenta."
-      : "Instrukcja producenta właściwa dla tego produktu zostanie przekazana Najemcy najpóźniej przy wydaniu sprzętu. Nie uruchamiaj urządzenia przed otrzymaniem i przeczytaniem instrukcji oraz wymaganych ostrzeżeń.");
+    w.paragraph("Najemca musi otrzymać instrukcję producenta właściwą dla tego urządzenia oraz zapoznać się z nią przed rozpoczęciem użytkowania. Jeżeli instrukcja nie została dołączona do tej wiadomości, zostanie przekazana najpóźniej przy wydaniu sprzętu.");
     w.paragraph("Przed wydaniem sprzętu Wynajmujący przekazuje również informacje o stanie, wyposażeniu, ograniczeniach i środkach ochrony właściwych dla konkretnego egzemplarza. Wszelkie dodatkowe ostrzeżenia i ustalenia należy wpisać do protokołu wydania.");
     w.heading("W razie awarii lub zagrożenia");
     w.paragraph("Natychmiast przerwij pracę. Nie uruchamiaj ponownie urządzenia, jeżeli może to stwarzać zagrożenie lub pogłębić uszkodzenie. W razie zagrożenia życia lub zdrowia wezwij odpowiednie służby. Niezwłocznie powiadom DIAGRENT.");
@@ -374,8 +387,8 @@ function safetyPdf(d: DocumentData): Promise<Uint8Array> {
   });
 }
 
-function withdrawalPdf(d: DocumentData): Promise<Uint8Array> {
-  return createDocumentPdf("POUCZENIE I FORMULARZ ODSTĄPIENIA", d.number, formatDate(d.date, true), (w) => {
+function withdrawalPdf(pdf: any, font: any, d: DocumentData): number[] {
+  return addDocumentToPdf(pdf, font, "POUCZENIE I FORMULARZ ODSTĄPIENIA", d.number, formatDate(d.date, true), (w) => {
     w.heading("Pouczenie");
     w.paragraph("Jeżeli umowa najmu została zawarta na odległość albo poza lokalem przedsiębiorstwa, konsumentowi co do zasady przysługuje prawo odstąpienia od umowy bez podawania przyczyny w terminie 14 dni. W przypadkach wskazanych w ustawie, w szczególności gdy umowa została zawarta podczas nieumówionej wizyty przedsiębiorcy w miejscu zamieszkania lub zwykłego pobytu konsumenta albo podczas wycieczki, termin wynosi 30 dni. Termin liczy się zgodnie z ustawą, z uwzględnieniem rodzaju umowy i okoliczności jej zawarcia. Jeżeli umowę zawarto w lokalu przedsiębiorstwa, ustawowe prawo odstąpienia właściwe dla umów zawieranych na odległość lub poza lokalem nie przysługuje, ale DIAGRENT umożliwia bezpłatną rezygnację przed podpisaniem umowy i wydaniem sprzętu. Sam osobisty odbiór sprzętu nie przesądza o miejscu i sposobie zawarcia umowy.");
     w.paragraph("Adresat: " + d.lessor + ", " + d.address + ", e-mail: " + d.email);
@@ -391,8 +404,8 @@ function withdrawalPdf(d: DocumentData): Promise<Uint8Array> {
   });
 }
 
-function complaintPdf(d: DocumentData): Promise<Uint8Array> {
-  return createDocumentPdf("FORMULARZ REKLAMACYJNY", d.number, formatDate(d.date, true), (w) => {
+function complaintPdf(pdf: any, font: any, d: DocumentData): number[] {
+  return addDocumentToPdf(pdf, font, "FORMULARZ REKLAMACYJNY", d.number, formatDate(d.date, true), (w) => {
     w.heading("Formularz reklamacyjny");
     w.paragraph("Adresat: " + d.lessor + ", e-mail: " + d.email + ", adres: " + d.address);
     w.field("Imię i nazwisko / firma: " + d.customer);
@@ -409,8 +422,8 @@ function complaintPdf(d: DocumentData): Promise<Uint8Array> {
   });
 }
 
-function incidentPdf(d: DocumentData): Promise<Uint8Array> {
-  return createDocumentPdf("ZGŁOSZENIE AWARII / USZKODZENIA / UTRATY", d.number, formatDate(d.date, true), (w) => {
+function incidentPdf(pdf: any, font: any, d: DocumentData): number[] {
+  return addDocumentToPdf(pdf, font, "ZGŁOSZENIE AWARII / USZKODZENIA / UTRATY", d.number, formatDate(d.date, true), (w) => {
     w.heading("Zgłoszenie awarii / uszkodzenia / utraty");
     w.field("Najemca: " + d.customer + "    Nr umowy: " + d.number);
     if (d.customerAddress) w.field("Adres Najemcy: " + d.customerAddress);
@@ -536,6 +549,12 @@ export async function buildRentalDocumentEmailAttachments(
     throw new Error("Wynajem zawiera nieprawidłową cenę lub kaucję.");
   }
   const d = makeDocumentData(rental, lessor, extras, manualIncludedOverride);
+  // Embed and subset the Unicode font once for the complete document package.
+  // Each customer document is then copied into its own PDF without repeating
+  // the expensive fontkit parsing/subsetting work five times.
+  const sourcePdf = await PDFDocument.create();
+  sourcePdf.registerFontkit(fontkit);
+  const font = await sourcePdf.embedFont(await getUnicodeFontBytes(), { subset: true });
   const documents = [
     { name: "Regulamin-wynajmu.pdf", build: rulesPdf },
     { name: "Zasady-bezpiecznego-uzytkowania.pdf", build: safetyPdf },
@@ -543,9 +562,26 @@ export async function buildRentalDocumentEmailAttachments(
     { name: "Formularz-reklamacyjny.pdf", build: complaintPdf },
     { name: "Zgloszenie-awarii-lub-uszkodzenia.pdf", build: incidentPdf },
   ];
+  const generated = documents.map((document) => ({
+    name: document.name,
+    pageIndices: document.build(sourcePdf, font, d),
+  }));
+  if (generated.some((item) => item.pageIndices.length === 0)) {
+    throw new Error("Co najmniej jeden dokument PDF nie zawiera stron.");
+  }
+
+  // copyPages() flushes embedded resources on its first call. All five
+  // documents have registered their glyphs before that call, so the shared
+  // font subset is complete without serializing an unused combined PDF.
   const output: Array<{ name: string; mimeType: string; base64: string }> = [];
-  for (const document of documents) {
-    const bytes = await document.build(d);
+  for (const document of generated) {
+    const attachmentPdf = await PDFDocument.create();
+    const pages = await attachmentPdf.copyPages(sourcePdf, document.pageIndices);
+    for (const page of pages) attachmentPdf.addPage(page);
+    const bytes = await attachmentPdf.save({ useObjectStreams: true });
+    if (bytes.length < 1000 || String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") {
+      throw new Error("Wygenerowany dokument PDF jest pusty lub nieprawidłowy: " + document.name);
+    }
     output.push({ name: document.name, mimeType: "application/pdf", base64: bytesToBase64(bytes) });
   }
   const totalBytes = output.reduce((sum, item) => sum + Math.floor(item.base64.length * 3 / 4), 0);

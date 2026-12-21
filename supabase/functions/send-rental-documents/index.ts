@@ -128,37 +128,48 @@ Deno.serve(async (req) => {
       if (manualError || !manualFile) {
         throw new Error("Nie udało się pobrać przypisanej instrukcji produktu: " + (manualError?.message || "brak pliku"));
       }
-      if (manualFile.size > 10 * 1024 * 1024) throw new Error("Instrukcja produktu przekracza limit 10 MB.");
-      const manualBytes = new Uint8Array(await manualFile.arrayBuffer());
-      let binary = "";
-      for (let offset = 0; offset < manualBytes.length; offset += 0x8000) {
-        binary += String.fromCharCode(...manualBytes.subarray(offset, Math.min(offset + 0x8000, manualBytes.length)));
-      }
-      const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
-      manualAttachment = {
-        name: productName + "-instrukcja.pdf",
-        mimeType: "application/pdf",
-        base64: btoa(binary),
-      };
-      const manualInspection = await inspectRentalEmailAttachment(manualAttachment);
-      console.info(JSON.stringify({
-        event: "RENTAL_PRODUCT_MANUAL_VALIDATION",
-        rental_id: rentalId,
-        product_id: productId,
-        ...manualInspection,
-      }));
-      if (manualInspection.valid) {
-        manualAttachmentName = manualAttachment.name;
-      } else {
-        manualAttachmentWarning = "Instrukcja produktu nie przeszła kontroli integralności PDF i nie została dołączona. Wysłano pakiet dokumentów bez instrukcji.";
+      if (manualFile.size > 5 * 1024 * 1024) {
+        manualAttachmentWarning = "Instrukcja produktu przekracza limit 5 MB dla automatycznej wysyłki i nie została dołączona. Zostanie przekazana przy wydaniu sprzętu.";
         console.warn(JSON.stringify({
           event: "RENTAL_PRODUCT_MANUAL_SKIPPED",
           rental_id: rentalId,
           product_id: productId,
-          reason: "manual_attachment_failed_pdf_validation",
-          diagnostics: manualInspection,
+          reason: "manual_file_too_large",
+          file_size_bytes: manualFile.size,
+          maximum_size_bytes: 5 * 1024 * 1024,
         }));
-        manualAttachment = null;
+      } else {
+        const manualBytes = new Uint8Array(await manualFile.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < manualBytes.length; offset += 0x8000) {
+          binary += String.fromCharCode(...manualBytes.subarray(offset, Math.min(offset + 0x8000, manualBytes.length)));
+        }
+        const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
+        manualAttachment = {
+          name: productName + "-instrukcja.pdf",
+          mimeType: "application/pdf",
+          base64: btoa(binary),
+        };
+        const manualInspection = await inspectRentalEmailAttachment(manualAttachment);
+        console.info(JSON.stringify({
+          event: "RENTAL_PRODUCT_MANUAL_VALIDATION",
+          rental_id: rentalId,
+          product_id: productId,
+          ...manualInspection,
+        }));
+        if (manualInspection.valid) {
+          manualAttachmentName = manualAttachment.name;
+        } else {
+          manualAttachmentWarning = "Instrukcja produktu nie przeszła kontroli integralności PDF i nie została dołączona. Wysłano pakiet dokumentów bez instrukcji.";
+          console.warn(JSON.stringify({
+            event: "RENTAL_PRODUCT_MANUAL_SKIPPED",
+            rental_id: rentalId,
+            product_id: productId,
+            reason: "manual_attachment_failed_pdf_validation",
+            diagnostics: manualInspection,
+          }));
+          manualAttachment = null;
+        }
       }
     } else {
       console.warn(JSON.stringify({
@@ -170,13 +181,13 @@ Deno.serve(async (req) => {
       }));
     }
 
-    // Build the safety document only after we know whether the manual really
-    // passed validation, so its wording matches the files actually attached.
-    let attachments = await buildRentalDocumentEmailAttachments(
+    // Build the five required PDFs once. The safety document uses wording
+    // valid whether the optional manual is attached or handed over at pickup.
+    const attachments = await buildRentalDocumentEmailAttachments(
       rental,
       lessor,
       data.document_data,
-      Boolean(manualAttachment),
+      false,
     );
     if (attachments.length !== 5) {
       throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
@@ -248,12 +259,10 @@ Deno.serve(async (req) => {
         original_manual_name: manualAttachment.name,
         provider_error: describeError(sendError),
       }));
-      const fallbackAttachments = await buildRentalDocumentEmailAttachments(
-        rental,
-        lessor,
-        data.document_data,
-        false,
-      );
+      // Reuse the already generated mandatory PDFs. Regenerating them here
+      // needlessly repeats PDF/font processing and can exhaust Edge Function
+      // compute after the provider rejects only the optional manual.
+      const fallbackAttachments = attachments.filter((file) => file.name !== manualAttachment!.name);
       const fallbackDiagnostics = fallbackAttachments.map((file) => inspectRentalEmailAttachment(file));
       console.info(JSON.stringify({
         event: "RENTAL_DOCUMENTS_FALLBACK_VALIDATED",
