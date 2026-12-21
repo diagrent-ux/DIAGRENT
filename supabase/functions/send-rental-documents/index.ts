@@ -106,6 +106,9 @@ Deno.serve(async (req) => {
     let manualAttachmentPath: string | null = null;
     const manualBucket = admin.storage.from("product-manuals");
     const savedManualPath = String(product?.manual_path || "").trim();
+    if (savedManualPath && !productId) {
+      throw new Error("Produkt ma przypisaną instrukcję, ale wynajem nie zawiera identyfikatora produktu.");
+    }
     const isSafeManualPath = (path: string) =>
       path.startsWith(productId + "/") &&
       /^[a-zA-Z0-9._/-]+\.pdf$/i.test(path) &&
@@ -215,6 +218,8 @@ Deno.serve(async (req) => {
       product_id: productId || null,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
+      manual_attachment_source: manualAttachmentSource,
+      manual_attachment_path: manualAttachmentPath,
       attachment_count: attachments.length,
       attachment_names: attachments.map((file) => file.name),
     }));
@@ -246,6 +251,7 @@ Deno.serve(async (req) => {
       attachment_count: attachments.length,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
+      manual_attachment_source: manualAttachmentSource,
       attachment_names: attachments.map((file) => file.name),
     });
   } catch (error) {
