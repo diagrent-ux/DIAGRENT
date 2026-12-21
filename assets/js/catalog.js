@@ -73,7 +73,7 @@
         ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
         : "";
       const image = imageUrl
-        ? '<img class="product-card-image" src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy">'
+        ? '<img class="product-card-image" src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">'
         : '<div class="product-placeholder product-card-image">🔧</div>';
       return '<article class="card product-card" data-product-id="' + esc(product.id) + '">' +
         '<div class="product-card-main">' + image + '<div class="product-card-content">' +
