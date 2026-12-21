@@ -306,6 +306,15 @@
   }
   function calculate() {
     const product = selectedProduct();
+    if (appliedCoupon && String(appliedCoupon.product_id) !== String(product?.id || "")) {
+      appliedCoupon = null;
+      const couponInput = document.getElementById("rental-coupon-code");
+      const couponSection = couponInput?.closest(".field");
+      if (couponInput) couponInput.value = "";
+      if (couponSection) couponSection.style.display = "";
+      const couponMessage = document.getElementById("rental-coupon-message");
+      if (couponMessage) couponMessage.textContent = "Wybrano inny produkt. Zastosuj kod rabatowy ponownie.";
+    }
     const daysEl = document.getElementById("rental-days");
     const totalEl = document.getElementById("rental-total");
     const depositEl = document.getElementById("rental-deposit");
@@ -400,15 +409,18 @@
   }
   couponButton?.addEventListener("click", async () => {
     const code = String(couponInput?.value || "").trim().toUpperCase();
+    const productForCoupon = selectedProduct();
     appliedCoupon = null;
+    if (!productForCoupon?.id) { if(couponStatus) couponStatus.textContent = "Najpierw wybierz produkt."; calculate(); return; }
     if (!code) { if(couponStatus) couponStatus.textContent = "Wpisz kod rabatowy."; calculate(); return; }
     if (!/^[A-Z0-9-]{1,24}$/.test(code)) { if(couponStatus) couponStatus.textContent = "Kod jest nieprawidłowy."; calculate(); return; }
+    const productId = String(productForCoupon.id);
     couponButton.disabled = true;
     couponButton.textContent = "Sprawdzanie…";
     try {
       // Normal coupon checks do not invoke Cloudflare. The server requests CAPTCHA
       // only after detecting several attempts from the same IP in a short window.
-      let { data, error } = await db.functions.invoke("validate-coupon", { body: { code } });
+      let { data, error } = await db.functions.invoke("validate-coupon", { body: { code, product_id: productId } });
       if (error) throw error;
       if (data?.captcha_required) {
         resetCaptcha("coupon-turnstile");
@@ -418,11 +430,12 @@
           console.error("[DIAGRENT] Adaptive coupon CAPTCHA failed", diag);
           throw new Error("Nie udało się uruchomić weryfikacji (" + diag.stage + "). Spróbuj ponownie.");
         }
-        ({ data, error } = await db.functions.invoke("validate-coupon", { body: { code, turnstile_token: token } }));
+        ({ data, error } = await db.functions.invoke("validate-coupon", { body: { code, product_id: productId, turnstile_token: token } }));
         if (error) throw error;
       }
       if (!data?.valid) throw new Error(data?.message || "Kod jest nieprawidłowy lub wygasł.");
-      appliedCoupon = { code, discount_percent: Number(data.discount_percent) };
+      if (String(selectedProduct()?.id || "") !== productId) throw new Error("Produkt został zmieniony podczas sprawdzania kodu. Zastosuj kupon ponownie.");
+      appliedCoupon = { code, product_id: productId, discount_percent: Number(data.discount_percent) };
       if (couponStatus) couponStatus.textContent = "Kod rabatowy został zastosowany.";
       const couponSection = couponInput?.closest(".field");
       if (couponSection) couponSection.style.display = "none";
