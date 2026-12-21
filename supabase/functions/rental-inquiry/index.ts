@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
       '<p><b>Liczba dób:</b> ' + rentalDays + '</p>' +
       '<p><b>Cena:</b> ' + totalPrice.toFixed(2) + ' zł</p>' +
       '<p><b>Kaucja:</b> ' + Number(product.deposit).toFixed(2) + ' zł</p>' +
-      '<p><b>Dodatkowe informacje:</b> ' + escapeHtml(notes || "Brak").replace(/\n/g, "<br>") + '</p>')
+      '<p><b>Dodatkowe informacje:</b> ' + escapeHtml(notes || "Brak").replace(/\n/g, "<br>") + '</p>');
     const notificationTask = (async () => {
       const adminEmailTask = sendEmail(
         Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
