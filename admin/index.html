@@ -1208,9 +1208,10 @@ async function saveRentalPdf(meta,element){
   if(uploadError){
    const {data:raceWinner,error:raceError}=await db.from('rental_documents').select('storage_path').eq('inquiry_id',meta.inquiryId).eq('document_type',meta.documentType).maybeSingle();
    if(raceError||!raceWinner?.storage_path)throw uploadError;
+   const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(raceWinner.storage_path,300);
+   if(linkError)console.warn('DIAGRENT — zapisany PDF nie otrzymał linku podglądu:',linkError);
+   else if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
    if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
-   const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(raceWinner.storage_path,300);if(linkError)throw linkError;
-   if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
    try{await loadRentals();}catch(refreshError){console.warn('DIAGRENT — PDF zapisany, ale nie udało się odświeżyć listy wynajmów:',refreshError);}
    return;
   }
@@ -1219,11 +1220,12 @@ async function saveRentalPdf(meta,element){
    ? await db.from('rental_documents').update(row).eq('id',existing.id)
    : await db.from('rental_documents').insert(row);
   if(dbError)throw dbError;
-  if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
-  const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(path,300);if(linkError)throw linkError;
-  if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
+  const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(path,300);
+  if(linkError)console.warn('DIAGRENT — zapisany PDF nie otrzymał linku podglądu:',linkError);
+  else if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
   if(btn){btn.textContent='Zapisano w archiwum';btn.disabled=true;}
-  notice('Dokument PDF zapisano w prywatnym archiwum DIAGRENT.');
+  notice(linkError?'PDF zapisano w archiwum DIAGRENT, ale nie udało się otworzyć podglądu: '+linkError.message:'Dokument PDF zapisano w prywatnym archiwum DIAGRENT.');
+  if(meta.documentType==='contract')await sendRentalDocumentsAfterContract(meta.inquiryId);
   try{await loadRentals();}catch(refreshError){console.warn('DIAGRENT — PDF zapisany, ale nie udało się odświeżyć listy wynajmów:',refreshError);}
  }catch(e){const btn=element?.querySelector('#archive-pdf-btn');if(btn){btn.disabled=false;btn.textContent='Ponów zapis PDF';}notice('Nie udało się zapisać PDF: '+(e.message||e),false);}
 }
