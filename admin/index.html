@@ -799,7 +799,7 @@ async function loadServiceInquiries(){
   const attachments=(x.attachment_paths||[]).filter(Boolean);
   const files=attachments.map((p,i)=>'<button class="btn small secondary" data-file="'+esc(p)+'">Otwórz załącznik '+(i+1)+'</button>').join(' ');
   const attachmentInfo=attachments.length
-   ? '<small style="display:block;color:#17643a;margin-bottom:6px">✓ '+attachments.length+' '+(attachments.length===1?'załącznik zapisany':'załączniki zapisane')+' w Storage</small>'
+   ? '<small style="display:block;color:#17643a;margin-bottom:6px">✓ Załączniki zapisane w Storage: '+attachments.length+'</small>'
    : '<small style="display:block;color:#716b64;margin-bottom:6px">Brak załączników od klienta</small>';
   tr.innerHTML='<td>'+esc(date(x.created_at))+'</td><td><b>'+esc(x.first_name+' '+x.last_name)+'</b><br>'+esc(x.phone)+'<br><a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></td><td>'+esc(x.property_address)+'<br>'+esc(x.building_type)+'</td><td>'+esc(x.preferred_date||'Nie podano')+'<br>'+esc(x.description)+'</td><td>'+attachmentInfo+(files||'')+'</td><td><small title="'+esc(x.notification_error||'')+'" style="display:block;margin-bottom:6px;color:'+(x.notification_status==='failed'?'#a32222':x.notification_status==='sent'?'#17643a':'#805b00')+'">E-mail: '+(x.notification_status==='failed'?'BŁĄD — sprawdź ręcznie':x.notification_status==='sent'?'wysłany':'oczekuje')+'</small>'+(x.notification_status==='failed'?'<button class="btn small secondary" data-retry-notice="'+x.id+'" data-retry-kind="admin">Wyślij ponownie</button>':'')+'<select data-service-status="'+x.id+'"><option value="new">Nowe</option><option value="in_progress">W trakcie</option><option value="completed">Zakończone</option><option value="rejected">Odrzucone</option></select><button class="btn small secondary" data-save-service="'+x.id+'">Zapisz</button></td>';
   body.appendChild(tr);
@@ -815,8 +815,7 @@ async function openAttachment(path,button){
  try{
   const {data,error}=await db.storage.from('service-attachments').createSignedUrl(path,300);
   if(error)throw error;
-  const opened=window.open(data.signedUrl,'_blank','noopener');
-  if(!opened)throw new Error('Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna dla panelu DIAGRENT.');
+  window.open(data.signedUrl,'_blank','noopener');
   notice('Załącznik zapisany w Storage i otwarty do podglądu.');
  }catch(e){notice('Nie udało się otworzyć załącznika: '+e.message,false);}
  finally{if(button){button.disabled=false;button.textContent=original||'Otwórz załącznik';}}
@@ -834,7 +833,7 @@ function editProduct(x){
  $('product-day3-discount').value=x?.day3_discount_percent??20;
  $('product-day4plus-discount').value=x?.day4plus_discount_percent??30;
  $('product-description').value=x?.description||'';
- $('product-rental-description').value=[x?.rental_description||'',...Object.entries(x?.specifications||{}).map(([k,v])=>v ? k+' — '+v : k)].filter(Boolean).join('\\n');
+ $('product-rental-description').value=[x?.rental_description||'',...Object.entries(x?.specifications||{}).map(([k,v])=>v ? k+' — '+v : k)].filter(Boolean).join('\n');
  $('product-active').value=String(x?.active??true);
  $('product-featured').value=String(x?.featured_on_home??true);
  $('product-featured-order').value=x?.featured_order??0;
@@ -877,9 +876,9 @@ async function saveProduct(e){
 
   const imageFile=$('product-image').files[0];
   if(imageFile){
+   activeFileStatus='product-image-current';
    if(!imageFile.type.startsWith('image/'))throw new Error('Wybierz prawidłowy plik graficzny.');
    if(imageFile.size>5*1024*1024)throw new Error('Zdjęcie może mieć maksymalnie 5 MB.');
-   activeFileStatus='product-image-current';
    fileStatus(activeFileStatus,'Przesyłanie zdjęcia: '+imageFile.name+'…','pending');
    const ext=(imageFile.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');
    const path=productId+'/'+Date.now()+'.'+ext;
@@ -894,9 +893,9 @@ async function saveProduct(e){
 
   const manualFile=$('product-manual').files[0];
   if(manualFile){
-   if(manualFile.type!=='application/pdf'&&!/\\.pdf$/i.test(manualFile.name))throw new Error('Instrukcja musi być plikiem PDF.');
-   if(manualFile.size>10*1024*1024)throw new Error('Instrukcja może mieć maksymalnie 10 MB.');
    activeFileStatus='product-manual-current';
+   if(manualFile.type!=='application/pdf'&&!/\.pdf$/i.test(manualFile.name))throw new Error('Instrukcja musi być plikiem PDF.');
+   if(manualFile.size>10*1024*1024)throw new Error('Instrukcja może mieć maksymalnie 10 MB.');
    fileStatus(activeFileStatus,'Przesyłanie instrukcji: '+manualFile.name+'…','pending');
    const path=productId+'/'+Date.now()+'.pdf';
    const {error:manualUploadError}=await db.storage.from('product-manuals').upload(path,manualFile,{upsert:true,contentType:'application/pdf'});
