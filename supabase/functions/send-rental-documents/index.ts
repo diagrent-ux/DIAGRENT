@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 import { buildRentalDocumentEmailAttachments } from "../_shared/rental-documents-pdf.ts";
 
-const configuredSiteOrigin = (Deno.env.get("SITE_ORIGIN") ?? "").trim().replace(/\\/$/, "");
+const configuredSiteOrigin = (Deno.env.get("SITE_ORIGIN") ?? "").trim().replace(/\/$/, "");
 const allowedOrigins = new Set([
   "https://diagrent.pl",
   "https://www.diagrent.pl",
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
         success: true,
         already_sent: true,
         message: "Pakiet dokumentów został już wcześniej wysłany.",
-      });
+      }, 200, req);
     }
 
     const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
       attachments,
     );
     if (result.duplicate) {
-      if (result.status === "sent") return reply({ success: true, already_sent: true, message: "Pakiet dokumentów został już wcześniej wysłany." });
+      if (result.status === "sent") return reply({ success: true, already_sent: true, message: "Pakiet dokumentów został już wcześniej wysłany." }, 200, req);
       return reply({ success: false, already_sent: false, error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości." }, 409, req);
     }
     return reply({
