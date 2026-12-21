@@ -38,6 +38,10 @@ Deno.test("generates five valid PDF attachments with Polish customer data", asyn
   if (new Set(attachments.map((item) => item.name)).size !== 5) {
     throw new Error("Nazwy załączników nie są unikalne.");
   }
+  const safetyAttachment = attachments.find((item) => item.name === "Zasady-bezpiecznego-uzytkowania.pdf");
+  if (!safetyAttachment || !atob(safetyAttachment.base64).includes("Najemca musi otrzymać instrukcję producenta")) {
+    throw new Error("Dokument bezpieczeństwa nie zawiera neutralnej informacji o przekazaniu instrukcji.");
+  }
 
   for (const attachment of attachments) {
     if (attachment.mimeType !== "application/pdf") {
