@@ -119,72 +119,32 @@ Deno.serve(async (req) => {
     }
 
     let manualAttachmentName: string | null = null;
-    let manualAttachmentSource: "saved_path" | null = null;
-    let manualAttachmentPath: string | null = null;
-    const manualBucket = admin.storage.from("product-manuals");
-    const savedManualPath = String(product?.manual_path || "").trim();
-    if (savedManualPath && !productId) {
-      throw new Error("Produkt ma przypisaną instrukcję, ale wynajem nie zawiera identyfikatora produktu.");
-    }
-    const isSafeManualPath = (path: string) =>
-      path.startsWith(productId + "/") &&
-      /^[a-zA-Z0-9._/-]+\.pdf$/i.test(path) &&
-      !path.split("/").some((part) => part === "." || part === "..");
-
-    type ManualDownloadResult =
-      | { ok: true; file: Blob; bytes: Uint8Array }
-      | { ok: false; error: string };
-
-    const downloadManual = async (path: string): Promise<ManualDownloadResult> => {
-      const { data: file, error } = await manualBucket.download(path);
-      if (error || !file) return { ok: false, error: error?.message || "Plik nie został znaleziony." };
-      if (file.size > 10 * 1024 * 1024) {
-        return { ok: false, error: "Instrukcja produktu przekracza limit 10 MB." };
+    if (product?.manual_path) {
+      if (!productId) throw new Error("Produkt ma przypisaną instrukcję, ale wynajem nie zawiera identyfikatora produktu.");
+      const manualPath = String(product.manual_path);
+      if (!manualPath.startsWith(productId + "/") || !/^[a-zA-Z0-9._/-]+\.pdf$/i.test(manualPath)) {
+        throw new Error("Nieprawidłowa ścieżka instrukcji przypisanej do produktu.");
       }
-
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (bytes.length < 5 || String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") {
-        return { ok: false, error: "Zapisany plik instrukcji nie jest prawidłowym dokumentem PDF." };
+      const { data: manualFile, error: manualError } = await admin.storage.from("product-manuals").download(manualPath);
+      if (manualError || !manualFile) {
+        throw new Error("Nie udało się pobrać przypisanej instrukcji produktu: " + (manualError?.message || "brak pliku"));
       }
-      return { ok: true, file, bytes };
-    };
-
-    let lastManualError = "";
-    if (savedManualPath) {
-      if (isSafeManualPath(savedManualPath)) {
-        const saved = await downloadManual(savedManualPath);
-        if (saved.ok) {
-          const productName = String(product.name || "Instrukcja").normalize("NFKD")
-            .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
-          manualAttachmentName = productName + "-instrukcja.pdf";
-          let binary = "";
-          for (let offset = 0; offset < saved.bytes.length; offset += 0x8000) {
-            binary += String.fromCharCode(...saved.bytes.subarray(offset, Math.min(offset + 0x8000, saved.bytes.length)));
-          }
-          attachments.push({ name: manualAttachmentName, mimeType: "application/pdf", base64: btoa(binary) });
-          manualAttachmentSource = "saved_path";
-          manualAttachmentPath = savedManualPath;
-        } else {
-          lastManualError = saved.error || "Nie udało się pobrać przypisanej instrukcji.";
-        }
-      } else {
-        lastManualError = "Zapisana ścieżka instrukcji jest nieprawidłowa.";
+      if (manualFile.size > 10 * 1024 * 1024) throw new Error("Instrukcja produktu przekracza limit 10 MB.");
+      const manualBytes = new Uint8Array(await manualFile.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < manualBytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...manualBytes.subarray(offset, Math.min(offset + 0x8000, manualBytes.length)));
       }
-    }
-
-    if (savedManualPath && !manualAttachmentName) {
-      throw new Error("Nie udało się dołączyć instrukcji przypisanej do produktu: " +
-        (lastManualError || "nie znaleziono prawidłowego pliku PDF pod zapisaną ścieżką."));
-    }
-
-    if (!manualAttachmentName) {
+      const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
+      manualAttachmentName = productName + "-instrukcja.pdf";
+      attachments.push({ name: manualAttachmentName, mimeType: "application/pdf", base64: btoa(binary) });
+    } else {
       console.warn(JSON.stringify({
         event: "RENTAL_PRODUCT_MANUAL_NOT_FOUND",
         rental_id: rentalId,
         product_id: productId || null,
         relation_present: Boolean(relatedProduct),
         manual_path_present: Boolean(relatedProduct?.manual_path),
-        manual_download_error: lastManualError || null,
       }));
     }
 
@@ -194,8 +154,6 @@ Deno.serve(async (req) => {
       product_id: productId || null,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
-      manual_attachment_source: manualAttachmentSource,
-      manual_attachment_path: manualAttachmentPath,
       attachment_count: attachments.length,
       attachment_names: attachments.map((file) => file.name),
     }));
@@ -227,7 +185,6 @@ Deno.serve(async (req) => {
       attachment_count: attachments.length,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
-      manual_attachment_source: manualAttachmentSource,
       attachment_names: attachments.map((file) => file.name),
     }, 200, req);
   } catch (error) {
