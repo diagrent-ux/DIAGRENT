@@ -83,7 +83,16 @@ Deno.serve(async (req) => {
     const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
     if (attachments.length !== 5) throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
 
-    const product = Array.isArray(rental.products) ? rental.products[0] : rental.products;
+    // Read the product row separately instead of relying only on the embedded
+    // PostgREST relation. This ensures the latest saved manual_path is used.
+    const relatedProduct = Array.isArray(rental.products) ? rental.products[0] : rental.products;
+    let product = relatedProduct;
+    if (rental.product_id) {
+      const { data: productRecord, error: productLookupError } = await admin.from("products")
+        .select("name,manual_path").eq("id", rental.product_id).maybeSingle();
+      if (productLookupError) throw productLookupError;
+      if (productRecord) product = productRecord;
+    }
     if (product?.manual_path) {
       const manualPath = String(product.manual_path);
       if (!manualPath.startsWith(String(rental.product_id) + "/") || !/^[a-zA-Z0-9._/-]+\.pdf$/i.test(manualPath)) {
@@ -99,6 +108,8 @@ Deno.serve(async (req) => {
       }
       const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
       attachments.push({ name: productName + "-instrukcja.pdf", mimeType: "application/pdf", base64: btoa(binary) });
+    } else {
+      console.warn("send-rental-documents: no manufacturer manual assigned to product", rental.product_id);
     }
 
     let totalBytes = 0;
