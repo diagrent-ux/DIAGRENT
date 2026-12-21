@@ -41,9 +41,12 @@ Deno.serve(async (req) => {
       message: "To zapytanie zostało już przyjęte. Nie wysłaliśmy go ponownie."
     });
 
-    if (!await verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined)) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
-    if (!await enforceRateLimit(supabase, req, "rental-inquiry", 5, 900)) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
-    const { data: product, error: productError } = await supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("id", productId).maybeSingle();
+    const [captchaValid, productResult] = await Promise.all([
+      verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined),
+      supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("id", productId).maybeSingle()
+    ]);
+    if (!captchaValid) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
+    const { data: product, error: productError } = productResult;
     if (productError) {
       console.error("Rental product lookup failed", { productId, code: productError.code, message: productError.message, details: productError.details });
       throw new Error("Product lookup failed: " + productError.message);
@@ -52,17 +55,20 @@ Deno.serve(async (req) => {
       console.warn("Rental product unavailable", { receivedProductId: productId, found: Boolean(product), active: product?.active ?? null });
       return json({ error: "Wybrany produkt jest niedostępny.", diagnostic: !product ? "PRODUCT_ID_NOT_FOUND" : "PRODUCT_INACTIVE" }, 404);
     }
-    // Availability is reserved for the exact rental interval [startAt, endAt).
-    // Returning exactly when the next rental starts is allowed.
-    const { data: overlaps, error: overlapError } = await supabase
-      .from("rental_inquiries").select("id")
-      .eq("product_id", product.id).in("status", ["pending", "confirmed"])
-      .lt("start_at", endAt.toISOString()).gt("end_at", startAt.toISOString()).limit(1);
+    // Independent checks run together. Availability remains authoritative on the server.
+    const [rateLimitAllowed, overlapResult, blockResult] = await Promise.all([
+      enforceRateLimit(supabase, req, "rental-inquiry", 5, 900),
+      supabase.from("rental_inquiries").select("id")
+        .eq("product_id", product.id).in("status", ["pending", "confirmed"])
+        .lt("start_at", endAt.toISOString()).gt("end_at", startAt.toISOString()).limit(1),
+      supabase.from("availability_blocks").select("id")
+        .or(`product_id.is.null,product_id.eq.${product.id}`)
+        .lt("starts_at", endAt.toISOString()).gt("ends_at", startAt.toISOString()).limit(1)
+    ]);
+    if (!rateLimitAllowed) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
+    const { data: overlaps, error: overlapError } = overlapResult;
+    const { data: blocks, error: blockError } = blockResult;
     if (overlapError) throw overlapError;
-    const { data: blocks, error: blockError } = await supabase
-      .from("availability_blocks").select("id")
-      .or(`product_id.is.null,product_id.eq.${product.id}`)
-      .lt("starts_at", endAt.toISOString()).gt("ends_at", startAt.toISOString()).limit(1);
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) return json({ error: "Wybrany termin jest już niedostępny. Wybierz inny termin lub skontaktuj się z nami." }, 409);
     const rentalDays = rentalCalendarDays(startAt, endAt);
@@ -79,11 +85,13 @@ Deno.serve(async (req) => {
       }
     }
     totalPrice = Number(totalPrice.toFixed(2));
-    const { data: defaultPickupLocation, error: pickupLocationError } = await supabase
-      .from("pickup_locations").select("id,address").eq("is_default", true).eq("active", true).maybeSingle();
+    const [pickupLocationResult, lessorSettingsResult] = await Promise.all([
+      supabase.from("pickup_locations").select("id,address").eq("is_default", true).eq("active", true).maybeSingle(),
+      supabase.from("lessor_settings").select("default_pickup_place").eq("id", 1).maybeSingle()
+    ]);
+    const { data: defaultPickupLocation, error: pickupLocationError } = pickupLocationResult;
+    const { data: lessorSettings, error: lessorSettingsError } = lessorSettingsResult;
     if (pickupLocationError) throw pickupLocationError;
-    const { data: lessorSettings, error: lessorSettingsError } = await supabase
-      .from("lessor_settings").select("default_pickup_place").eq("id", 1).maybeSingle();
     if (lessorSettingsError) throw lessorSettingsError;
     const pickupPlace = String(defaultPickupLocation?.address || lessorSettings?.default_pickup_place || "Miejsce odbioru zostanie ustalone indywidualnie.");
     let couponDiscountPercent: number | null = null;
@@ -104,7 +112,7 @@ Deno.serve(async (req) => {
       totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
     }
 
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending", notification_next_attempt_at: new Date(Date.now() + 15 * 60000).toISOString() }).select("id").single();
     if (insertError?.code === "23505") {
       const { data: duplicateInquiry, error: duplicateError } = await supabase
         .from("rental_inquiries").select("id")
@@ -130,23 +138,42 @@ Deno.serve(async (req) => {
         .eq("submission_key", submissionKey);
       if (redemptionLinkError) console.error("Could not link coupon redemption to rental inquiry:", redemptionLinkError);
     }
-    let customerEmailSent = false;
-    try {
-      const customerEmail = await sendRentalTemplateEmail(supabase, inquiry.id, "received", "received:" + inquiry.id);
-      customerEmailSent = customerEmail.sent;
-    } catch (mailError) {
-      console.error("Rental inquiry saved, but customer receipt email failed:", mailError);
-    }
-    let notificationStatus = "sent";
-    let notificationError: string | null = null;
-    try {
-      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", "Nowe zapytanie o wynajem – DIAGRENT", renderDiagrentEmail("Nowe zapytanie o wynajem", `<p><b>Produkt:</b> ${escapeHtml(product.name)}</p><p><b>Klient:</b> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p><b>Telefon:</b> ${escapeHtml(phone)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Adres klienta:</b> ${escapeHtml(street)} ${escapeHtml(houseNumber)}${apartmentNumber ? `/${escapeHtml(apartmentNumber)}` : ""}, ${escapeHtml(city)}</p><p><b>Termin:</b> ${escapeHtml(startAt.toLocaleString("pl-PL"))} – ${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p><b>Liczba dób:</b> ${rentalDays}</p><p><b>Cena:</b> ${totalPrice.toFixed(2)} zł</p><p><b>Kaucja:</b> ${Number(product.deposit).toFixed(2)} zł</p><p><b>Dodatkowe informacje:</b> ${escapeHtml(notes || "Brak").replace(/\n/g,"<br>")}</p>`));
-    } catch (mailError) {
-      notificationStatus = "failed";
-      notificationError = mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
-      console.error("Rental inquiry saved, but notification email failed:", mailError);
-    }
-    await supabase.from("rental_inquiries").update({ notification_status: notificationStatus, notification_error: notificationError, notification_attempts: 1, notification_last_attempt_at: new Date().toISOString(), notification_next_attempt_at: notificationStatus === "failed" ? new Date(Date.now() + 5 * 60000).toISOString() : null }).eq("id", inquiry.id);
-    return json({ success: true, notification_sent: notificationStatus === "sent", customer_email_sent: customerEmailSent, message: "Dziękujemy za zapytanie! Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą w celu potwierdzenia wynajmu." });
+    // Email delivery is deliberately detached from the customer response.
+    // The inquiry is already saved; EdgeRuntime.waitUntil keeps the notification task alive.
+    const adminEmailHtml = renderDiagrentEmail("Nowe zapytanie o wynajem", \`<p><b>Produkt:</b> \${escapeHtml(product.name)}</p><p><b>Klient:</b> \${escapeHtml(firstName)} \${escapeHtml(lastName)}</p><p><b>Telefon:</b> \${escapeHtml(phone)}</p><p><b>E-mail:</b> \${escapeHtml(email)}</p><p><b>Adres klienta:</b> \${escapeHtml(street)} \${escapeHtml(houseNumber)}\${apartmentNumber ? \`/\${escapeHtml(apartmentNumber)}\` : ""}, \${escapeHtml(city)}</p><p><b>Termin:</b> \${escapeHtml(startAt.toLocaleString("pl-PL"))} – \${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p><b>Liczba dób:</b> \${rentalDays}</p><p><b>Cena:</b> \${totalPrice.toFixed(2)} zł</p><p><b>Kaucja:</b> \${Number(product.deposit).toFixed(2)} zł</p><p><b>Dodatkowe informacje:</b> \${escapeHtml(notes || "Brak").replace(/\n/g,"<br>")}</p>\`);
+    const notificationTask = (async () => {
+      const adminEmailTask = sendEmail(
+        Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
+        "Nowe zapytanie o wynajem – DIAGRENT",
+        adminEmailHtml
+      ).then(() => null).catch(mailError => {
+        console.error("Rental inquiry saved, but admin notification email failed:", mailError);
+        return mailError instanceof Error ? mailError.message.slice(0, 1000) : "Unknown email error";
+      });
+      const customerEmailTask = sendRentalTemplateEmail(supabase, inquiry.id, "received", "received:" + inquiry.id)
+        .catch(mailError => {
+          console.error("Rental inquiry saved, but customer receipt email failed:", mailError);
+          return null;
+        });
+      const [adminEmailError] = await Promise.all([adminEmailTask, customerEmailTask]);
+      const attemptedAt = new Date();
+      const notificationStatus = adminEmailError ? "failed" : "sent";
+      const { error: statusError } = await supabase.from("rental_inquiries").update({
+        notification_status: notificationStatus,
+        notification_error: adminEmailError,
+        notification_attempts: 1,
+        notification_last_attempt_at: attemptedAt.toISOString(),
+        notification_next_attempt_at: adminEmailError
+          ? new Date(attemptedAt.getTime() + 5 * 60000).toISOString()
+          : null
+      }).eq("id", inquiry.id);
+      if (statusError) console.error("Could not save rental notification status:", statusError);
+    })();
+    EdgeRuntime.waitUntil(notificationTask);
+    return json({
+      success: true,
+      notification_pending: true,
+      message: "Dziękujemy za zapytanie! Zostało zapisane. Skontaktujemy się z Tobą, aby potwierdzić dostępność sprzętu i ustalić szczegóły."
+    });
   } catch (error) { console.error("rental-inquiry:", error); return json({ error: "Nie udało się wysłać zapytania. Spróbuj ponownie później." }, 500); }
 });
