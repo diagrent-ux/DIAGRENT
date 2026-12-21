@@ -79,6 +79,13 @@ Deno.serve(async (req) => {
       }
     }
     totalPrice = Number(totalPrice.toFixed(2));
+    const { data: defaultPickupLocation, error: pickupLocationError } = await supabase
+      .from("pickup_locations").select("id,address").eq("is_default", true).eq("active", true).maybeSingle();
+    if (pickupLocationError) throw pickupLocationError;
+    const { data: lessorSettings, error: lessorSettingsError } = await supabase
+      .from("lessor_settings").select("default_pickup_place").eq("id", 1).maybeSingle();
+    if (lessorSettingsError) throw lessorSettingsError;
+    const pickupPlace = String(defaultPickupLocation?.address || lessorSettings?.default_pickup_place || "Miejsce odbioru zostanie ustalone indywidualnie.");
     let couponDiscountPercent: number | null = null;
     let couponDiscountAmount = 0;
     let couponClaimed = false;
@@ -96,7 +103,8 @@ Deno.serve(async (req) => {
       couponDiscountAmount = Number((undiscountedTotal * couponDiscountPercent / 100).toFixed(2));
       totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
     }
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
+
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending" }).select("id").single();
     if (insertError?.code === "23505") {
       const { data: duplicateInquiry, error: duplicateError } = await supabase
         .from("rental_inquiries").select("id")

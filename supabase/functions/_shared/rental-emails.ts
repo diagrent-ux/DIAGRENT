@@ -170,7 +170,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     deposit: money(rental.deposit),
     company_phone: String(lessor?.phone || "536 277 162"),
     company_email: String(lessor?.email || "diagrent@gmail.com"),
-    pickup_place: String(lessor?.postal_address || lessor?.default_pickup_place || "Adres odbioru zostanie ustalony indywidualnie."),
+    pickup_place: String(rental.pickup_place || lessor?.default_pickup_place || lessor?.postal_address || "Adres odbioru zostanie ustalony indywidualnie."),
     review_url: String(emailSettings?.review_url || ""),
   };
   const render = (source: string) => source.replace(/{{\s*([a-z_]+)\s*}}/gi, (_m, key) => escapeHtml(vars[String(key).toLowerCase()] ?? ""));
