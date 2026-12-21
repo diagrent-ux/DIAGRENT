@@ -210,7 +210,7 @@ export function buildRentalEmailSupplement(
       : "";
     const manualStatus = manual
       ? "Do wiadomości dołączono instrukcję producenta: <b>" + escapeHtml(manual.name) + "</b>."
-      : "Do produktu nie znaleziono przypisanej instrukcji obsługi w formacie PDF. Jeżeli instrukcja jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
+      : "Instrukcja producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
     return '<div style="margin:18px 0 0;padding:14px 16px;background:#f8f5f0;border:1px solid #e8e1d8;border-radius:9px">' +
       '<p style="margin:0"><b>Załączniki:</b> do wiadomości dołączono ' + countLabel + '.</p>' +
       list +
