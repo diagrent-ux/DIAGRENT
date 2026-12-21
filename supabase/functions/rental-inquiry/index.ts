@@ -85,7 +85,8 @@ Deno.serve(async (req) => {
     if (couponCode) {
       const { data: claimData, error: claimError } = await supabase.rpc("claim_rental_coupon", {
         p_code: couponCode,
-        p_submission_key: submissionKey
+        p_submission_key: submissionKey,
+        p_product_id: product.id
       }).maybeSingle();
       const claim = claimData as { valid: boolean; message?: string; already_claimed?: boolean; discount_percent: number } | null;
       if (claimError) throw claimError;
