@@ -143,7 +143,7 @@ Deno.test("email provider rejection does not serialize arbitrary response data",
 
 
 Deno.test("attachment inspection accepts canonical Base64 PDF metadata", async () => {
-  const binary = "%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\n%%EOF\\n";
+  const binary = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
   const result = await inspectRentalEmailAttachment({
     name: "Regulamin-wynajmu.pdf",
     mimeType: "application/pdf",
