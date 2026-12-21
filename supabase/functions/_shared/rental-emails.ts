@@ -367,7 +367,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
         rental_id: rentalId,
         attachment_count: attachments.length,
         attachment_metadata: attachmentMetadata,
-        request_body_bytes: new TextEncoder().encode(requestBody).length,
+        request_body_characters: requestBody.length,
       }));
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
