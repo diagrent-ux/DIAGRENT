@@ -2,13 +2,30 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 import { buildRentalDocumentEmailAttachments } from "../_shared/rental-documents-pdf.ts";
 
-const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("SITE_ORIGIN") ?? "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+const configuredSiteOrigin = (Deno.env.get("SITE_ORIGIN") ?? "").trim().replace(/\\/$/, "");
+const allowedOrigins = new Set([
+  "https://diagrent.pl",
+  "https://www.diagrent.pl",
+  ...(configuredSiteOrigin ? [configuredSiteOrigin] : []),
+]);
+
+const corsHeaders = (req: Request) => {
+  const requestOrigin = req.headers.get("Origin") ?? "";
+  const allowOrigin = allowedOrigins.has(requestOrigin)
+    ? requestOrigin
+    : configuredSiteOrigin || "https://diagrent.pl";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
 };
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const reply = (body: unknown, status = 200, req?: Request) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...(req ? corsHeaders(req) : {}), "Content-Type": "application/json" },
+  });
 
 const describeError = (error: unknown) => {
   if (error instanceof Error) return error.message;
@@ -23,30 +40,30 @@ const describeError = (error: unknown) => {
 };
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return reply({ success: false, error: "Method not allowed" }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) });
+  if (req.method !== "POST") return reply({ success: false, error: "Method not allowed" }, 405, req);
 
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const auth = req.headers.get("Authorization") || "";
-    if (!auth.startsWith("Bearer ")) return reply({ success: false, error: "Unauthorized" }, 401);
+    if (!auth.startsWith("Bearer ")) return reply({ success: false, error: "Unauthorized" }, 401, req);
 
     const userClient = createClient(url, anon);
     const { data: { user }, error: userError } = await userClient.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
-    if (userError || !user) return reply({ success: false, error: "Unauthorized" }, 401);
+    if (userError || !user) return reply({ success: false, error: "Unauthorized" }, 401, req);
 
     const admin = createClient(url, service);
     const { data: profile, error: profileError } = await admin.from("profiles")
       .select("role").eq("id", user.id).maybeSingle();
-    if (profileError || profile?.role !== "admin") return reply({ success: false, error: "Forbidden" }, 403);
+    if (profileError || profile?.role !== "admin") return reply({ success: false, error: "Forbidden" }, 403, req);
 
     const data = await req.json();
     const rentalId = String(data.rental_id || "");
     const requestId = String(data.request_id || "");
     if (!/^[0-9a-f-]{36}$/i.test(rentalId) || !/^[0-9a-f-]{36}$/i.test(requestId)) {
-      return reply({ success: false, error: "Nieprawidłowy identyfikator wynajmu lub żądania." }, 400);
+      return reply({ success: false, error: "Nieprawidłowy identyfikator wynajmu lub żądania." }, 400, req);
     }
 
     const { data: rental, error: rentalError } = await admin.from("rental_inquiries")
@@ -55,7 +72,7 @@ Deno.serve(async (req) => {
       return reply({
         success: false,
         error: "Dokumenty można wysłać wyłącznie dla potwierdzonego lub zakończonego wynajmu.",
-      }, 409);
+      }, 409, req);
     }
 
     const { data: lessor, error: lessorError } = await admin.from("lessor_settings")
@@ -65,7 +82,7 @@ Deno.serve(async (req) => {
       return reply({
         success: false,
         error: "Uzupełnij dane wynajmującego w zakładce Ustawienia przed wysłaniem dokumentów.",
-      }, 409);
+      }, 409, req);
     }
 
     const { data: previous, error: previousError } = await admin.from("rental_email_log")
@@ -238,7 +255,7 @@ Deno.serve(async (req) => {
       totalBytes += Math.floor(file.base64.length * 3 / 4);
     }
     if (totalBytes > 25 * 1024 * 1024) {
-      return reply({ success: false, error: "Załączniki przekraczają limit 25 MB." }, 413);
+      return reply({ success: false, error: "Załączniki przekraczają limit 25 MB." }, 413, req);
     }
 
     const result = await sendRentalTemplateEmail(
@@ -250,7 +267,7 @@ Deno.serve(async (req) => {
     );
     if (result.duplicate) {
       if (result.status === "sent") return reply({ success: true, already_sent: true, message: "Pakiet dokumentów został już wcześniej wysłany." });
-      return reply({ success: false, already_sent: false, error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości." }, 409);
+      return reply({ success: false, already_sent: false, error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości." }, 409, req);
     }
     return reply({
       success: true,
@@ -259,9 +276,9 @@ Deno.serve(async (req) => {
       manual_attachment_name: manualAttachmentName,
       manual_attachment_source: manualAttachmentSource,
       attachment_names: attachments.map((file) => file.name),
-    });
+    }, 200, req);
   } catch (error) {
     console.error("send-rental-documents", error);
-    return reply({ success: false, error: describeError(error) }, 500);
+    return reply({ success: false, error: describeError(error) }, 500, req);
   }
 });
