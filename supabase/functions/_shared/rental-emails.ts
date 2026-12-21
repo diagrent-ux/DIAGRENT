@@ -111,8 +111,12 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
   }
   if (code === "completion" && !vars.review_url) {
-    bodyTemplate = bodyTemplate.replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/i, "");
-    bodyTemplate = bodyTemplate.replace(/<p[^>]*>[\s\S]*?{{\s*review_url\s*}}[\s\S]*?<\/p>/i, "");
+    // Keep the Facebook review request visible even before the direct review
+    // URL is configured. Do not render an empty href as a broken button.
+    bodyTemplate = bodyTemplate.replace(
+      /<a\b(?=[^>]*href=["']{{\s*review_url\s*}}["'])[^>]*>[\s\S]*?<\/a>/i,
+      '<p style="margin:0;font-size:14px;color:#625b53">Aby podzielić się opinią, wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>',
+    );
   }
   const customerAddressBlock = vars.customer_address
     ? `<p><b>Adres klienta:</b> ${escapeHtml(vars.customer_address)}</p>`
