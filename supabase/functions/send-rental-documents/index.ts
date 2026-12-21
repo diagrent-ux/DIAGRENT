@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     const savedManualPath = String(product?.manual_path || "").trim();
     const isSafeManualPath = (path: string) =>
       path.startsWith(productId + "/") &&
-      /^[a-zA-Z0-9._/-]+\\.pdf$/i.test(path) &&
+      /^[a-zA-Z0-9._/-]+\.pdf$/i.test(path) &&
       !path.split("/").some((part) => part === "." || part === "..");
 
     const downloadManual = async (path: string) => {
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
     if (savedManualPath) {
       if (isSafeManualPath(savedManualPath)) {
         const saved = await downloadManual(savedManualPath);
-        if (saved.file && saved.bytes) {
+        if ("file" in saved && "bytes" in saved) {
           const productName = String(product.name || "Instrukcja").normalize("NFKD")
             .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
           manualAttachmentName = productName + "-instrukcja.pdf";
@@ -159,12 +159,12 @@ Deno.serve(async (req) => {
       } else {
         for (const storedFile of storedFiles || []) {
           const fileName = String(storedFile.name || "");
-          if (!/^[a-zA-Z0-9._-]{1,120}\\.pdf$/i.test(fileName)) continue;
+          if (!/^[a-zA-Z0-9._-]{1,120}\.pdf$/i.test(fileName)) continue;
           const candidatePath = productId + "/" + fileName;
           if (!isSafeManualPath(candidatePath) || candidatePath === savedManualPath) continue;
 
           const candidate = await downloadManual(candidatePath);
-          if (!candidate.file || !candidate.bytes) {
+          if (!("file" in candidate) || !("bytes" in candidate)) {
             lastManualError = candidate.error || lastManualError;
             continue;
           }
