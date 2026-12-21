@@ -354,19 +354,60 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     if (attachments?.length) {
       const endpoint = Deno.env.get("GOOGLE_APPS_SCRIPT_URL"), secret = Deno.env.get("DIAGRENT_MAIL_SECRET");
       if (!endpoint || !secret) throw new Error("Email service is not configured");
+      const requestPayload = { secret, to: recipient, subject, html, attachments };
+      const requestBody = JSON.stringify(requestPayload);
+      const attachmentMetadata = attachments.map((file) => ({
+        name: file.name,
+        mime_type: file.mimeType,
+        base64_characters: file.base64.length,
+        estimated_bytes: Math.floor(file.base64.length * 3 / 4),
+      }));
       console.info(JSON.stringify({
         event: "RENTAL_EMAIL_ATTACHMENTS_SUBMITTED",
         template_code: code,
         rental_id: rentalId,
         attachment_count: attachments.length,
-        attachment_names: attachments.map((file) => file.name),
+        attachment_metadata: attachmentMetadata,
+        request_body_bytes: new TextEncoder().encode(requestBody).length,
       }));
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secret, to: recipient, subject, html, attachments }), redirect: "follow",
+        body: requestBody, redirect: "follow",
       });
-      if (!response.ok) throw new Error("Email provider HTTP error: " + response.status);
-      const result = await response.json();
+      const responseText = await response.text();
+      let result: any = null;
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        console.error(JSON.stringify({
+          event: "RENTAL_EMAIL_PROVIDER_NON_JSON_RESPONSE",
+          template_code: code,
+          rental_id: rentalId,
+          http_status: response.status,
+          redirected: response.redirected,
+          response_content_type: response.headers.get("content-type"),
+          response_body_bytes: new TextEncoder().encode(responseText).length,
+        }));
+        throw new Error("Email provider returned a non-JSON response (HTTP " + response.status + ").");
+      }
+      const providerMessage = result?.success === true ? null : describeEmailProviderRejection(result);
+      console.info(JSON.stringify({
+        event: "RENTAL_EMAIL_PROVIDER_RESPONSE",
+        template_code: code,
+        rental_id: rentalId,
+        http_status: response.status,
+        redirected: response.redirected,
+        response_content_type: response.headers.get("content-type"),
+        response_body_bytes: new TextEncoder().encode(responseText).length,
+        response_fields: result && typeof result === "object" ? Object.keys(result).slice(0, 20) : [],
+        provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
+        provider_success: result?.success === true,
+        provider_message: providerMessage,
+      }));
+      if (!response.ok) {
+        throw new Error("Email provider HTTP error: " + response.status +
+          (providerMessage ? " " + providerMessage : ""));
+      }
       if (result?.success !== true) {
         console.error(JSON.stringify({
           event: "RENTAL_EMAIL_PROVIDER_REJECTED",
@@ -374,9 +415,9 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
           rental_id: rentalId,
           http_status: response.status,
           provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
-          provider_message: describeEmailProviderRejection(result),
+          provider_message: providerMessage,
         }));
-        throw new Error(describeEmailProviderRejection(result));
+        throw new Error(providerMessage || "Email provider rejected the message.");
       }
     } else await sendEmail(recipient, subject, html);
     const { error } = await admin.rpc("finish_rental_email", { p_log_id: logId, p_success: true, p_error: null });
