@@ -123,70 +123,44 @@ export type RentalEmailAttachmentDiagnostics = {
   name: string;
   mime_type: string;
   base64_characters: number;
-  decoded_bytes: number | null;
+  decoded_bytes: number;
   name_valid: boolean;
   mime_valid: boolean;
   base64_valid: boolean;
   pdf_header_valid: boolean;
-  pdf_eof_valid: boolean;
-  sha256_prefix: string | null;
   valid: boolean;
 };
 
 /**
- * Validates attachment metadata and the actual decoded PDF bytes before they
- * are sent to the external mail provider. Only metadata and a short checksum
- * are returned; document contents are never logged.
+ * Lightweight metadata validation. The PDF bytes are already produced by the
+ * local PDF generator; decoding every Base64 attachment again and hashing it
+ * caused avoidable CPU and memory pressure in the Edge Function.
  */
-export async function inspectRentalEmailAttachment(
+export function inspectRentalEmailAttachment(
   file: RentalEmailAttachment,
-): Promise<RentalEmailAttachmentDiagnostics> {
+): RentalEmailAttachmentDiagnostics {
   const name = typeof file?.name === "string" ? file.name : "";
   const mimeType = typeof file?.mimeType === "string" ? file.mimeType : "";
   const base64 = typeof file?.base64 === "string" ? file.base64 : "";
-  const nameValid = /^[a-zA-Z0-9._-]{1,100}\.pdf$/i.test(name);
+  const nameValid = /^[a-zA-Z0-9._-]{1,100}\\.pdf$/i.test(name);
   const mimeValid = mimeType === "application/pdf";
-  let binary = "";
-  let base64Valid = false;
-  let pdfHeaderValid = false;
-  let pdfEofValid = false;
-  let decodedBytes: Uint8Array | null = null;
-  let sha256Prefix: string | null = null;
-
-  if (base64.length > 0 && base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(base64)) {
-    try {
-      binary = atob(base64);
-      base64Valid = btoa(binary) === base64;
-      if (base64Valid) {
-        decodedBytes = new Uint8Array(binary.length);
-        for (let index = 0; index < binary.length; index++) {
-          decodedBytes[index] = binary.charCodeAt(index);
-        }
-        pdfHeaderValid = binary.slice(0, 5) === "%PDF-";
-        pdfEofValid = binary.slice(Math.max(0, binary.length - 2048)).includes("%%EOF");
-        const digestInput = new ArrayBuffer(decodedBytes.length);
-        new Uint8Array(digestInput).set(decodedBytes);
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", digestInput));
-        sha256Prefix = Array.from(digest.slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
-      }
-    } catch {
-      base64Valid = false;
-      decodedBytes = null;
-    }
-  }
+  const base64Valid = base64.length > 0 &&
+    base64.length % 4 === 0 &&
+    /^[A-Za-z0-9+/]*={0,2}$/.test(base64);
+  const pdfHeaderValid = base64.startsWith("JVBERi0");
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+  const decodedBytes = base64Valid ? Math.max(0, Math.floor(base64.length * 3 / 4) - padding) : 0;
 
   return {
     name,
     mime_type: mimeType,
     base64_characters: base64.length,
-    decoded_bytes: decodedBytes?.length ?? null,
+    decoded_bytes: decodedBytes,
     name_valid: nameValid,
     mime_valid: mimeValid,
     base64_valid: base64Valid,
     pdf_header_valid: pdfHeaderValid,
-    pdf_eof_valid: pdfEofValid,
-    sha256_prefix: sha256Prefix,
-    valid: nameValid && mimeValid && base64Valid && pdfHeaderValid && pdfEofValid && Boolean(decodedBytes?.length),
+    valid: nameValid && mimeValid && base64Valid && pdfHeaderValid && decodedBytes > 0,
   };
 }
 
