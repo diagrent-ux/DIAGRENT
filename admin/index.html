@@ -854,7 +854,22 @@ async function sendRentalDocumentsAfterContract(inquiryId){
    return true;
   }
   throw new Error(data?.error||'Nie udało się wysłać pakietu dokumentów.');
- }catch(e){console.error('DIAGRENT — wysyłka pakietu dokumentów:',e);notice('Umowa jest gotowa, ale pakiet dokumentów nie został wysłany: '+(e.message||e),false);return false;}
+ }catch(e){
+  console.error('DIAGRENT — wysyłka pakietu dokumentów:',e);
+  let errorMessage=e?.message||String(e)||'Nieznany błąd wysyłki.';
+  const response=e?.context;
+  if(response&&typeof response.clone==='function'){
+   try{
+    const payload=await response.clone().json();
+    if(typeof payload?.error==='string'&&payload.error.trim())errorMessage=payload.error.trim();
+    else if(typeof payload?.message==='string'&&payload.message.trim())errorMessage=payload.message.trim();
+   }catch(parseError){
+    console.warn('DIAGRENT — nie udało się odczytać szczegółów odpowiedzi Edge Function:',parseError);
+   }
+  }
+  notice('Umowa jest gotowa, ale pakiet dokumentów nie został wysłany: '+errorMessage,false);
+  return false;
+ }
 }
 async function printRentalContract(x,productName){
  if(!x)return;
