@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
+import { inspectRentalEmailAttachment, sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 import { buildRentalDocumentEmailAttachments } from "../_shared/rental-documents-pdf.ts";
 
 const configuredSiteOrigin = (Deno.env.get("SITE_ORIGIN") ?? "").trim().replace(/\/$/, "");
@@ -97,9 +97,6 @@ Deno.serve(async (req) => {
       }, 200, req);
     }
 
-    const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
-    if (attachments.length !== 5) throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
-
     // Prefer the latest product row, but retain the embedded relation as a
     // fallback so a nested PostgREST response cannot silently hide manual_path.
     const relatedProduct = Array.isArray(rental.products) ? rental.products[0] : rental.products;
@@ -119,6 +116,8 @@ Deno.serve(async (req) => {
     }
 
     let manualAttachmentName: string | null = null;
+    let manualAttachment: { name: string; mimeType: string; base64: string } | null = null;
+    let manualAttachmentWarning: string | null = null;
     if (product?.manual_path) {
       if (!productId) throw new Error("Produkt ma przypisaną instrukcję, ale wynajem nie zawiera identyfikatora produktu.");
       const manualPath = String(product.manual_path);
@@ -136,8 +135,31 @@ Deno.serve(async (req) => {
         binary += String.fromCharCode(...manualBytes.subarray(offset, Math.min(offset + 0x8000, manualBytes.length)));
       }
       const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
-      manualAttachmentName = productName + "-instrukcja.pdf";
-      attachments.push({ name: manualAttachmentName, mimeType: "application/pdf", base64: btoa(binary) });
+      manualAttachment = {
+        name: productName + "-instrukcja.pdf",
+        mimeType: "application/pdf",
+        base64: btoa(binary),
+      };
+      const manualInspection = await inspectRentalEmailAttachment(manualAttachment);
+      console.info(JSON.stringify({
+        event: "RENTAL_PRODUCT_MANUAL_VALIDATION",
+        rental_id: rentalId,
+        product_id: productId,
+        ...manualInspection,
+      }));
+      if (manualInspection.valid) {
+        manualAttachmentName = manualAttachment.name;
+      } else {
+        manualAttachmentWarning = "Instrukcja produktu nie przeszła kontroli integralności PDF i nie została dołączona. Wysłano pakiet dokumentów bez instrukcji.";
+        console.warn(JSON.stringify({
+          event: "RENTAL_PRODUCT_MANUAL_SKIPPED",
+          rental_id: rentalId,
+          product_id: productId,
+          reason: "manual_attachment_failed_pdf_validation",
+          diagnostics: manualInspection,
+        }));
+        manualAttachment = null;
+      }
     } else {
       console.warn(JSON.stringify({
         event: "RENTAL_PRODUCT_MANUAL_NOT_FOUND",
@@ -146,6 +168,46 @@ Deno.serve(async (req) => {
         relation_present: Boolean(relatedProduct),
         manual_path_present: Boolean(relatedProduct?.manual_path),
       }));
+    }
+
+    // Build the safety document only after we know whether the manual really
+    // passed validation, so its wording matches the files actually attached.
+    let attachments = await buildRentalDocumentEmailAttachments(
+      rental,
+      lessor,
+      data.document_data,
+      Boolean(manualAttachment),
+    );
+    if (attachments.length !== 5) {
+      throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
+    }
+    if (manualAttachment) attachments.push(manualAttachment);
+
+    const attachmentDiagnostics = await Promise.all(
+      attachments.map((file) => inspectRentalEmailAttachment(file)),
+    );
+    console.info(JSON.stringify({
+      event: "RENTAL_DOCUMENT_ATTACHMENTS_VALIDATED",
+      rental_id: rentalId,
+      attachment_count: attachmentDiagnostics.length,
+      valid_count: attachmentDiagnostics.filter((item) => item.valid).length,
+      invalid_count: attachmentDiagnostics.filter((item) => !item.valid).length,
+      attachments: attachmentDiagnostics,
+    }));
+
+    const invalidRequiredAttachments = attachmentDiagnostics.filter(
+      (item) => !item.valid && (!manualAttachment || item.name !== manualAttachment.name),
+    );
+    if (invalidRequiredAttachments.length) {
+      throw new Error("Lokalna kontrola PDF wykryła nieprawidłowe dokumenty: " +
+        invalidRequiredAttachments.map((item) => item.name + " (" +
+          [
+            !item.name_valid ? "nazwa" : "",
+            !item.mime_valid ? "MIME" : "",
+            !item.base64_valid ? "Base64" : "",
+            !item.pdf_header_valid ? "nagłówek PDF" : "",
+            !item.pdf_eof_valid ? "zakończenie PDF" : "",
+          ].filter(Boolean).join(", ") + ")").join("; "));
     }
 
     console.info(JSON.stringify({
@@ -158,34 +220,85 @@ Deno.serve(async (req) => {
       attachment_names: attachments.map((file) => file.name),
     }));
 
-    let totalBytes = 0;
-    for (const file of attachments) {
-      if (file.mimeType !== "application/pdf" || !file.base64 || !/^[a-zA-Z0-9._-]{1,100}\.pdf$/i.test(file.name)) {
-        throw new Error("Wygenerowany załącznik PDF jest nieprawidłowy.");
-      }
-      totalBytes += Math.floor(file.base64.length * 3 / 4);
-    }
+    const totalBytes = attachmentDiagnostics.reduce(
+      (sum, item) => sum + (item.decoded_bytes || 0),
+      0,
+    );
     if (totalBytes > 25 * 1024 * 1024) {
       return reply({ success: false, error: "Załączniki przekraczają limit 25 MB." }, 413, req);
     }
 
-    const result = await sendRentalTemplateEmail(
-      admin,
-      rentalId,
-      "documents",
-      "documents:" + rentalId + ":" + requestId,
-      attachments,
-    );
+    let sentAttachments = attachments;
+    let result: any;
+    try {
+      result = await sendRentalTemplateEmail(
+        admin,
+        rentalId,
+        "documents",
+        "documents:" + rentalId + ":" + requestId,
+        attachments,
+      );
+    } catch (sendError) {
+      const isProviderAttachmentRejection = /invalid attachments/i.test(describeError(sendError));
+      if (!manualAttachment || !isProviderAttachmentRejection) throw sendError;
+
+      // The manual is optional; if the provider rejects the combined set, retry
+      // the five mandatory customer documents without the optional manual.
+      console.warn(JSON.stringify({
+        event: "RENTAL_DOCUMENTS_RETRY_WITHOUT_MANUAL",
+        rental_id: rentalId,
+        original_attachment_count: attachments.length,
+        original_manual_name: manualAttachment.name,
+        provider_error: describeError(sendError),
+      }));
+      const fallbackAttachments = await buildRentalDocumentEmailAttachments(
+        rental,
+        lessor,
+        data.document_data,
+        false,
+      );
+      const fallbackDiagnostics = await Promise.all(
+        fallbackAttachments.map((file) => inspectRentalEmailAttachment(file)),
+      );
+      console.info(JSON.stringify({
+        event: "RENTAL_DOCUMENTS_FALLBACK_VALIDATED",
+        rental_id: rentalId,
+        attachment_count: fallbackDiagnostics.length,
+        valid_count: fallbackDiagnostics.filter((item) => item.valid).length,
+        invalid_count: fallbackDiagnostics.filter((item) => !item.valid).length,
+        attachments: fallbackDiagnostics,
+      }));
+      if (fallbackAttachments.length !== 5 || fallbackDiagnostics.some((item) => !item.valid)) {
+        throw new Error("Pakiet pięciu dokumentów nie przeszedł lokalnej kontroli PDF po pominięciu instrukcji.");
+      }
+      result = await sendRentalTemplateEmail(
+        admin,
+        rentalId,
+        "documents",
+        "documents:" + rentalId + ":" + requestId + ":without-manual",
+        fallbackAttachments,
+      );
+      sentAttachments = fallbackAttachments;
+      manualAttachmentName = null;
+      manualAttachment = null;
+      manualAttachmentWarning = "Dostawca poczty odrzucił zestaw z instrukcją, dlatego wysłano pięć dokumentów obowiązkowych bez instrukcji. Przekaż instrukcję klientowi przy wydaniu sprzętu.";
+      console.warn(JSON.stringify({
+        event: "RENTAL_DOCUMENTS_FALLBACK_SENT_WITHOUT_MANUAL",
+        rental_id: rentalId,
+        fallback_attachment_count: sentAttachments.length,
+      }));
+    }
     if (result.duplicate) {
       if (result.status === "sent") return reply({ success: true, already_sent: true, message: "Pakiet dokumentów został już wcześniej wysłany." }, 200, req);
       return reply({ success: false, already_sent: false, error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości." }, 409, req);
     }
     return reply({
       success: true,
-      attachment_count: attachments.length,
+      attachment_count: sentAttachments.length,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
-      attachment_names: attachments.map((file) => file.name),
+      manual_attachment_warning: manualAttachmentWarning,
+      attachment_names: sentAttachments.map((file) => file.name),
     }, 200, req);
   } catch (error) {
     console.error("send-rental-documents", error);

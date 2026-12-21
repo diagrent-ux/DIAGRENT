@@ -82,6 +82,29 @@ export function describeEmailProviderRejection(result: unknown): string {
   for (const key of ["error", "message", "details", "reason", "description", "error_description"]) {
     append(response[key]);
   }
+  for (const key of ["attachment_errors", "attachmentErrors", "invalid_attachments", "invalidAttachments"]) {
+    const entries = response[key];
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries.slice(0, 10)) {
+      if (typeof entry === "string") {
+        append(entry);
+        continue;
+      }
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const item = entry as Record<string, unknown>;
+      const name = typeof item.name === "string" ? item.name.slice(0, 100) : "";
+      const reason = item.message ?? item.error ?? item.reason ?? item.description;
+      let reasonText = "";
+      if (typeof reason === "string") reasonText = reason.trim().slice(0, 300);
+      else if (reason && typeof reason === "object" && !Array.isArray(reason)) {
+        const nested = reason as Record<string, unknown>;
+        const candidate = nested.message ?? nested.error ?? nested.reason;
+        if (typeof candidate === "string") reasonText = candidate.trim().slice(0, 300);
+      }
+      if (name && reasonText) append(name + ": " + reasonText);
+      else if (reasonText) append(reasonText);
+    }
+  }
 
   const providerCode = typeof response.code === "string" && response.code.trim()
     ? response.code.trim().slice(0, 80)
@@ -95,6 +118,78 @@ export function describeEmailProviderRejection(result: unknown): string {
 
 
 export type RentalEmailAttachment = { name: string; mimeType: string; base64: string };
+
+export type RentalEmailAttachmentDiagnostics = {
+  name: string;
+  mime_type: string;
+  base64_characters: number;
+  decoded_bytes: number | null;
+  name_valid: boolean;
+  mime_valid: boolean;
+  base64_valid: boolean;
+  pdf_header_valid: boolean;
+  pdf_eof_valid: boolean;
+  sha256_prefix: string | null;
+  valid: boolean;
+};
+
+/**
+ * Validates attachment metadata and the actual decoded PDF bytes before they
+ * are sent to the external mail provider. Only metadata and a short checksum
+ * are returned; document contents are never logged.
+ */
+export async function inspectRentalEmailAttachment(
+  file: RentalEmailAttachment,
+): Promise<RentalEmailAttachmentDiagnostics> {
+  const name = typeof file?.name === "string" ? file.name : "";
+  const mimeType = typeof file?.mimeType === "string" ? file.mimeType : "";
+  const base64 = typeof file?.base64 === "string" ? file.base64 : "";
+  const nameValid = /^[a-zA-Z0-9._-]{1,100}\.pdf$/i.test(name);
+  const mimeValid = mimeType === "application/pdf";
+  let binary = "";
+  let base64Valid = false;
+  let pdfHeaderValid = false;
+  let pdfEofValid = false;
+  let decodedBytes: Uint8Array | null = null;
+  let sha256Prefix: string | null = null;
+
+  if (base64.length > 0 && base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(base64)) {
+    try {
+      binary = atob(base64);
+      base64Valid = btoa(binary) === base64;
+      if (base64Valid) {
+        decodedBytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index++) {
+          decodedBytes[index] = binary.charCodeAt(index);
+        }
+        pdfHeaderValid = binary.slice(0, 5) === "%PDF-";
+        pdfEofValid = binary.slice(Math.max(0, binary.length - 2048)).includes("%%EOF");
+        const digestInput = new ArrayBuffer(decodedBytes.length);
+        new Uint8Array(digestInput).set(decodedBytes);
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", digestInput));
+        sha256Prefix = Array.from(digest.slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+    } catch {
+      base64Valid = false;
+      decodedBytes = null;
+    }
+  }
+
+  return {
+    name,
+    mime_type: mimeType,
+    base64_characters: base64.length,
+    decoded_bytes: decodedBytes?.length ?? null,
+    name_valid: nameValid,
+    mime_valid: mimeValid,
+    base64_valid: base64Valid,
+    pdf_header_valid: pdfHeaderValid,
+    pdf_eof_valid: pdfEofValid,
+    sha256_prefix: sha256Prefix,
+    valid: nameValid && mimeValid && base64Valid && pdfHeaderValid && pdfEofValid && Boolean(decodedBytes?.length),
+  };
+}
+
 
 /**
  * Builds message content from the exact attachments and saved review URL that
@@ -115,7 +210,7 @@ export function buildRentalEmailSupplement(
       : "";
     const manualStatus = manual
       ? "Do wiadomości dołączono instrukcję producenta: <b>" + escapeHtml(manual.name) + "</b>."
-      : "Do produktu nie znaleziono przypisanej instrukcji obsługi w formacie PDF. Jeżeli instrukcja jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
+      : "Instrukcja producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
     return '<div style="margin:18px 0 0;padding:14px 16px;background:#f8f5f0;border:1px solid #e8e1d8;border-radius:9px">' +
       '<p style="margin:0"><b>Załączniki:</b> do wiadomości dołączono ' + countLabel + '.</p>' +
       list +
@@ -284,19 +379,60 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     if (attachments?.length) {
       const endpoint = Deno.env.get("GOOGLE_APPS_SCRIPT_URL"), secret = Deno.env.get("DIAGRENT_MAIL_SECRET");
       if (!endpoint || !secret) throw new Error("Email service is not configured");
+      const requestPayload = { secret, to: recipient, subject, html, attachments };
+      const requestBody = JSON.stringify(requestPayload);
+      const attachmentMetadata = attachments.map((file) => ({
+        name: file.name,
+        mime_type: file.mimeType,
+        base64_characters: file.base64.length,
+        estimated_bytes: Math.floor(file.base64.length * 3 / 4),
+      }));
       console.info(JSON.stringify({
         event: "RENTAL_EMAIL_ATTACHMENTS_SUBMITTED",
         template_code: code,
         rental_id: rentalId,
         attachment_count: attachments.length,
-        attachment_names: attachments.map((file) => file.name),
+        attachment_metadata: attachmentMetadata,
+        request_body_bytes: new TextEncoder().encode(requestBody).length,
       }));
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ secret, to: recipient, subject, html, attachments }), redirect: "follow",
+        body: requestBody, redirect: "follow",
       });
-      if (!response.ok) throw new Error("Email provider HTTP error: " + response.status);
-      const result = await response.json();
+      const responseText = await response.text();
+      let result: any = null;
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        console.error(JSON.stringify({
+          event: "RENTAL_EMAIL_PROVIDER_NON_JSON_RESPONSE",
+          template_code: code,
+          rental_id: rentalId,
+          http_status: response.status,
+          redirected: response.redirected,
+          response_content_type: response.headers.get("content-type"),
+          response_body_bytes: new TextEncoder().encode(responseText).length,
+        }));
+        throw new Error("Email provider returned a non-JSON response (HTTP " + response.status + ").");
+      }
+      const providerMessage = result?.success === true ? null : describeEmailProviderRejection(result);
+      console.info(JSON.stringify({
+        event: "RENTAL_EMAIL_PROVIDER_RESPONSE",
+        template_code: code,
+        rental_id: rentalId,
+        http_status: response.status,
+        redirected: response.redirected,
+        response_content_type: response.headers.get("content-type"),
+        response_body_bytes: new TextEncoder().encode(responseText).length,
+        response_fields: result && typeof result === "object" ? Object.keys(result).slice(0, 20) : [],
+        provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
+        provider_success: result?.success === true,
+        provider_message: providerMessage,
+      }));
+      if (!response.ok) {
+        throw new Error("Email provider HTTP error: " + response.status +
+          (providerMessage ? " " + providerMessage : ""));
+      }
       if (result?.success !== true) {
         console.error(JSON.stringify({
           event: "RENTAL_EMAIL_PROVIDER_REJECTED",
@@ -304,9 +440,9 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
           rental_id: rentalId,
           http_status: response.status,
           provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
-          provider_message: describeEmailProviderRejection(result),
+          provider_message: providerMessage,
         }));
-        throw new Error(describeEmailProviderRejection(result));
+        throw new Error(providerMessage || "Email provider rejected the message.");
       }
     } else await sendEmail(recipient, subject, html);
     const { error } = await admin.rpc("finish_rental_email", { p_log_id: logId, p_success: true, p_error: null });

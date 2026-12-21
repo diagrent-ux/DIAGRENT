@@ -925,7 +925,9 @@ async function sendRentalDocumentsAfterContract(inquiryId){
    if(data.already_sent){notice('Pakiet dokumentów był już wcześniej wysłany. Nie wysłano kolejnej kopii.');return true;}
    const manualInfo=data.manual_attachment_included
     ? ' Instrukcja obsługi została dołączona: '+String(data.manual_attachment_name||'instrukcja PDF')+'.'
-    : ' Uwaga: nie odnaleziono przypisanej instrukcji PDF — wysłano sam pakiet dokumentów.';
+    : data.manual_attachment_warning
+     ? ' Uwaga: '+String(data.manual_attachment_warning)
+     : ' Uwaga: nie odnaleziono przypisanej instrukcji PDF — wysłano sam pakiet dokumentów.';
    notice('Po otwarciu umowy wysłano klientowi '+Number(data.attachment_count||5)+' plików PDF (bez umowy).'+manualInfo);
    return true;
   }
