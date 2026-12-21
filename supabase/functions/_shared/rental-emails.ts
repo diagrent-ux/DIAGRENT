@@ -108,6 +108,36 @@ export function buildRentalEmailSupplement(
   return "";
 }
 
+
+/**
+ * Removes legacy content that must not appear in the relevant customer emails,
+ * including blocks retained in older or admin-edited database templates.
+ */
+export function prepareRentalEmailBody(code: RentalEmailCode, htmlBody: string): string {
+  let body = htmlBody;
+
+  if (code === "documents") {
+    body = body.replace(/<p\\b[^>]*>[\\s\\S]*?<\\/p>/gi, (paragraph) => {
+      const text = paragraph.replace(/<[^>]*>/g, " ");
+      const isLegacyManualNotice =
+        /jeżeli do produktu przypisano instrukcję producenta/i.test(text) &&
+        /przy wydaniu sprzętu/i.test(text);
+      return isLegacyManualNotice ? "" : paragraph;
+    });
+  }
+
+  if (code === "completion") {
+    body = body.replace(/<(p|tr)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, (block) => {
+      const isPickupAddressBlock =
+        /\\{\\{\\s*pickup_place\\s*\\}\\}|adres odbioru|miejsce odbioru|odbiór i zwrot/i.test(block);
+      return isPickupAddressBlock ? "" : block;
+    });
+    body = body.replace(/\\{\\{\\s*pickup_place\\s*\\}\\}/gi, "");
+  }
+
+  return body;
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
@@ -174,7 +204,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     review_url: String(emailSettings?.review_url || ""),
   };
   const render = (source: string) => source.replace(/{{\s*([a-z_]+)\s*}}/gi, (_m, key) => escapeHtml(vars[String(key).toLowerCase()] ?? ""));
-  let bodyTemplate = template.html_body;
+  let bodyTemplate = prepareRentalEmailBody(code, template.html_body);
   if (code === "documents") {
     bodyTemplate = bodyTemplate
       .replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.", "{{pickup_place}}")
