@@ -36,7 +36,7 @@ Deno.test("documents email explicitly says when no instruction is included", () 
     attachment("Regulamin-wynajmu.pdf"),
   ]);
 
-  if (!html.includes("nie znaleziono przypisanej instrukcji obsługi")) {
+  if (!html.includes("Instrukcja producenta nie została dołączona do tej wiadomości")) {
     throw new Error("The email should not claim a missing manual was attached.");
   }
 });
