@@ -183,9 +183,7 @@ Deno.serve(async (req) => {
     }
     if (manualAttachment) attachments.push(manualAttachment);
 
-    const attachmentDiagnostics = await Promise.all(
-      attachments.map((file) => inspectRentalEmailAttachment(file)),
-    );
+    const attachmentDiagnostics = attachments.map((file) => inspectRentalEmailAttachment(file));
     console.info(JSON.stringify({
       event: "RENTAL_DOCUMENT_ATTACHMENTS_VALIDATED",
       rental_id: rentalId,
@@ -257,9 +255,7 @@ Deno.serve(async (req) => {
         data.document_data,
         false,
       );
-      const fallbackDiagnostics = await Promise.all(
-        fallbackAttachments.map((file) => inspectRentalEmailAttachment(file)),
-      );
+      const fallbackDiagnostics = fallbackAttachments.map((file) => inspectRentalEmailAttachment(file));
       console.info(JSON.stringify({
         event: "RENTAL_DOCUMENTS_FALLBACK_VALIDATED",
         rental_id: rentalId,
