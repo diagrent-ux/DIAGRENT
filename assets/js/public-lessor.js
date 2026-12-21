@@ -8,24 +8,43 @@
     document.querySelectorAll('[data-lessor-email-link], [data-site-email-link]').forEach(node => {
       if (value) {
         node.href = "mailto:" + value;
-        if (node.hasAttribute("data-site-email-link")) node.textContent = value;
+        if (!node.hasAttribute("data-site-email-button")) node.textContent = value;
       } else {
         node.removeAttribute("href");
-        node.textContent = "Nie uzupełniono";
+        if (!node.hasAttribute("data-site-email-button")) node.textContent = "Nie uzupełniono";
       }
     });
   };
   const setPhone = value => {
     document.querySelectorAll("[data-site-phone-link], [data-site-whatsapp-link]").forEach(node => {
       if (value) {
-        node.href = node.hasAttribute("data-site-whatsapp-link") ? "https://wa.me/" + String(value).replace(/\\D/g, "") : "tel:" + String(value).replace(/[^+\\d]/g, "");
-        node.textContent = value;
+        node.href = node.hasAttribute("data-site-whatsapp-link")
+          ? "https://wa.me/" + String(value).replace(/\D/g, "")
+          : "tel:" + String(value).replace(/[^\d+]/g, "");
+        if (!node.hasAttribute("data-site-whatsapp-link")) node.textContent = value;
       } else {
         node.removeAttribute("href");
-        node.textContent = "Nie uzupełniono";
+        if (!node.hasAttribute("data-site-whatsapp-link")) node.textContent = "Nie uzupełniono";
       }
     });
   };
+  async function loadFacebookLink(db) {
+    const links = document.querySelectorAll("[data-site-facebook-link]");
+    if (!links.length) return;
+    links.forEach(node => { node.hidden = true; node.removeAttribute("href"); });
+    try {
+      const { data, error } = await db.rpc("public_contact_links");
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      const value = String(row?.facebook_url || "").trim();
+      if (!value) return;
+      const url = new URL(value);
+      if (url.protocol !== "https:" || !/(^|\.)facebook\.com$/i.test(url.hostname)) return;
+      links.forEach(node => { node.href = url.href; node.hidden = false; });
+    } catch (error) {
+      console.warn("DIAGRENT public Facebook link unavailable", error);
+    }
+  }
   async function load() {
     try {
       if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) throw new Error("Brak konfiguracji połączenia.");
@@ -37,6 +56,7 @@
       ["full_name", "email", "phone", "pickup_place"].forEach(key => setText(key, row[key]));
       setEmail(row.email);
       setPhone(row.phone);
+      void loadFacebookLink(db);
       document.querySelectorAll("[data-lessor-loading]").forEach(node => { node.hidden = true; });
       document.querySelectorAll("[data-lessor-error]").forEach(node => { node.hidden = true; });
     } catch (error) {
