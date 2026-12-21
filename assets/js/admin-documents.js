@@ -35,6 +35,7 @@ function loadRental(){
  set('price',x.total_price);set('deposit',x.deposit);
  set('number','DR/'+new Date(x.created_at||Date.now()).getFullYear()+'/'+String(x.id).slice(0,8).toUpperCase());
  set('notes',x.notes||'');
+ set('place',x.pickup_place||$('default-pickup-place')?.value||'');
  $('doc-status').textContent='Wczytano dane wynajmu. Uzupełnij brakujące dane klienta i stan wyposażenia.';
 }
 function readData(){
