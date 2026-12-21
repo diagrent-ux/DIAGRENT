@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: rental, error: rentalError } = await admin.from("rental_inquiries")
-      .select("*,products(name,serial_number,manual_path)").eq("id", rentalId).single();
+      .select("*,products(id,name,serial_number,manual_path)").eq("id", rentalId).single();
     if (rentalError || !rental || !["confirmed", "completed"].includes(rental.status)) {
       return reply({
         success: false,
@@ -83,23 +83,35 @@ Deno.serve(async (req) => {
     const attachments = await buildRentalDocumentEmailAttachments(rental, lessor, data.document_data);
     if (attachments.length !== 5) throw new Error("Nie udało się wygenerować kompletu pięciu dokumentów PDF.");
 
-    // Read the product row separately instead of relying only on the embedded
-    // PostgREST relation. This ensures the latest saved manual_path is used.
+    // Prefer the latest product row, but retain the embedded relation as a
+    // fallback so a nested PostgREST response cannot silently hide manual_path.
     const relatedProduct = Array.isArray(rental.products) ? rental.products[0] : rental.products;
+    const productId = String(rental.product_id || relatedProduct?.id || "");
     let product = relatedProduct;
-    if (rental.product_id) {
+    if (productId) {
       const { data: productRecord, error: productLookupError } = await admin.from("products")
-        .select("name,manual_path").eq("id", rental.product_id).maybeSingle();
-      if (productLookupError) throw productLookupError;
-      if (productRecord) product = productRecord;
+        .select("id,name,manual_path").eq("id", productId).maybeSingle();
+      if (productLookupError) throw new Error("Nie udało się odczytać instrukcji przypisanej do produktu: " + describeError(productLookupError));
+      if (productRecord) {
+        product = {
+          ...relatedProduct,
+          ...productRecord,
+          manual_path: productRecord.manual_path || relatedProduct?.manual_path || null,
+        };
+      }
     }
+
+    let manualAttachmentName: string | null = null;
     if (product?.manual_path) {
+      if (!productId) throw new Error("Produkt ma przypisaną instrukcję, ale wynajem nie zawiera identyfikatora produktu.");
       const manualPath = String(product.manual_path);
-      if (!manualPath.startsWith(String(rental.product_id) + "/") || !/^[a-zA-Z0-9._/-]+\.pdf$/i.test(manualPath)) {
+      if (!manualPath.startsWith(productId + "/") || !/^[a-zA-Z0-9._/-]+\.pdf$/i.test(manualPath)) {
         throw new Error("Nieprawidłowa ścieżka instrukcji przypisanej do produktu.");
       }
       const { data: manualFile, error: manualError } = await admin.storage.from("product-manuals").download(manualPath);
-      if (manualError || !manualFile) throw new Error("Nie udało się pobrać instrukcji produktu: " + (manualError?.message || "brak pliku"));
+      if (manualError || !manualFile) {
+        throw new Error("Nie udało się pobrać przypisanej instrukcji produktu: " + (manualError?.message || "brak pliku"));
+      }
       if (manualFile.size > 10 * 1024 * 1024) throw new Error("Instrukcja produktu przekracza limit 10 MB.");
       const manualBytes = new Uint8Array(await manualFile.arrayBuffer());
       let binary = "";
@@ -107,10 +119,27 @@ Deno.serve(async (req) => {
         binary += String.fromCharCode(...manualBytes.subarray(offset, Math.min(offset + 0x8000, manualBytes.length)));
       }
       const productName = String(product.name || "Instrukcja").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
-      attachments.push({ name: productName + "-instrukcja.pdf", mimeType: "application/pdf", base64: btoa(binary) });
+      manualAttachmentName = productName + "-instrukcja.pdf";
+      attachments.push({ name: manualAttachmentName, mimeType: "application/pdf", base64: btoa(binary) });
     } else {
-      console.warn("send-rental-documents: no manufacturer manual assigned to product", rental.product_id);
+      console.warn(JSON.stringify({
+        event: "RENTAL_PRODUCT_MANUAL_NOT_FOUND",
+        rental_id: rentalId,
+        product_id: productId || null,
+        relation_present: Boolean(relatedProduct),
+        manual_path_present: Boolean(relatedProduct?.manual_path),
+      }));
     }
+
+    console.info(JSON.stringify({
+      event: "RENTAL_DOCUMENT_ATTACHMENTS_READY",
+      rental_id: rentalId,
+      product_id: productId || null,
+      manual_attachment_included: Boolean(manualAttachmentName),
+      manual_attachment_name: manualAttachmentName,
+      attachment_count: attachments.length,
+      attachment_names: attachments.map((file) => file.name),
+    }));
 
     let totalBytes = 0;
     for (const file of attachments) {
@@ -134,7 +163,13 @@ Deno.serve(async (req) => {
       if (result.status === "sent") return reply({ success: true, already_sent: true, message: "Pakiet dokumentów został już wcześniej wysłany." });
       return reply({ success: false, already_sent: false, error: "To żądanie wysyłki zostało już przetworzone. Odśwież historię wiadomości." }, 409);
     }
-    return reply({ success: true });
+    return reply({
+      success: true,
+      attachment_count: attachments.length,
+      manual_attachment_included: Boolean(manualAttachmentName),
+      manual_attachment_name: manualAttachmentName,
+      attachment_names: attachments.map((file) => file.name),
+    });
   } catch (error) {
     console.error("send-rental-documents", error);
     return reply({ success: false, error: describeError(error) }, 500);

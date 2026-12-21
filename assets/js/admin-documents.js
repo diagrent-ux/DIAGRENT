@@ -83,9 +83,19 @@ async function sendDocumentEmail(){
   };
   const send=async(allowResend)=>{const response=await fetch(window.DIAGRENT_SUPABASE_URL+'/functions/v1/send-rental-documents',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,'apikey':window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({rental_id:v('doc-rental-select'),request_id:crypto.randomUUID(),document_data,allow_resend:allowResend})});return {response,result:await response.json().catch(()=>({}))};};
   let outcome=await send(false);
-  if(outcome.result.already_sent&&confirm('Pakiet dokumentów był już wysłany do klienta. Czy na pewno wysłać go ponownie?'))outcome=await send(true);
+  if(outcome.result.already_sent){
+   if(!confirm('Pakiet dokumentów był już wcześniej wysłany do klienta. Czy na pewno wysłać go ponownie?')){
+    $('doc-status').textContent='Pakiet był już wcześniej wysłany. Nie wykonano ponownej wysyłki.';
+    return;
+   }
+   outcome=await send(true);
+  }
   if(!outcome.response.ok||outcome.result.success!==true)throw new Error(outcome.result.error||'Nie udało się wysłać wiadomości.');
-  $('doc-status').textContent='Wysłano wiadomość do '+email+' z dokumentami PDF oraz instrukcją produktu (jeśli została przypisana). Historia wysyłek jest dostępna w Ustawieniach.';
+  const count=Number(outcome.result.attachment_count||5);
+  const manualInfo=outcome.result.manual_attachment_included
+   ? 'Dołączono instrukcję obsługi: '+String(outcome.result.manual_attachment_name||'instrukcja PDF')+'.'
+   : 'UWAGA: nie odnaleziono przypisanej instrukcji PDF — wiadomość zawiera wyłącznie pakiet dokumentów.';
+  $('doc-status').textContent='Wysłano wiadomość do '+email+'. Przekazano do wysyłki '+count+' plików PDF. '+manualInfo+' Szczegóły wysyłki są dostępne w Ustawieniach.';
  }catch(e){$('doc-status').textContent='Wysyłka nie powiodła się: '+(e.message||e); }
  finally{btn.disabled=false;btn.textContent=old;}
 }

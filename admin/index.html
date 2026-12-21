@@ -690,7 +690,14 @@ async function sendRentalDocumentsAfterContract(inquiryId){
  try{
   const {data,error}=await db.functions.invoke('send-rental-documents',{body:{rental_id:inquiryId,request_id:inquiryId}});
   if(error)throw error;
-  if(data?.success){notice(data.already_sent?'Pakiet dokumentów był już wcześniej wysłany.':'Po otwarciu umowy wysłano klientowi pakiet dokumentów (bez umowy).');return true;}
+  if(data?.success){
+   if(data.already_sent){notice('Pakiet dokumentów był już wcześniej wysłany. Nie wysłano kolejnej kopii.');return true;}
+   const manualInfo=data.manual_attachment_included
+    ? ' Instrukcja obsługi została dołączona: '+String(data.manual_attachment_name||'instrukcja PDF')+'.'
+    : ' Uwaga: nie odnaleziono przypisanej instrukcji PDF — wysłano sam pakiet dokumentów.';
+   notice('Po otwarciu umowy wysłano klientowi '+Number(data.attachment_count||5)+' plików PDF (bez umowy).'+manualInfo);
+   return true;
+  }
   throw new Error(data?.error||'Nie udało się wysłać pakietu dokumentów.');
  }catch(e){console.error('DIAGRENT — wysyłka pakietu dokumentów:',e);notice('Umowa jest gotowa, ale pakiet dokumentów nie został wysłany: '+(e.message||e),false);return false;}
 }
