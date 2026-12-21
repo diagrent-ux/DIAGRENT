@@ -95,6 +95,7 @@ jobs:
             exit 1
           fi
           supabase functions deploy rental-inquiry --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy admin-create-manual-rental --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy contact-message --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy equipment-suggestion --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy change-rental-date --project-ref "erggabxyyzpkhbwzjwcs" --yes
