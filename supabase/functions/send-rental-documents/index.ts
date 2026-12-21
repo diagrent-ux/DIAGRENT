@@ -172,56 +172,9 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Recover manuals uploaded to the product folder even when an older admin
-    // save did not persist manual_path, or when that stored path is stale.
-    if (!manualAttachmentName && productId) {
-      const { data: storedFiles, error: listError } = await manualBucket.list(productId, {
-        limit: 100,
-        sortBy: { column: "created_at", order: "desc" },
-      });
-      if (listError) {
-        lastManualError = [lastManualError, "Nie udało się sprawdzić folderu instrukcji: " + listError.message]
-          .filter(Boolean).join(" | ");
-      } else {
-        for (const storedFile of storedFiles || []) {
-          const fileName = String(storedFile.name || "");
-          if (!/^[a-zA-Z0-9._-]{1,120}\.pdf$/i.test(fileName)) continue;
-          const candidatePath = productId + "/" + fileName;
-          if (!isSafeManualPath(candidatePath) || candidatePath === savedManualPath) continue;
-
-          const candidate = await downloadManual(candidatePath);
-          if (!candidate.ok) {
-            lastManualError = candidate.error || lastManualError;
-            continue;
-          }
-
-          const productName = String(product.name || "Instrukcja").normalize("NFKD")
-            .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
-          manualAttachmentName = productName + "-instrukcja.pdf";
-          let binary = "";
-          for (let offset = 0; offset < candidate.bytes.length; offset += 0x8000) {
-            binary += String.fromCharCode(...candidate.bytes.subarray(offset, Math.min(offset + 0x8000, candidate.bytes.length)));
-          }
-          attachments.push({ name: manualAttachmentName, mimeType: "application/pdf", base64: btoa(binary) });
-          manualAttachmentSource = "storage_folder_fallback";
-          manualAttachmentPath = candidatePath;
-          break;
-        }
-      }
-    }
-
     if (savedManualPath && !manualAttachmentName) {
       throw new Error("Nie udało się dołączyć instrukcji przypisanej do produktu: " +
         (lastManualError || "nie znaleziono prawidłowego pliku PDF w folderze produktu."));
-    }
-
-    if (!savedManualPath && manualAttachmentName) {
-      console.warn(JSON.stringify({
-        event: "RENTAL_PRODUCT_MANUAL_PATH_RECOVERED",
-        rental_id: rentalId,
-        product_id: productId,
-        manual_attachment_name: manualAttachmentName,
-      }));
     }
 
     if (!manualAttachmentName) {
