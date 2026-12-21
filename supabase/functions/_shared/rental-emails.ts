@@ -67,22 +67,17 @@ export function describeEmailProviderRejection(result: unknown): string {
 
   const response = result as Record<string, unknown>;
   const messages: string[] = [];
-  const append = (value: unknown) => {
-    if (typeof value === "string" && value.trim()) {
-      const message = value.trim().slice(0, 400);
+  function append(value: unknown): void {
+    let candidate = value;
+    if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+      const nested = candidate as Record<string, unknown>;
+      candidate = nested.message ?? nested.description ?? nested.reason ?? nested.error;
+    }
+    if (typeof candidate === "string" && candidate.trim()) {
+      const message = candidate.trim().slice(0, 400);
       if (!messages.includes(message)) messages.push(message);
-      return;
     }
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      const nested = value as Record<string, unknown>;
-      for (const key of ["message", "description", "reason", "error"]) {
-        if (typeof nested[key] === "string" && nested[key].trim()) {
-          append(nested[key]);
-          break;
-        }
-      }
-    }
-  };
+  }
 
   for (const key of ["error", "message", "details", "reason", "description", "error_description"]) {
     append(response[key]);
