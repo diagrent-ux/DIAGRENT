@@ -636,7 +636,7 @@ let pickupLocationsCache=[];
 function renderPickupLocations(){
  const body=$('pickup-locations-rows');if(!body)return;
  if(!pickupLocationsCache.length){body.innerHTML='<tr><td colspan="4">Brak lokalizacji. Dodaj pierwszy punkt odbioru poniżej.</td></tr>';return;}
- body.innerHTML=pickupLocationsCache.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.address)+'</td><td>'+(x.is_default?'<span class="pill">Domyślna</span>':x.active?'Aktywna':'Archiwalna')+'</td><td>'+(x.active?((x.is_default?'': '<button class="btn small secondary" data-pickup-action="default" data-id="'+esc(x.id)+'">Ustaw domyślną</button>')+(x.is_default?'':' <button class="btn small danger" data-pickup-action="archive" data-id="'+esc(x.id)+'">Archiwizuj</button>')):'—')+'</td></tr>').join('');
+ body.innerHTML=pickupLocationsCache.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.address)+'</td><td>'+(x.is_default?'<span class="pill">Domyślna</span>':x.active?'Aktywna':'Archiwalna')+'</td><td><button class="btn small secondary" data-pickup-action="rename" data-id="'+esc(x.id)+'">Zmień nazwę</button>'+(x.active?((x.is_default?'': ' <button class="btn small secondary" data-pickup-action="default" data-id="'+esc(x.id)+'">Ustaw domyślną</button>')+(x.is_default?'':' <button class="btn small danger" data-pickup-action="archive" data-id="'+esc(x.id)+'">Archiwizuj</button>')):'')+'</td></tr>').join('');
 }
 async function loadPickupLocations(){
  const status=$('pickup-location-status'),body=$('pickup-locations-rows');if(!body)return;
@@ -679,7 +679,18 @@ async function handlePickupLocationAction(event){
  const item=pickupLocationsCache.find(x=>x.id===btn.dataset.id);if(!item)return;
  btn.disabled=true;
  try{
-  if(btn.dataset.pickupAction==='default'){
+  if(btn.dataset.pickupAction==='rename'){
+   const value=prompt('Podaj nową nazwę lokalizacji:',item.name);
+   if(value===null)return;
+   const name=value.trim();
+   if(!name){alert('Nazwa lokalizacji nie może być pusta.');return;}
+   if(name.length>100){alert('Nazwa lokalizacji może mieć maksymalnie 100 znaków.');return;}
+   if(name===item.name)return;
+   const {error}=await db.from('pickup_locations').update({name,updated_at:new Date().toISOString()}).eq('id',item.id);
+   if(error)throw error;
+   await loadPickupLocations();
+   $('pickup-location-status').textContent='Zmieniono nazwę lokalizacji na „'+name+'”. Adres i istniejące zamówienia pozostały bez zmian.';
+  }else if(btn.dataset.pickupAction==='default'){
    const {error}=await db.rpc('set_default_pickup_location',{p_location_id:item.id});if(error)throw error;
    const {error:legacyError}=await db.from('lessor_settings').update({default_pickup_place:item.address,updated_at:new Date().toISOString()}).eq('id',1);
    if(legacyError)throw legacyError;
