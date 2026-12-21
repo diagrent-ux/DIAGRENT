@@ -212,6 +212,24 @@ td,th{border-bottom:1px solid #eee8e0}
  #dashboard .nav-icon{flex-basis:18px!important;width:18px!important;height:18px!important;font-size:10px!important}
 }
 
+
+/* Improve mobile menu readability without making the dashboard taller */
+@media(max-width:680px){
+ #dashboard .nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:3px!important;padding:8px!important}
+ #dashboard .nav-label{font-size:11.5px!important;line-height:1.15!important;padding:8px 7px 2px!important;letter-spacing:.11em!important}
+ #dashboard .nav button{min-height:40px!important;padding:6px 7px!important;gap:7px!important;font-size:14.5px!important;line-height:1.15!important;font-weight:750!important;white-space:normal!important}
+ #dashboard .nav-icon{flex:0 0 23px!important;width:23px!important;height:23px!important;font-size:12px!important}
+ #dashboard .stat{font-size:11.5px!important;line-height:1.2!important}
+ #dashboard .stat strong{font-size:22px!important;line-height:1.1!important;margin-top:3px!important}
+}
+@media(max-width:420px){
+ #dashboard .nav{column-gap:6px!important;row-gap:2px!important;padding:7px!important}
+ #dashboard .nav-label{font-size:11px!important;padding:7px 6px 2px!important}
+ #dashboard .nav button{min-height:39px!important;padding:5px 6px!important;font-size:13.5px!important;gap:6px!important}
+ #dashboard .nav-icon{flex-basis:22px!important;width:22px!important;height:22px!important;font-size:11px!important}
+ #dashboard .stat{font-size:11px!important}
+}
+
 </style>
 </head>
 <body>
