@@ -144,7 +144,7 @@ export async function inspectRentalEmailAttachment(
   const name = typeof file?.name === "string" ? file.name : "";
   const mimeType = typeof file?.mimeType === "string" ? file.mimeType : "";
   const base64 = typeof file?.base64 === "string" ? file.base64 : "";
-  const nameValid = /^[a-zA-Z0-9._-]{1,100}\\.pdf$/i.test(name);
+  const nameValid = /^[a-zA-Z0-9._-]{1,100}\.pdf$/i.test(name);
   const mimeValid = mimeType === "application/pdf";
   let binary = "";
   let base64Valid = false;
