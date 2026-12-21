@@ -189,7 +189,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     // rendered below from the value read directly from rental_email_settings.
     bodyTemplate = bodyTemplate
       .replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/gi, "")
-      .replace(/<p\b[^>]*>\s*<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>\s*<\/p>/gi, "");
+      .replace(/<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/gi, "");
   }
   const customerAddressBlock = vars.customer_address
     ? "<p><b>Adres klienta:</b> " + escapeHtml(vars.customer_address) + "</p>"
