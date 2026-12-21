@@ -21,6 +21,15 @@
     if (element) element.setAttribute(attribute, value);
   };
   const setRobots = value => setMeta('meta[name="robots"]', value);
+  const setCanonicalUrl = value => {
+    let element = document.querySelector('link[rel="canonical"]');
+    if (!element) {
+      element = document.createElement("link");
+      element.setAttribute("rel", "canonical");
+      document.head.appendChild(element);
+    }
+    element.setAttribute("href", value);
+  };
 
   function showError(message) {
     setRobots("noindex,nofollow");
@@ -99,7 +108,7 @@
       setMeta('meta[property="og:image"]', imageUrl);
       setMeta('meta[name="twitter:image"]', imageUrl);
     }
-    setMeta('link[rel="canonical"]', canonicalUrl, "href");
+    setCanonicalUrl(canonicalUrl);
 
     const bookingUrl = "katalog.html?product_id=" + encodeURIComponent(product.id) + "#zapytanie";
     const lines = detailLines(product);
@@ -146,6 +155,8 @@
     const structuredData = {
       "@context": "https://schema.org",
       "@type": "Product",
+      "@id": canonicalUrl + "#product",
+      "url": canonicalUrl,
       "name": product.name,
       "description": product.description || ("Wynajem " + product.name + " w Grodzisku Wielkopolskim."),
       "category": product.category || "Sprzęt do wynajmu",
