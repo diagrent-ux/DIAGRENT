@@ -31,6 +31,7 @@ jobs:
             supabase/functions/_shared/rental-emails.ts \
             supabase/functions/_shared/rental-documents-pdf.ts \
             supabase/functions/_shared/rental-documents-pdf.test.ts \
+            supabase/functions/_shared/rental-emails.test.ts \
             supabase/functions/contact-message/index.ts \
             supabase/functions/equipment-suggestion/index.ts \
             supabase/functions/service-inquiry/index.ts \
@@ -39,4 +40,6 @@ jobs:
             supabase/functions/confirm-rental/index.ts \
             supabase/functions/retry-notifications/index.ts \
             supabase/functions/send-rental-documents/index.ts
-          deno test --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org supabase/functions/_shared/rental-documents-pdf.test.ts
+          deno test --allow-env --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org \
+            supabase/functions/_shared/rental-documents-pdf.test.ts \
+            supabase/functions/_shared/rental-emails.test.ts
