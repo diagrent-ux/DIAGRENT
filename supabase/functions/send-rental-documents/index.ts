@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     }
 
     let manualAttachmentName: string | null = null;
-    let manualAttachmentSource: "saved_path" | "storage_folder_fallback" | null = null;
+    let manualAttachmentSource: "saved_path" | null = null;
     let manualAttachmentPath: string | null = null;
     const manualBucket = admin.storage.from("product-manuals");
     const savedManualPath = String(product?.manual_path || "").trim();
@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
 
     if (savedManualPath && !manualAttachmentName) {
       throw new Error("Nie udało się dołączyć instrukcji przypisanej do produktu: " +
-        (lastManualError || "nie znaleziono prawidłowego pliku PDF w folderze produktu."));
+        (lastManualError || "nie znaleziono prawidłowego pliku PDF pod zapisaną ścieżką."));
     }
 
     if (!manualAttachmentName) {
@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
         product_id: productId || null,
         relation_present: Boolean(relatedProduct),
         manual_path_present: Boolean(relatedProduct?.manual_path),
-        storage_list_error: lastManualError || null,
+        manual_download_error: lastManualError || null,
       }));
     }
 
