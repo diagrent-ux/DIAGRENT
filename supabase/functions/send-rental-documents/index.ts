@@ -114,23 +114,29 @@ Deno.serve(async (req) => {
       /^[a-zA-Z0-9._/-]+\.pdf$/i.test(path) &&
       !path.split("/").some((part) => part === "." || part === "..");
 
-    const downloadManual = async (path: string) => {
+    type ManualDownloadResult =
+      | { ok: true; file: Blob; bytes: Uint8Array }
+      | { ok: false; error: string };
+
+    const downloadManual = async (path: string): Promise<ManualDownloadResult> => {
       const { data: file, error } = await manualBucket.download(path);
-      if (error || !file) return { error: error?.message || "Plik nie został znaleziony." };
-      if (file.size > 10 * 1024 * 1024) return { error: "Instrukcja produktu przekracza limit 10 MB." };
+      if (error || !file) return { ok: false, error: error?.message || "Plik nie został znaleziony." };
+      if (file.size > 10 * 1024 * 1024) {
+        return { ok: false, error: "Instrukcja produktu przekracza limit 10 MB." };
+      }
 
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes.length < 5 || String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") {
-        return { error: "Zapisany plik instrukcji nie jest prawidłowym dokumentem PDF." };
+        return { ok: false, error: "Zapisany plik instrukcji nie jest prawidłowym dokumentem PDF." };
       }
-      return { file, bytes };
+      return { ok: true, file, bytes };
     };
 
     let lastManualError = "";
     if (savedManualPath) {
       if (isSafeManualPath(savedManualPath)) {
         const saved = await downloadManual(savedManualPath);
-        if ("file" in saved && "bytes" in saved) {
+        if (saved.ok) {
           const productName = String(product.name || "Instrukcja").normalize("NFKD")
             .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "Instrukcja";
           manualAttachmentName = productName + "-instrukcja.pdf";
@@ -167,7 +173,7 @@ Deno.serve(async (req) => {
           if (!isSafeManualPath(candidatePath) || candidatePath === savedManualPath) continue;
 
           const candidate = await downloadManual(candidatePath);
-          if (!("file" in candidate) || !("bytes" in candidate)) {
+          if (!candidate.ok) {
             lastManualError = candidate.error || lastManualError;
             continue;
           }
