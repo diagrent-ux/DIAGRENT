@@ -1,6 +1,7 @@
 import {
   buildRentalEmailSupplement,
   describeEmailProviderRejection,
+  inspectRentalEmailAttachment,
   type RentalEmailAttachment,
   prepareRentalEmailBody,
 } from "./rental-emails.ts";
@@ -137,5 +138,42 @@ Deno.test("email provider rejection does not serialize arbitrary response data",
 
   if (!message.includes("Email provider rejected the message.") || message.includes("must-not-be-exposed")) {
     throw new Error("Only explicit provider error fields should be surfaced.");
+  }
+});
+
+
+Deno.test("attachment inspection accepts canonical Base64 PDF metadata", async () => {
+  const binary = "%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\n%%EOF\\n";
+  const result = await inspectRentalEmailAttachment({
+    name: "Regulamin-wynajmu.pdf",
+    mimeType: "application/pdf",
+    base64: btoa(binary),
+  });
+
+  if (!result.valid || !result.base64_valid || !result.pdf_header_valid || !result.pdf_eof_valid) {
+    throw new Error("A canonical PDF attachment should pass all structural checks.");
+  }
+  if (!result.sha256_prefix || !result.decoded_bytes) {
+    throw new Error("Attachment diagnostics should include byte length and a safe checksum prefix.");
+  }
+});
+
+Deno.test("attachment inspection rejects malformed Base64 and non-PDF content", async () => {
+  const malformed = await inspectRentalEmailAttachment({
+    name: "Manual.pdf",
+    mimeType: "application/pdf",
+    base64: "%%%not-base64%%%",
+  });
+  const nonPdf = await inspectRentalEmailAttachment({
+    name: "Manual.pdf",
+    mimeType: "application/pdf",
+    base64: btoa("this is not a PDF"),
+  });
+
+  if (malformed.valid || malformed.base64_valid) {
+    throw new Error("Malformed Base64 must be rejected.");
+  }
+  if (nonPdf.valid || nonPdf.pdf_header_valid) {
+    throw new Error("Non-PDF content must be rejected.");
   }
 });
