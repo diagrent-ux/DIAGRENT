@@ -116,7 +116,7 @@
       ? '<p class="product-detail-description">' + escapeHtml(product.description) + '</p>'
       : '<p class="product-detail-description">Wynajem urządzenia w DIAGRENT. Skontaktuj się z nami, aby sprawdzić dostępność terminu i warunki najmu.</p>';
     const imageHtml = imageUrl
-      ? '<img src="' + escapeHtml(imageUrl) + '" alt="' + escapeHtml(product.name) + '" loading="eager">'
+      ? '<img src="' + escapeHtml(imageUrl) + '" alt="' + escapeHtml(product.name) + '" loading="eager" fetchpriority="high" decoding="async">'
       : '<div class="product-detail-image-placeholder" role="img" aria-label="Brak zdjęcia produktu">Zdjęcie produktu niedostępne</div>';
     const categoryHtml = product.category
       ? '<span class="tag">' + escapeHtml(product.category) + '</span>'
@@ -158,7 +158,7 @@
       "@id": canonicalUrl + "#product",
       "url": canonicalUrl,
       "name": product.name,
-      "description": product.description || ("Wynajem " + product.name + " w Grodzisku Wielkopolskim."),
+      "description": ([product.description, ...lines].filter(Boolean).join(" ").slice(0, 1000) || ("Wynajem " + product.name + " w Grodzisku Wielkopolskim.")),
       "category": product.category || "Sprzęt do wynajmu",
       ...(imageUrl ? { "image": [imageUrl] } : {})
     };
