@@ -29,6 +29,7 @@ create policy "Admins manage pickup locations"
   using (public.is_admin())
   with check (public.is_admin());
 grant select, insert, update, delete on public.pickup_locations to authenticated;
+grant select on public.pickup_locations to service_role;
 
 -- Preserve the existing single-location setting as a legacy fallback.
 insert into public.pickup_locations (name, address, is_default)
