@@ -154,8 +154,6 @@ Deno.serve(async (req) => {
       product_id: productId || null,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
-      manual_attachment_source: manualAttachmentSource,
-      manual_attachment_path: manualAttachmentPath,
       attachment_count: attachments.length,
       attachment_names: attachments.map((file) => file.name),
     }));
@@ -187,7 +185,6 @@ Deno.serve(async (req) => {
       attachment_count: attachments.length,
       manual_attachment_included: Boolean(manualAttachmentName),
       manual_attachment_name: manualAttachmentName,
-      manual_attachment_source: manualAttachmentSource,
       attachment_names: attachments.map((file) => file.name),
     }, 200, req);
   } catch (error) {
