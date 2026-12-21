@@ -56,14 +56,88 @@ function describeEmailError(error: unknown): string {
   return String(error || "Email delivery failed");
 }
 
+
+export type RentalEmailAttachment = { name: string; mimeType: string; base64: string };
+
+/**
+ * Builds message content from the exact attachments and saved review URL that
+ * will be sent. This deliberately does not rely on an editable DB template
+ * containing these operational details.
+ */
+export function buildRentalEmailSupplement(
+  code: "documents" | "completion",
+  reviewUrl: string,
+  attachments: RentalEmailAttachment[] = [],
+): string {
+  if (code === "documents") {
+    const manual = attachments.find((file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name));
+    const count = attachments.length;
+    const countLabel = count === 1 ? "1 plik PDF" : count >= 2 && count <= 4 ? count + " pliki PDF" : count + " plików PDF";
+    const list = attachments.length
+      ? '<ul style="margin:8px 0 0;padding-left:22px">' + attachments.map((file) => "<li>" + escapeHtml(file.name) + "</li>").join("") + "</ul>"
+      : "";
+    const manualStatus = manual
+      ? "Do wiadomości dołączono instrukcję producenta: <b>" + escapeHtml(manual.name) + "</b>."
+      : "Do produktu nie znaleziono przypisanej instrukcji obsługi w formacie PDF. Jeżeli instrukcja jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
+    return '<div style="margin:18px 0 0;padding:14px 16px;background:#f8f5f0;border:1px solid #e8e1d8;border-radius:9px">' +
+      '<p style="margin:0"><b>Załączniki:</b> do wiadomości dołączono ' + countLabel + '.</p>' +
+      list +
+      '<p style="margin:12px 0 0"><b>Instrukcja obsługi:</b> ' + manualStatus + '</p></div>';
+  }
+
+  if (code === "completion") {
+    const cleanUrl = reviewUrl.trim();
+    if (!cleanUrl) {
+      return '<p style="margin:20px 0 0;padding:15px 16px;background:#fff8f1;border:1px solid #f1dfcf;border-radius:9px">' +
+        "Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem. Wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>";
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(cleanUrl);
+    } catch {
+      throw new Error("Zapisany link do opinii na Facebooku nie jest prawidłowym adresem URL.");
+    }
+    if (parsed.protocol !== "https:") {
+      throw new Error("Link do opinii na Facebooku musi używać HTTPS.");
+    }
+    return '<div style="margin:20px 0 0;padding:20px 16px;text-align:center;background:#fff8f1;border:1px solid #f1dfcf;border-radius:9px">' +
+      '<p style="margin:0 0 14px">Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem i pozwoli nam rozwijać DIAGRENT.</p>' +
+      '<a href="' + escapeHtml(parsed.toString()) + '" style="display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px">Wystaw opinię na Facebooku</a></div>';
+  }
+
+  return "";
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
-  const [{ data: rental, error: rentalError }, { data: template, error: templateError }, { data: lessor }, { data: emailSettings }] = await Promise.all([
+  const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
     admin.from("rental_email_templates").select("subject,html_body").eq("code", code).single(),
     admin.from("lessor_settings").select("email,phone,postal_address,default_pickup_place").eq("id", 1).maybeSingle(),
-    admin.from("rental_email_settings").select("review_url").eq("id", 1).maybeSingle(),
+    admin.from("rental_email_settings").select("review_url,updated_at").eq("id", 1).maybeSingle(),
   ]);
+  const { data: rental, error: rentalError } = rentalResult;
+  const { data: template, error: templateError } = templateResult;
+  const { data: lessor, error: lessorError } = lessorResult;
+  const { data: emailSettings, error: emailSettingsError } = emailSettingsResult;
   if (rentalError || !rental) throw new Error("Nie znaleziono wynajmu.");
+  if (lessorError) throw new Error("Nie udało się odczytać danych wynajmującego: " + describeEmailError(lessorError));
+  if (emailSettingsError) {
+    console.error(JSON.stringify({
+      event: "RENTAL_EMAIL_SETTINGS_READ_FAILED",
+      template_code: code,
+      error: describeEmailError(emailSettingsError),
+      checked_at: new Date().toISOString(),
+    }));
+    throw new Error("Nie udało się odczytać linku do opinii z ustawień e-mail: " + describeEmailError(emailSettingsError));
+  }
+  if (code === "completion") {
+    console.info(JSON.stringify({
+      event: "RENTAL_COMPLETION_REVIEW_LINK_RESOLVED",
+      settings_row_found: Boolean(emailSettings),
+      review_url_present: Boolean(String(emailSettings?.review_url || "").trim()),
+      settings_updated_at: emailSettings?.updated_at || null,
+    }));
+  }
   if (templateError || !template) {
     const { data: availableTemplates, error: diagnosticError } = await admin.from("rental_email_templates").select("code").order("code", { ascending: true });
     const projectUrl = String(Deno.env.get("SUPABASE_URL") || "");
@@ -110,18 +184,25 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
   }
-  if (code === "completion" && !vars.review_url) {
-    // Keep the Facebook review request visible even before the direct review
-    // URL is configured. Do not render an empty href as a broken button.
-    bodyTemplate = bodyTemplate.replace(
-      /<a\b(?=[^>]*href=["']{{\s*review_url\s*}}["'])[^>]*>[\s\S]*?<\/a>/i,
-      '<p style="margin:0;font-size:14px;color:#625b53">Aby podzielić się opinią, wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>',
-    );
+  if (code === "completion") {
+    // Remove old template-owned review blocks. A single authoritative CTA is
+    // rendered below from the value read directly from rental_email_settings.
+    bodyTemplate = bodyTemplate
+      .replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/gi, "")
+      .replace(/<p\b[^>]*>\s*<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>\s*<\/p>/gi, "");
   }
   const customerAddressBlock = vars.customer_address
-    ? `<p><b>Adres klienta:</b> ${escapeHtml(vars.customer_address)}</p>`
+    ? "<p><b>Adres klienta:</b> " + escapeHtml(vars.customer_address) + "</p>"
     : "";
-  const html = renderDiagrentEmail(emailTitles[code], render(bodyTemplate) + customerAddressBlock, vars.company_phone, vars.company_email);
+  const operationalSupplement = code === "documents" || code === "completion"
+    ? buildRentalEmailSupplement(code, vars.review_url, attachments || [])
+    : "";
+  const html = renderDiagrentEmail(
+    emailTitles[code],
+    render(bodyTemplate) + operationalSupplement + customerAddressBlock,
+    vars.company_phone,
+    vars.company_email,
+  );
   const subject = render(template.subject).replace(/<[^>]*>/g, "").slice(0, 200);
   const { data: claim, error: claimError } = await admin.rpc("claim_rental_email", {
     p_rental_id: rentalId, p_event_key: eventKey, p_template_code: code, p_recipient: recipient, p_subject: subject,
@@ -137,6 +218,13 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     if (attachments?.length) {
       const endpoint = Deno.env.get("GOOGLE_APPS_SCRIPT_URL"), secret = Deno.env.get("DIAGRENT_MAIL_SECRET");
       if (!endpoint || !secret) throw new Error("Email service is not configured");
+      console.info(JSON.stringify({
+        event: "RENTAL_EMAIL_ATTACHMENTS_SUBMITTED",
+        template_code: code,
+        rental_id: rentalId,
+        attachment_count: attachments.length,
+        attachment_names: attachments.map((file) => file.name),
+      }));
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ secret, to: recipient, subject, html, attachments }), redirect: "follow",
