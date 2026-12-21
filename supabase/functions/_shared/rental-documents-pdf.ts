@@ -478,7 +478,7 @@ function getProductName(rental: RentalRow): string {
   return text(product && typeof product === "object" ? product.name : null, "Sprzęt DIAGRENT");
 }
 
-function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDocumentExtras): DocumentData {
+function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDocumentExtras, manualIncludedOverride?: boolean): DocumentData {
   const createdAt = rental.created_at ? new Date(rental.created_at) : new Date();
   const year = new Intl.DateTimeFormat("en", { timeZone: "Europe/Warsaw", year: "numeric" }).format(createdAt);
   const now = new Date();
@@ -503,7 +503,7 @@ function makeDocumentData(rental: RentalRow, lessor: LessorRow, extras: RentalDo
     number: "DR/" + year + "/" + String(rental.id).slice(0, 8).toUpperCase(),
     equipment: extras.equipment ?? "",
     notes: extras.notes ?? "",
-    manualIncluded: Boolean((Array.isArray(rental.products) ? rental.products[0]?.manual_path : rental.products?.manual_path)),
+    manualIncluded: manualIncludedOverride ?? Boolean((Array.isArray(rental.products) ? rental.products[0]?.manual_path : rental.products?.manual_path)),
     date: now.toISOString(),
   };
 }
@@ -518,6 +518,7 @@ export async function buildRentalDocumentEmailAttachments(
   rental: RentalRow,
   lessor: LessorRow,
   rawExtras: unknown,
+  manualIncludedOverride?: boolean,
 ): Promise<Array<{ name: string; mimeType: string; base64: string }>> {
   const source = rawExtras && typeof rawExtras === "object" ? rawExtras as Record<string, unknown> : {};
   const extras: RentalDocumentExtras = {
@@ -534,7 +535,7 @@ export async function buildRentalDocumentEmailAttachments(
   if (!Number.isFinite(Number(rental.total_price)) || !Number.isFinite(Number(rental.deposit))) {
     throw new Error("Wynajem zawiera nieprawidłową cenę lub kaucję.");
   }
-  const d = makeDocumentData(rental, lessor, extras);
+  const d = makeDocumentData(rental, lessor, extras, manualIncludedOverride);
   const documents = [
     { name: "Regulamin-wynajmu.pdf", build: rulesPdf },
     { name: "Zasady-bezpiecznego-uzytkowania.pdf", build: safetyPdf },
