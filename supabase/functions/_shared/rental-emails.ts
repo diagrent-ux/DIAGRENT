@@ -121,7 +121,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const { data: emailSettings, error: emailSettingsError } = emailSettingsResult;
   if (rentalError || !rental) throw new Error("Nie znaleziono wynajmu.");
   if (lessorError) throw new Error("Nie udało się odczytać danych wynajmującego: " + describeEmailError(lessorError));
-  if (emailSettingsError) {
+  if (code === "completion" && emailSettingsError) {
     console.error(JSON.stringify({
       event: "RENTAL_EMAIL_SETTINGS_READ_FAILED",
       template_code: code,
