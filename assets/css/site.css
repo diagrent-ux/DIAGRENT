@@ -556,3 +556,4 @@
 
 /* DIAGRENT: zakładka Usługi jest tymczasowo ukryta — priorytetem jest wynajem sprzętu. */
 header .nav nav > a[href="uslugi.html"]{display:none!important}
+[data-site-facebook-link][hidden]{display:none!important}
