@@ -88,6 +88,7 @@
       .slice(0, 160);
 
     document.title = title;
+    setRobots("index,follow");
     setMeta('meta[name="description"]', description);
     setMeta('meta[property="og:title"]', title);
     setMeta('meta[property="og:description"]', description);
@@ -150,8 +151,17 @@
       "category": product.category || "Sprzęt do wynajmu",
       ...(imageUrl ? { "image": [imageUrl] } : {})
     };
+    const breadcrumbData = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Strona główna", "item": "https://diagrent.pl/" },
+        { "@type": "ListItem", "position": 2, "name": "Katalog produktów", "item": "https://diagrent.pl/katalog.html" },
+        { "@type": "ListItem", "position": 3, "name": product.name, "item": canonicalUrl }
+      ]
+    };
     const structuredDataElement = document.getElementById("product-structured-data");
-    if (structuredDataElement) structuredDataElement.textContent = JSON.stringify(structuredData).replace(/</g, "\\u003c");
+    if (structuredDataElement) structuredDataElement.textContent = JSON.stringify([structuredData, breadcrumbData]).replace(/</g, "\\u003c");
 
     const desiredUrl = new URL(canonicalUrl);
     if (window.location.href !== desiredUrl.href) {
