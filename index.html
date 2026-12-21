@@ -19,6 +19,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/site.css">
 <style id="rental-form-tight-spacing">
@@ -161,7 +162,7 @@ window.addEventListener("load", () => {
     }
     track.innerHTML = data.map(product => {
       const url = product.image_path ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl : "";
-      const visual = url ? '<img src="' + esc(url) + '" alt="' + esc(product.name) + '" loading="lazy">' : '<div class="featured-placeholder" aria-hidden="true">⌁</div>';
+      const visual = url ? '<img src="' + esc(url) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">' : '<div class="featured-placeholder" aria-hidden="true">⌁</div>';
       return '<article class="featured-product">' + visual + '<h3>' + esc(product.name) + '</h3><div class="featured-price">' + money(product.daily_price) + ' <small>/ doba</small></div><div class="featured-deposit">Kaucja zwrotna: ' + money(product.deposit) + '</div><a class="btn" href="katalog.html?product_id=' + encodeURIComponent(product.id) + '#rental-inquiry-form">Wynajmij →</a></article>';
     }).join("");
     section.hidden = false;
