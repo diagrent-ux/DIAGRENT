@@ -1,6 +1,7 @@
 import {
   buildRentalEmailSupplement,
   type RentalEmailAttachment,
+  prepareRentalEmailBody,
 } from "./rental-emails.ts";
 
 function attachment(name: string): RentalEmailAttachment {
@@ -35,6 +36,38 @@ Deno.test("documents email explicitly says when no instruction is included", () 
 
   if (!html.includes("nie znaleziono przypisanej instrukcji obsługi")) {
     throw new Error("The email should not claim a missing manual was attached.");
+  }
+});
+
+Deno.test("completion email removes pickup address blocks from legacy templates", () => {
+  const html = prepareRentalEmailBody(
+    "completion",
+    '<p>Dziękujemy za skorzystanie z DIAGRENT.</p>' +
+      '<p><b>Adres odbioru:</b><br>{{pickup_place}}</p>' +
+      '<p>Zapraszamy ponownie.</p>',
+  );
+
+  if (html.includes("Adres odbioru") || html.includes("pickup_place")) {
+    throw new Error("Completion email must not contain the pickup address.");
+  }
+  if (!html.includes("Dziękujemy za skorzystanie z DIAGRENT.") || !html.includes("Zapraszamy ponownie.")) {
+    throw new Error("Removing the pickup address must not remove other email content.");
+  }
+});
+
+Deno.test("documents email removes the legacy manufacturer-instruction paragraph", () => {
+  const html = prepareRentalEmailBody(
+    "documents",
+    '<p>W załączeniu przesyłamy dokumenty.</p>' +
+      '<p style="margin:18px 0 0"><b>Instrukcja obsługi:</b> jeżeli do produktu przypisano instrukcję producenta, została dołączona jako osobny plik PDF. W przeciwnym razie instrukcja i informacje dotyczące konkretnego egzemplarza zostaną przekazane najpóźniej przy wydaniu sprzętu.</p>' +
+      '<p>Umowa zostanie przygotowana do podpisu przy wydaniu sprzętu.</p>',
+  );
+
+  if (html.includes("Instrukcja obsługi:") || html.includes("jeżeli do produktu przypisano instrukcję producenta")) {
+    throw new Error("Legacy instruction paragraph should be removed from documents email.");
+  }
+  if (!html.includes("Umowa zostanie przygotowana do podpisu")) {
+    throw new Error("Removing the instruction paragraph must preserve other content.");
   }
 });
 
