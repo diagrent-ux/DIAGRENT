@@ -478,26 +478,33 @@
     if (rentalSubmitting || rentalCaptchaPending) return;
     const product = selectedProduct();
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
-    rentalCaptchaPending = true;
-    const token = await requestCaptchaToken("rental-turnstile");
-    rentalCaptchaPending = false;
-    if (!token) { message("rental-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); return; }
+
     rentalSubmitting = true;
-    if (!await checkRentalAvailability(true)) { rentalSubmitting = false; message("rental-form-message", "Wybrany termin jest niedostępny albo nie udało się potwierdzić dostępności. Wybierz inny termin.", true); return; }
+    rentalCaptchaPending = true;
     rentalForm.setAttribute("aria-busy", "true");
     const button = rentalForm.querySelector('button[type="submit"]');
-    if (button) { button.disabled = true; button.textContent = "Wysyłanie…"; }
-    const data = new FormData(rentalForm);
-    const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), street: String(data.get("street") || "").trim(), house_number: String(data.get("house_number") || "").trim(), apartment_number: String(data.get("apartment_number") || "").trim(), city: String(data.get("city") || "").trim(), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "" };
+    if (button) { button.disabled = true; button.textContent = "Weryfikacja…"; }
+
     try {
+      const token = await requestCaptchaToken("rental-turnstile");
+      rentalCaptchaPending = false;
+      if (!token) throw new Error("Nie udało się zweryfikować formularza. Spróbuj ponownie.");
+
+      // The Edge Function checks availability immediately before saving.
+      // Avoid a second round-trip here; the earlier on-change check is informational only.
+      if (button) button.textContent = "Wysyłanie…";
+      const data = new FormData(rentalForm);
+      const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), street: String(data.get("street") || "").trim(), house_number: String(data.get("house_number") || "").trim(), apartment_number: String(data.get("apartment_number") || "").trim(), city: String(data.get("city") || "").trim(), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "" };
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
-      message("rental-form-message", result?.message || "Twoje zapytanie o wynajem zostało wysłane. Dziękujemy! Poczekaj na kontakt z naszej strony — potwierdzimy dostępność sprzętu i ustalimy szczegóły. Wysłanie zapytania nie oznacza jeszcze rezerwacji terminu.");
+      message("rental-form-message", result?.message || "Twoje zapytanie o wynajem zostało zapisane. Skontaktujemy się z Tobą, aby potwierdzić dostępność sprzętu i szczegóły.");
       document.dispatchEvent(new Event("diagrent:rental-success"));
       rentalForm.reset();
       rentalSubmissionKey = createRentalSubmissionKey();
-      resetCaptcha("rental-turnstile"); calculate();
+      resetCaptcha("rental-turnstile");
+      calculate();
     } catch (err) {
+      rentalCaptchaPending = false;
       let detail = err?.message || "Nie udało się wysłać zapytania.";
       try {
         const response = err?.context;
@@ -512,11 +519,11 @@
       const status = err?.context?.status ? " | HTTP " + err.context.status : "";
       const diagnostic = (errorName + ": " + detail + status + cause).slice(0, 260);
       console.error("DIAGRENT rental inquiry failed", err);
-      message("rental-form-message", "DIAGNOSTYKA (tymczasowo): " + diagnostic + ". Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
+      message("rental-form-message", "Nie udało się wysłać zapytania: " + diagnostic + ". Spróbuj ponownie lub skontaktuj się telefonicznie.", true);
       resetCaptcha("rental-turnstile");
-    }
-    finally {
+    } finally {
       rentalSubmitting = false;
+      rentalCaptchaPending = false;
       rentalForm.removeAttribute("aria-busy");
       if (button) { button.disabled = false; button.textContent = "Wynajmij"; }
     }
