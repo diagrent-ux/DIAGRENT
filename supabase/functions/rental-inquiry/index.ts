@@ -140,7 +140,19 @@ Deno.serve(async (req) => {
     }
     // Email delivery is deliberately detached from the customer response.
     // The inquiry is already saved; EdgeRuntime.waitUntil keeps the notification task alive.
-    const adminEmailHtml = renderDiagrentEmail("Nowe zapytanie o wynajem", \`<p><b>Produkt:</b> \${escapeHtml(product.name)}</p><p><b>Klient:</b> \${escapeHtml(firstName)} \${escapeHtml(lastName)}</p><p><b>Telefon:</b> \${escapeHtml(phone)}</p><p><b>E-mail:</b> \${escapeHtml(email)}</p><p><b>Adres klienta:</b> \${escapeHtml(street)} \${escapeHtml(houseNumber)}\${apartmentNumber ? \`/\${escapeHtml(apartmentNumber)}\` : ""}, \${escapeHtml(city)}</p><p><b>Termin:</b> \${escapeHtml(startAt.toLocaleString("pl-PL"))} – \${escapeHtml(endAt.toLocaleString("pl-PL"))}</p><p><b>Liczba dób:</b> \${rentalDays}</p><p><b>Cena:</b> \${totalPrice.toFixed(2)} zł</p><p><b>Kaucja:</b> \${Number(product.deposit).toFixed(2)} zł</p><p><b>Dodatkowe informacje:</b> \${escapeHtml(notes || "Brak").replace(/\n/g,"<br>")}</p>\`);
+    const adminEmailHtml = renderDiagrentEmail("Nowe zapytanie o wynajem",
+      '<p><b>Produkt:</b> ' + escapeHtml(product.name) + '</p>' +
+      '<p><b>Klient:</b> ' + escapeHtml(firstName) + ' ' + escapeHtml(lastName) + '</p>' +
+      '<p><b>Telefon:</b> ' + escapeHtml(phone) + '</p>' +
+      '<p><b>E-mail:</b> ' + escapeHtml(email) + '</p>' +
+      '<p><b>Adres klienta:</b> ' + escapeHtml(street) + ' ' + escapeHtml(houseNumber) +
+        (apartmentNumber ? '/' + escapeHtml(apartmentNumber) : '') + ', ' + escapeHtml(city) + '</p>' +
+      '<p><b>Termin:</b> ' + escapeHtml(startAt.toLocaleString("pl-PL")) + ' – ' +
+        escapeHtml(endAt.toLocaleString("pl-PL")) + '</p>' +
+      '<p><b>Liczba dób:</b> ' + rentalDays + '</p>' +
+      '<p><b>Cena:</b> ' + totalPrice.toFixed(2) + ' zł</p>' +
+      '<p><b>Kaucja:</b> ' + Number(product.deposit).toFixed(2) + ' zł</p>' +
+      '<p><b>Dodatkowe informacje:</b> ' + escapeHtml(notes || "Brak").replace(/\n/g, "<br>") + '</p>')
     const notificationTask = (async () => {
       const adminEmailTask = sendEmail(
         Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
