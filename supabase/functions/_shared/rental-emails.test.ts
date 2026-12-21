@@ -1,5 +1,6 @@
 import {
   buildRentalEmailSupplement,
+  describeEmailProviderRejection,
   type RentalEmailAttachment,
   prepareRentalEmailBody,
 } from "./rental-emails.ts";
@@ -102,4 +103,39 @@ Deno.test("completion email rejects non-HTTPS review links", () => {
     thrown = true;
   }
   if (!thrown) throw new Error("A non-HTTPS review link should be rejected.");
+});
+
+
+Deno.test("email provider rejection preserves the provider error message and code", () => {
+  const message = describeEmailProviderRejection({
+    success: false,
+    error: "Gmail quota exceeded",
+    code: "QUOTA_EXCEEDED",
+  });
+
+  if (!message.includes("Gmail quota exceeded") || !message.includes("QUOTA_EXCEEDED")) {
+    throw new Error("The original provider rejection must be visible to the admin.");
+  }
+});
+
+Deno.test("email provider rejection supports nested provider errors", () => {
+  const message = describeEmailProviderRejection({
+    success: false,
+    error: { message: "Invalid recipient address" },
+  });
+
+  if (!message.includes("Invalid recipient address")) {
+    throw new Error("Nested provider error messages should be preserved.");
+  }
+});
+
+Deno.test("email provider rejection does not serialize arbitrary response data", () => {
+  const message = describeEmailProviderRejection({
+    success: false,
+    diagnostic_payload: "must-not-be-exposed",
+  });
+
+  if (!message.includes("Email provider rejected the message.") || message.includes("must-not-be-exposed")) {
+    throw new Error("Only explicit provider error fields should be surfaced.");
+  }
 });
