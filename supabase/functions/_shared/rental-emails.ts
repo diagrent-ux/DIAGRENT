@@ -56,6 +56,43 @@ function describeEmailError(error: unknown): string {
   return String(error || "Email delivery failed");
 }
 
+/**
+ * Preserve the useful rejection reason returned by the external mail provider.
+ * The provider response is untrusted: only known text fields are surfaced and
+ * each is capped to avoid leaking an arbitrary response body into admin errors.
+ */
+export function describeEmailProviderRejection(result: unknown): string {
+  const fallback = "Email provider rejected the message.";
+  if (!result || typeof result !== "object" || Array.isArray(result)) return fallback;
+
+  const response = result as Record<string, unknown>;
+  const messages: string[] = [];
+  function append(value: unknown): void {
+    let candidate = value;
+    if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+      const nested = candidate as Record<string, unknown>;
+      candidate = nested.message ?? nested.description ?? nested.reason ?? nested.error;
+    }
+    if (typeof candidate === "string" && candidate.trim()) {
+      const message = candidate.trim().slice(0, 400);
+      if (!messages.includes(message)) messages.push(message);
+    }
+  }
+
+  for (const key of ["error", "message", "details", "reason", "description", "error_description"]) {
+    append(response[key]);
+  }
+
+  const providerCode = typeof response.code === "string" && response.code.trim()
+    ? response.code.trim().slice(0, 80)
+    : "";
+  const detail = messages.join(" | ");
+  if (detail && providerCode) return fallback + " " + detail + " (kod: " + providerCode + ")";
+  if (detail) return fallback + " " + detail;
+  if (providerCode) return fallback + " Kod dostawcy: " + providerCode;
+  return fallback;
+}
+
 
 export type RentalEmailAttachment = { name: string; mimeType: string; base64: string };
 
@@ -260,7 +297,17 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       });
       if (!response.ok) throw new Error("Email provider HTTP error: " + response.status);
       const result = await response.json();
-      if (result?.success !== true) throw new Error("Email provider rejected the message");
+      if (result?.success !== true) {
+        console.error(JSON.stringify({
+          event: "RENTAL_EMAIL_PROVIDER_REJECTED",
+          template_code: code,
+          rental_id: rentalId,
+          http_status: response.status,
+          provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
+          provider_message: describeEmailProviderRejection(result),
+        }));
+        throw new Error(describeEmailProviderRejection(result));
+      }
     } else await sendEmail(recipient, subject, html);
     const { error } = await admin.rpc("finish_rental_email", { p_log_id: logId, p_success: true, p_error: null });
     if (error) throw error;
