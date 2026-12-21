@@ -36,13 +36,13 @@ jobs:
           import tempfile
 
           html = pathlib.Path("admin/index.html").read_text()
-          pattern = re.compile(r"<script(?P<attrs>[^>]*)>(?P<body>[\\s\\S]*?)</script>", re.IGNORECASE)
+          pattern = re.compile(r"<script(?P<attrs>[^>]*)>(?P<body>[\s\S]*?)</script>", re.IGNORECASE)
           scripts = []
           for match in pattern.finditer(html):
               attrs = match.group("attrs")
-              if re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE):
+              if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
                   continue
-              if re.search(r"""type\\s*=\\s*["'](?:application/json|application/ld\\+json)["']""", attrs, re.IGNORECASE):
+              if re.search(r"""type\s*=\s*["'](?:application/json|application/ld\+json)["']""", attrs, re.IGNORECASE):
                   continue
               body = match.group("body")
               if body.strip():
