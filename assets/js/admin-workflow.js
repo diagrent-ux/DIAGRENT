@@ -78,7 +78,7 @@ function render(){
  const q=($('wf-search')?.value||'').toLowerCase();
  const filtered=all.filter(x=>(filter==='all'?['pending','confirmed'].includes(x.status):x.status===filter)&&[x.first_name,x.last_name,x.email,x.phone,x.product_name].join(' ').toLowerCase().includes(q)).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
  if(!filtered.some(x=>String(x.id)===selectedId))selectedId=filtered[0]?.id||null;
- $('wf-list').innerHTML=filtered.length?filtered.map(x=>'<article class="wf-rental '+(String(x.id)===String(selectedId)?'selected':'')+'" data-id="'+esc(x.id)+'"><div class="wf-rental-top"><strong>'+esc([x.first_name,x.last_name].filter(Boolean).join(' '))+'</strong><span class="wf-status '+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><p>'+esc(x.product_name||'Sprzęt')+' · '+esc(dt(x.start_at))+'</p><p>'+esc(x.phone||'')+' · '+esc(money(x.total_price))+'</p></article>').join(''):'<div class="wf-empty-list">Brak wynajmów w tej kategorii.</div>';
+ $('wf-list').innerHTML=filtered.length?filtered.map(x=>'<article class="wf-rental '+(String(x.id)===String(selectedId)?'selected':'')+'" data-id="'+esc(x.id)+'"><div class="wf-rental-top"><strong>'+esc([x.first_name,x.last_name].filter(Boolean).join(' '))+'</strong><span class="wf-status '+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><p>'+esc(x.product_name||'Sprzęt')+' · '+esc(dt(x.start_at))+'</p>'+(x.source==='manual'?'<p><b>Zamówienie dodane ręcznie</b></p>':'')+'<p>'+esc(x.phone||'')+' · '+esc(money(x.total_price))+'</p></article>').join(''):'<div class="wf-empty-list">Brak wynajmów w tej kategorii.</div>';
  const x=all.find(r=>String(r.id)===String(selectedId));if(x)detail(x);else $('wf-detail').innerHTML='<div class="wf-empty"><h3>Brak zgłoszeń</h3><p>Nowe zapytania pojawią się tutaj automatycznie.</p></div>';
 }
 
@@ -108,6 +108,7 @@ function availabilityHtml(x){
 
 function detail(x){
  const confirmed=x.status==='confirmed',completed=x.status==='completed',pending=x.status==='pending';
+ const pickupEditor=pickupEditorHtml(x);
  const contract=!!x.has_contract_pdf,protocol=!!x.has_protocol_pdf,payment=!!x.payment_recorded_at||(!!x.payment_method&&!!x.payment_date&&x.payment_amount!==null&&x.payment_amount!==undefined);
  const steps=[
  {done:!pending&&x.status!=='rejected',title:'1. Weryfikacja zgłoszenia i dostępności',desc:'Sprawdź termin, sprzęt, konflikt w kalendarzu oraz dane kontaktowe.'},
@@ -117,7 +118,7 @@ function detail(x){
  {done:payment,title:'5. Rozliczenie płatności',desc:'Zapisz otrzymaną kwotę i formę płatności.'},
  {done:completed,title:'6. Przyjęcie zwrotu',desc:'Sprawdź sprzęt, wyposażenie, stan i rozlicz kaucję. Dopiero potem oznacz wynajem jako zakończony.'}
  ];
- $('wf-detail').innerHTML='<div class="wf-rental-top"><div><div class="wf-eyebrow">KARTA WYNAJMU</div><h3 style="margin:3px 0">'+esc([x.first_name,x.last_name].filter(Boolean).join(' '))+'</h3><span class="muted" style="font-size:12px">'+esc(x.email||'')+' · '+esc(x.phone||'')+'</span></div><span class="wf-status '+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><div class="wf-summary"><div class="wf-info"><small>Wynajmowany sprzęt</small><b>'+esc(x.product_name)+'</b></div><div class="wf-info"><small>Termin</small><b>'+esc(dt(x.start_at))+' – '+esc(dt(x.end_at))+'</b></div><div class="wf-info"><small>Czynsz</small><b>'+money(x.total_price)+'</b></div><div class="wf-info"><small>Kaucja</small><b>'+money(x.deposit)+'</b></div></div>'+(x.notes?'<div class="wf-warning"><b>Uwagi klienta:</b> '+esc(x.notes)+'</div>':'')+'<div class="wf-process-head"><h3>Przebieg wynajmu</h3></div><div class="wf-steps">'+
+ $('wf-detail').innerHTML='<div class="wf-rental-top"><div><div class="wf-eyebrow">KARTA WYNAJMU</div><h3 style="margin:3px 0">'+esc([x.first_name,x.last_name].filter(Boolean).join(' '))+'</h3><span class="muted" style="font-size:12px">'+esc(x.email||'')+' · '+esc(x.phone||'')+'</span></div><span class="wf-status '+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><div class="wf-summary"><div class="wf-info"><small>Wynajmowany sprzęt</small><b>'+esc(x.product_name)+'</b></div><div class="wf-info"><small>Termin</small><b>'+esc(dt(x.start_at))+' – '+esc(dt(x.end_at))+'</b></div><div class="wf-info"><small>Czynsz</small><b>'+money(x.total_price)+'</b></div><div class="wf-info"><small>Kaucja</small><b>'+money(x.deposit)+'</b></div></div>'+pickupEditorHtml(x)+(x.source==='manual'?'<div class="wf-warning">Zamówienie dodane ręcznie. Automatyczna wiadomość o otrzymaniu zapytania nie została wysłana.</div>':'')+(x.notes?'<div class="wf-warning"><b>Uwagi klienta:</b> '+esc(x.notes)+'</div>':'')+'<div class="wf-process-head"><h3>Przebieg wynajmu</h3></div><div class="wf-steps">'+
 '<div class="wf-step '+(!pending?'done':'')+'"><div class="num">'+(!pending?'✓':'1')+'</div><div><b>1. Weryfikacja zgłoszenia i dostępności</b><small>Sprawdź, czy sprzęt jest wolny w całym wskazanym okresie oraz kiedy przypada najbliższy kolejny wynajem.</small><div class="wf-availability">'+availabilityHtml(x)+'</div><div class="wf-step-actions">'+(pending?'<button class="btn" data-action="confirm" data-id="'+esc(x.id)+'" '+(availabilityBlocked(x)?'disabled title="Nie można zatwierdzić terminu z konfliktem"':'')+'>Zatwierdź wynajem</button><button class="btn secondary" data-action="reject" data-id="'+esc(x.id)+'">Odrzuć zgłoszenie</button>':'<span class="wf-done-label">Zgłoszenie zatwierdzone</span>')+(confirmed?'<button class="btn secondary" data-action="change-date" data-id="'+esc(x.id)+'">Zmień termin</button>':'')+'</div></div></div>'+
 '<div class="wf-step '+(contract?'done':'')+'"><div class="num">'+(contract?'✓':'2')+'</div><div><b>2. Umowa najmu</b><small>'+(contract?'✓ Załącznik PDF: zapisany w archiwum DIAGRENT. Kolejne otwarcia korzystają z tego pliku.':'Załącznik PDF: jeszcze nie zapisano. Zostanie wygenerowany i dodany do archiwum przy pierwszym otwarciu.')+'</small><div class="wf-step-actions">'+(confirmed||completed?'<button class="btn" data-action="contract" data-id="'+esc(x.id)+'">'+(contract?'Wydrukuj / otwórz umowę PDF':'Wygeneruj / otwórz umowę PDF')+'</button>':'<span class="wf-muted">Dostępne po potwierdzeniu wynajmu</span>')+'</div></div></div>'+
 '<div class="wf-step '+(protocol?'done':'')+'"><div class="num">'+(protocol?'✓':'3')+'</div><div><b>3. Wydanie sprzętu</b><small>'+(protocol?'✓ Załącznik PDF: zapisany w archiwum DIAGRENT. Kolejne otwarcia korzystają z tego pliku.':'Załącznik PDF: jeszcze nie zapisano. Zostanie wygenerowany i dodany do archiwum przy pierwszym otwarciu.')+'</small><div class="wf-step-actions">'+(confirmed||completed?'<button class="btn secondary" data-action="protocol" data-id="'+esc(x.id)+'">'+(protocol?'Wydrukuj / otwórz protokół PDF':'Wygeneruj / otwórz protokół PDF')+'</button>':'<span class="wf-muted">Dostępne po potwierdzeniu wynajmu</span>')+'</div></div></div>'+
@@ -125,11 +126,124 @@ function detail(x){
 '<div class="wf-step '+(completed?'done':'')+'"><div class="num">'+(completed?'✓':'5')+'</div><div><b>5. Przyjęcie i rozliczenie zwrotu</b><small>Uzupełnij część dotyczącą zwrotu w protokole wydrukowanym przy wydaniu, sprawdź stan i kompletność sprzętu oraz rozlicz kaucję.</small><div class="wf-step-actions">'+(confirmed?'<button class="btn" data-action="complete" data-id="'+esc(x.id)+'">Potwierdź przyjęcie i zakończ</button>':completed?'<span class="wf-done-label">Zwrot oznaczony jako zakończony</span>':'<span class="wf-muted">Dostępne po potwierdzeniu wynajmu</span>')+'</div></div></div>'+
 '</div>'+((confirmed||completed)&&expandedPaymentId===String(x.id)?'<div class="wf-payment"><h3>Rozliczenie płatności</h3><div class="wf-summary"><label class="field"><small>Typ klienta</small><select id="wf-pay-customer"><option value="consumer" '+(x.customer_type!=='business'?'selected':'')+'>Osoba prywatna</option><option value="business" '+(x.customer_type==='business'?'selected':'')+'>Firma</option></select></label><label class="field"><small>Forma płatności</small><select id="wf-pay-method"><option '+(!x.payment_method||x.payment_method==='Gotówka'?'selected':'')+'>Gotówka</option><option '+(x.payment_method==='BLIK na rachunek'?'selected':'')+'>BLIK na rachunek</option><option '+(x.payment_method==='Przelew bankowy'?'selected':'')+'>Przelew bankowy</option><option '+(x.payment_method==='Karta / operator'?'selected':'')+'>Karta / operator</option><option '+(x.payment_method==='Inna'?'selected':'')+'>Inna</option></select></label><label class="field"><small>Otrzymano (zł)</small><input id="wf-pay-amount" type="number" min="0" step="0.01" value="'+Number(x.payment_recorded_at?(x.payment_amount??0):(x.total_price??0))+'"></label><label class="field"><small>Data płatności</small><input id="wf-pay-date" type="date" value="'+esc(x.payment_date||new Date().toISOString().slice(0,10))+'"></label></div><button class="btn" data-action="save-payment" data-id="'+esc(x.id)+'">'+(payment?'Zaktualizuj rozliczenie':'Zapisz rozliczenie')+'</button></div>':'');
 }
+
+async function loadWorkflowPickupLocations(){
+ try{
+  const {data,error}=await window.diagrentSupabase.from('pickup_locations').select('id,name,address,is_default,active').eq('active',true).order('name',{ascending:true});
+  if(error)throw error;
+  window.__diagrentPickupLocations=data||[];
+  return window.__diagrentPickupLocations;
+ }catch(error){console.warn('DIAGRENT pickup locations unavailable:',error);window.__diagrentPickupLocations=[];return [];}
+}
+function pickupEditorHtml(x){
+ const locations=window.__diagrentPickupLocations||[];
+ const options=locations.map(l=>'<option value="'+esc(l.id)+'" '+(String(l.id)===String(x.pickup_location_id||'')?'selected':'')+'>'+esc(l.name)+(l.is_default?' (domyślna)':'')+'</option>').join('');
+ return '<div class="wf-pickup"><label>Miejsce odbioru<select id="wf-pickup-select"><option value="">Własne / ustalane indywidualnie</option>'+options+'</select></label><label>Adres zapisany dla tego wynajmu<input id="wf-pickup-place" maxlength="500" value="'+esc(x.pickup_place||'')+'" placeholder="Wpisz miejsce odbioru"></label><button class="btn secondary" data-action="save-pickup-location" data-id="'+esc(x.id)+'">Zapisz miejsce odbioru</button></div>';
+}
+let manualProductsCache=[];
+function localDateTimeValue(value){
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+ return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+async function loadManualOrderOptions(){
+ const status=$('wf-manual-status');
+ try{
+  const [productsResult,locations]=await Promise.all([
+   window.diagrentSupabase.from('products').select('id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent').eq('active',true).order('name',{ascending:true}),
+   loadWorkflowPickupLocations()
+  ]);
+  if(productsResult.error)throw productsResult.error;
+  manualProductsCache=productsResult.data||[];
+  $('wf-manual-product').innerHTML='<option value="">— wybierz produkt —</option>'+manualProductsCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+  const def=locations.find(x=>x.is_default);
+  $('wf-manual-pickup').innerHTML='<option value="">Domyślna lokalizacja'+(def?' — '+esc(def.name):' / ustalana indywidualnie')+'</option>'+locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.is_default?' (domyślna)':'')+'</option>').join('');
+  if(def)$('wf-manual-pickup').value=def.id;
+  const start=new Date(Date.now()+3600000),end=new Date(start.getTime()+86400000);
+  $('wf-manual-start').value=localDateTimeValue(start);$('wf-manual-end').value=localDateTimeValue(end);
+  updateManualPricePreview();
+  if(status)status.textContent='Uzupełnij dane klienta i zapisz zamówienie.';
+ }catch(error){if(status)status.textContent='Nie udało się wczytać formularza: '+(error.message||error);}
+}
+function updateManualPricePreview(){
+ const product=manualProductsCache.find(p=>p.id===$('wf-manual-product')?.value);
+ const start=new Date($('wf-manual-start')?.value||''),end=new Date($('wf-manual-end')?.value||'');
+ if(!product){$('wf-manual-price-preview').textContent='Wybierz produkt i termin, aby zobaczyć cenę z cennika.';return;}
+ if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$('wf-manual-price-preview').textContent='Wybierz prawidłowy termin odbioru i zwrotu.';return;}
+ const days=Math.max(1,Math.ceil((end-start)/86400000));
+ let total=0;
+ for(let day=1;day<=days;day++){
+  const discount=day===1?0:day===2?Number(product.day2_discount_percent??10):day===3?Number(product.day3_discount_percent??20):Number(product.day4plus_discount_percent??30);
+  total+=Number(product.daily_price)*(1-discount/100);
+ }
+ $('wf-manual-price-preview').textContent='Cena z cennika za '+days+' '+(days===1?'dobę':'doby')+': '+money(total.toFixed(2))+' · domyślna kaucja: '+money(product.deposit)+'. Cenę i kaucję możesz nadpisać w polach powyżej.';
+ if(!$('wf-manual-deposit').value)$('wf-manual-deposit').placeholder='Domyślnie: '+Number(product.deposit||0).toFixed(2)+' zł';
+}
+function openManualOrder(){
+ $('wf-manual-modal').classList.remove('hidden');
+ loadManualOrderOptions();
+}
+function closeManualOrder(){
+ $('wf-manual-modal').classList.add('hidden');
+ $('wf-manual-form').reset();
+ $('wf-manual-status').textContent='';
+}
+async function submitManualOrder(event){
+ event.preventDefault();
+ const form=$('wf-manual-form'),btn=$('wf-manual-submit'),status=$('wf-manual-status');
+ const data=new FormData(form);
+ const startAt=new Date(data.get('start_at')),endAt=new Date(data.get('end_at'));
+ if(!Number.isFinite(startAt.getTime())||!Number.isFinite(endAt.getTime())||endAt<=startAt){status.textContent='Podaj prawidłowy okres wynajmu.';return;}
+ const payload={
+  product_id:String(data.get('product_id')||''),
+  first_name:String(data.get('first_name')||'').trim(),
+  last_name:String(data.get('last_name')||'').trim(),
+  phone:String(data.get('phone')||'').trim(),
+  email:String(data.get('email')||'').trim(),
+  street:String(data.get('street')||'').trim(),
+  house_number:String(data.get('house_number')||'').trim(),
+  apartment_number:String(data.get('apartment_number')||'').trim(),
+  city:String(data.get('city')||'').trim(),
+  start_at:startAt.toISOString(),
+  end_at:endAt.toISOString(),
+  notes:String(data.get('notes')||'').trim(),
+  coupon_code:String(data.get('coupon_code')||'').trim(),
+  pickup_location_id:String(data.get('pickup_location_id')||''),
+  pickup_place:String(data.get('pickup_place')||'').trim(),
+  total_price:String(data.get('total_price')||''),
+  deposit:String(data.get('deposit')||'')
+ };
+ btn.disabled=true;btn.textContent='Zapisywanie…';status.textContent='Weryfikowanie danych i dostępności…';
+ try{
+  const {data:result,error}=await window.diagrentSupabase.functions.invoke('admin-create-manual-rental',{body:payload});
+  if(error)throw error;
+  if(!result?.success)throw new Error(result?.error||'Nie udało się dodać zamówienia.');
+  closeManualOrder();
+  filter='all';$('wf-filters').querySelectorAll('button').forEach(z=>z.classList.toggle('selected',z.dataset.filter==='all'));
+  $('refresh-rentals')?.click();
+  setTimeout(()=>{render();},1000);
+  alert('Dodano zamówienie ręcznie. Możesz kontynuować jego obsługę w Centrum obsługi.');
+ }catch(error){status.textContent='Nie udało się dodać zamówienia: '+(error.message||error);}
+ finally{btn.disabled=false;btn.textContent='Dodaj zamówienie';}
+}
+
 function findButton(selector,id){return [...document.querySelectorAll(selector)].find(b=>b.dataset.rental===id||b.dataset.contract===id||b.dataset.protocol===id||b.dataset.archive===id||b.dataset.customerDetails===id||b.dataset.savePayment===id);}
 async function action(e){
  const b=e.target.closest('[data-action]');if(!b)return;const id=b.dataset.id,x=rows().find(r=>String(r.id)===id);if(!x)return;
  const run=(selector)=>{const target=findButton(selector,id);if(!target){alert('Nie znaleziono akcji w panelu. Odśwież dane i spróbuj ponownie.');return false;}target.click();return true;};
  switch(b.dataset.action){
+ case 'save-pickup-location':{
+  const locationId=$('wf-pickup-select')?.value||null,place=$('wf-pickup-place')?.value.trim()||'';
+  if(!place){alert('Podaj miejsce odbioru lub wybierz lokalizację.');break;}
+  b.disabled=true;b.textContent='Zapisywanie…';
+  try{
+   const {error}=await window.diagrentSupabase.from('rental_inquiries').update({pickup_location_id:locationId,pickup_place:place}).eq('id',id);
+   if(error)throw error;
+   x.pickup_location_id=locationId;x.pickup_place=place;
+   alert('Zapisano miejsce odbioru dla tego wynajmu.');
+   render();
+  }catch(err){alert('Nie udało się zmienić lokalizacji: '+(err.message||err));b.disabled=false;b.textContent='Zapisz miejsce odbioru';}
+  break;
+ }
  case 'change-date':{const start=prompt('Nowa data i godzina odbioru (RRRR-MM-DDTHH:mm):',String(x.start_at||'').slice(0,16));if(!start)break;const end=prompt('Nowa data i godzina zwrotu (RRRR-MM-DDTHH:mm):',String(x.end_at||'').slice(0,16));if(!end)break;const startAt=new Date(start),endAt=new Date(end);if(!Number.isFinite(startAt.getTime())||!Number.isFinite(endAt.getTime())||endAt<=startAt){alert('Podaj prawidłowy zakres dat.');break;}const button=b;b.disabled=true;b.textContent='Zapisywanie…';try{const {data:{session}}=await window.diagrentSupabase.auth.getSession();const {data,error}=await window.diagrentSupabase.functions.invoke('change-rental-date',{body:{inquiry_id:id,start_at:startAt.toISOString(),end_at:endAt.toISOString()},headers:{Authorization:'Bearer '+session.access_token}});if(error)throw error;if(data?.error)throw new Error(data.error);const cached=rows().find(item=>String(item.id)===String(id));if(cached){cached.start_at=startAt.toISOString();cached.end_at=endAt.toISOString();}render();alert(data?.email_sent?'Termin zmieniony. Wysłano e-mail do klienta.':'Termin zmieniony, ale e-mail nie został wysłany.');}catch(err){alert('Nie udało się zmienić terminu: '+(err.message||err));b.disabled=false;b.textContent='Zmień termin';}break;}
  case 'confirm':if(availabilityBlocked(x)){alert('Nie można zatwierdzić wynajmu: sprzęt jest zajęty lub zablokowany w tym terminie.');break;}if(confirm('Zatwierdzić wynajem i wysłać klientowi wiadomość e-mail?'))run('[data-rental][data-status="confirmed"]');break;
  case 'reject':if(confirm('Odrzucić to zgłoszenie?'))run('[data-rental][data-status="rejected"]');break;
