@@ -204,7 +204,6 @@ Deno.serve(async (req) => {
             !item.mime_valid ? "MIME" : "",
             !item.base64_valid ? "Base64" : "",
             !item.pdf_header_valid ? "nagłówek PDF" : "",
-            !item.pdf_eof_valid ? "zakończenie PDF" : "",
           ].filter(Boolean).join(", ") + ")").join("; "));
     }
 
