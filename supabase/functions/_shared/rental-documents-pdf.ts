@@ -570,10 +570,9 @@ export async function buildRentalDocumentEmailAttachments(
     throw new Error("Co najmniej jeden dokument PDF nie zawiera stron.");
   }
 
-  // Flush the shared font subset once, after all five documents have registered
-  // their glyphs, so every extracted PDF has a complete font program.
-  await sourcePdf.save({ useObjectStreams: true });
-
+  // copyPages() flushes embedded resources on its first call. All five
+  // documents have registered their glyphs before that call, so the shared
+  // font subset is complete without serializing an unused combined PDF.
   const output: Array<{ name: string; mimeType: string; base64: string }> = [];
   for (const document of generated) {
     const attachmentPdf = await PDFDocument.create();
