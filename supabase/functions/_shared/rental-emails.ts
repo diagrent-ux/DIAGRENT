@@ -311,8 +311,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     bodyTemplate = bodyTemplate
       .replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.", "{{pickup_place}}")
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
-      .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>")
-      ;
+      .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>");
     bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);
   }
   if (code === "confirmation") {
