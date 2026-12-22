@@ -1,0 +1,64 @@
+/* DIAGRENT – professional date and time picker */
+.rental-calendar-source{display:none!important}
+.rental-calendar-trigger{
+  width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 14px;border:1px solid #d8e0ea;border-radius:10px;background:#fff;color:#263246;
+  font:600 14px/1.35 "DM Sans",sans-serif;text-align:left;cursor:pointer;transition:border-color .16s,box-shadow .16s,background .16s;
+}
+.rental-calendar-trigger:hover{border-color:#d99418;background:#fffdf9}
+.rental-calendar-trigger:focus-visible{outline:3px solid #f3c66d;outline-offset:2px}
+.rental-calendar-trigger-main{display:flex;align-items:center;gap:11px;min-width:0}
+.rental-calendar-trigger-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rental-calendar-trigger-main svg{width:20px;height:20px;flex:none;fill:none;stroke:#9b6a14;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rental-calendar-trigger.has-value{border-color:#d4a348;background:#fffdf8}
+.rental-calendar-chevron{width:18px;height:18px;flex:none;fill:none;stroke:#758195;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rental-calendar-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(13,22,38,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.rental-calendar-overlay[hidden]{display:none!important}
+.rental-calendar-dialog{width:min(560px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;padding:22px;border:1px solid rgba(255,255,255,.55);border-radius:22px;background:#fff;color:#1d293b;box-shadow:0 24px 80px rgba(0,0,0,.24);font-family:"DM Sans",sans-serif;overscroll-behavior:contain}
+.rental-calendar-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.rental-calendar-eyebrow{margin-bottom:6px;color:#a87921;font-size:10px;font-weight:800;letter-spacing:1.6px}
+.rental-calendar-header h3{margin:0;color:#172337;font-family:Manrope,sans-serif;font-size:22px;font-weight:800;line-height:1.25}
+.rental-calendar-header p{margin:5px 0 0;color:#758195;font-size:13px;line-height:1.45}
+.rental-calendar-close{width:36px;height:36px;flex:none;border:0;border-radius:50%;background:#f1f3f6;color:#435067;font-size:25px;line-height:1;cursor:pointer}
+.rental-calendar-monthbar{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:12px;margin:12px 0 14px}
+.rental-calendar-monthbar strong{text-align:center;color:#233149;font-family:Manrope,sans-serif;font-size:16px;font-weight:800}
+.rental-calendar-nav{width:40px;height:40px;border:1px solid #e3e7ed;border-radius:11px;background:#fff;color:#35445d;font-size:26px;line-height:1;cursor:pointer}
+.rental-calendar-nav:hover:not(:disabled){border-color:#d5a042;background:#fffaf0;color:#9c6810}
+.rental-calendar-nav:disabled{opacity:.3;cursor:not-allowed}
+.rental-calendar-weekdays,.rental-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.rental-calendar-weekdays{margin-bottom:7px}
+.rental-calendar-weekdays span{padding:7px 0;color:#8792a3;text-align:center;font-size:11px;font-weight:800}
+.rental-calendar-day{width:100%;min-width:0;aspect-ratio:1/1;border:1px solid transparent;border-radius:11px;background:#f5f7fa;color:#29364b;font:600 13px "DM Sans",sans-serif;cursor:pointer;transition:background .14s,border-color .14s,transform .14s}
+.rental-calendar-day:hover:not(:disabled){border-color:#e1b45e;background:#fff6e3;transform:translateY(-1px)}
+.rental-calendar-day.is-today{border-color:#e2b45e}
+.rental-calendar-day.is-selected{border-color:#d98e0a;background:#e99a16;color:#fff;font-weight:800;box-shadow:0 3px 9px rgba(217,142,10,.23)}
+.rental-calendar-day.is-closed,.rental-calendar-day:disabled{background:#f7f8fa;color:#c3cad4;cursor:not-allowed;text-decoration:line-through}
+.rental-calendar-day-spacer{aspect-ratio:1/1}
+.rental-calendar-time-area{margin-top:20px;padding-top:17px;border-top:1px solid #edf0f4}
+.rental-calendar-time-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.rental-calendar-time-heading strong{color:#243149;font-family:Manrope,sans-serif;font-size:14px;font-weight:800}
+.rental-calendar-time-heading span{color:#8993a2;font-size:11px}
+.rental-calendar-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rental-calendar-slot{min-height:40px;padding:8px 5px;border:1px solid #e0e5ec;border-radius:9px;background:#fff;color:#35445b;font:700 13px "DM Sans",sans-serif;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.rental-calendar-slot:hover{border-color:#dfa42d;background:#fffaf0}
+.rental-calendar-slot.is-selected{border-color:#d88b08;background:#fff1d2;color:#8a5900;box-shadow:inset 0 0 0 1px #d88b08}
+.rental-calendar-empty{grid-column:1/-1;margin:0;padding:13px;border:1px dashed #e0e5ec;border-radius:10px;color:#7e8999;text-align:center;font-size:12px;line-height:1.45}
+.rental-calendar-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding-top:15px;border-top:1px solid #edf0f4}
+.rental-calendar-summary{min-width:0;color:#637087;font-size:12px;font-weight:600;line-height:1.4}
+.rental-calendar-confirm{min-height:44px;flex:none;padding:0 18px;border:0;border-radius:10px;background:#e69a17;color:#fff;font:800 13px "DM Sans",sans-serif;cursor:pointer;transition:background .14s,transform .14s}
+.rental-calendar-confirm:hover:not(:disabled){background:#c98107;transform:translateY(-1px)}
+.rental-calendar-confirm:disabled{background:#d8dde5;color:#8b95a4;cursor:not-allowed}
+@media(max-width:600px){
+  .rental-calendar-overlay{align-items:end;padding:0}
+  .rental-calendar-dialog{width:100%;max-height:91dvh;padding:20px 16px calc(18px + env(safe-area-inset-bottom));border:0;border-radius:22px 22px 0 0;box-shadow:0 -16px 50px rgba(0,0,0,.18)}
+  .rental-calendar-header h3{font-size:20px}
+  .rental-calendar-weekdays,.rental-calendar-days{gap:4px}
+  .rental-calendar-day{border-radius:9px;font-size:12px}
+  .rental-calendar-slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .rental-calendar-slot{min-height:42px}
+  .rental-calendar-footer{align-items:stretch;flex-direction:column}
+  .rental-calendar-confirm{width:100%;min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){
+  .rental-calendar-trigger,.rental-calendar-day,.rental-calendar-slot,.rental-calendar-confirm{transition:none}
+}

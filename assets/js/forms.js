@@ -42,6 +42,7 @@
     }
     rentalWeeklyHours = nextHours;
     rentalWeeklyHoursLoaded = true;
+    rentalCalendarPickers.forEach(picker => picker.refresh());
     // Re-render hints if someone changed a date while the schedule was still loading.
     if (start?.value || end?.value) validateRentalTimes();
   }
@@ -326,7 +327,7 @@
     return products.find(p => String(p.id) === String(id)) || null;
   };
   async function loadReferenceData() {
-    try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; console.error("DIAGRENT weekly rental hours could not be loaded", error); }
+    try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; rentalCalendarPickers.forEach(picker => picker.refresh()); console.error("DIAGRENT weekly rental hours could not be loaded", error); }
     let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
     if (pe) {
@@ -667,6 +668,181 @@
   // Some Android datetime-local pickers dispatch blur/change in a different order.
   start?.addEventListener("blur", validateRentalTimes);
   end?.addEventListener("blur", validateRentalTimes);
+  function createRentalCalendarPicker(input, kind, label) {
+    if (!input || input.dataset.calendarPickerReady === "true") return null;
+    const field = input.closest(".field");
+    if (!field) return null;
+    const fieldLabel = field.querySelector('label[for="' + input.id + '"]');
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.id = input.id + "-calendar-trigger";
+    trigger.className = "rental-calendar-trigger";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-label", "Wybierz datę i godzinę: " + label);
+    trigger.innerHTML = '<span class="rental-calendar-trigger-main"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01"></path></svg><span data-calendar-trigger-value>Wybierz datę i godzinę</span></span><svg class="rental-calendar-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
+    input.required = false;
+    input.removeAttribute("required");
+    input.classList.add("rental-calendar-source");
+    input.setAttribute("aria-hidden", "true");
+    input.setAttribute("tabindex", "-1");
+    input.dataset.calendarPickerReady = "true";
+    input.after(trigger);
+    if (fieldLabel) fieldLabel.htmlFor = trigger.id;
+
+    const overlay = document.createElement("div");
+    overlay.className = "rental-calendar-overlay";
+    overlay.hidden = true;
+    overlay.innerHTML =
+      "<section class='rental-calendar-dialog' role='dialog' aria-modal='true' aria-labelledby='" + input.id + "-calendar-title' tabindex='-1'>" +
+      "<header class='rental-calendar-header'><div><div class='rental-calendar-eyebrow'>DIAGRENT · WYBÓR TERMINU</div><h3 id='" + input.id + "-calendar-title'>Wybierz datę " + label.toLowerCase() + "</h3><p>Wybierz dzień, a następnie jedną z dostępnych godzin.</p></div><button type='button' class='rental-calendar-close' data-close aria-label='Zamknij kalendarz'>×</button></header>" +
+      "<div class='rental-calendar-monthbar'><button type='button' class='rental-calendar-nav' data-prev aria-label='Poprzedni miesiąc'>‹</button><strong data-month></strong><button type='button' class='rental-calendar-nav' data-next aria-label='Następny miesiąc'>›</button></div>" +
+      "<div class='rental-calendar-weekdays' aria-hidden='true'><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>" +
+      "<div class='rental-calendar-days' data-days></div><div class='rental-calendar-time-area'><div class='rental-calendar-time-heading'><strong>Godzina " + label.toLowerCase() + "</strong><span>Co 30 minut</span></div><div class='rental-calendar-slots' data-slots><p class='rental-calendar-empty'>Najpierw wybierz dzień.</p></div></div>" +
+      "<footer class='rental-calendar-footer'><div class='rental-calendar-summary' data-summary>Nie wybrano terminu</div><button type='button' class='rental-calendar-confirm' data-confirm disabled>Wybierz termin</button></footer></section>";
+    document.body.appendChild(overlay);
+
+    const $ = selector => overlay.querySelector(selector);
+    const dialog = $(".rental-calendar-dialog"), monthEl = $("[data-month]");
+    const daysEl = $("[data-days]"), slotsEl = $("[data-slots]");
+    const summaryEl = $("[data-summary]"), confirmEl = $("[data-confirm]");
+    const prevEl = $("[data-prev]"), nextEl = $("[data-next]");
+    const triggerValue = trigger.querySelector("[data-calendar-trigger-value]");
+    const dateFormatter = new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "long", year: "numeric" });
+    let year = new Date().getFullYear(), month = new Date().getMonth();
+    let pickedDate = "", pickedTime = "", oldFocus = null, oldOverflow = "";
+    const pad = n => String(n).padStart(2, "0");
+    const keyOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    const fromKey = key => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+      return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null;
+    };
+    const parts = source => {
+      const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(source?.value || "");
+      return m ? { date: m[1], time: m[2] } : null;
+    };
+    const configFor = key => {
+      const date = fromKey(key);
+      return date ? rentalWeeklyHours.get(date.getDay() || 7) || null : null;
+    };
+    const minKey = () => {
+      const today = keyOf(new Date()), pickup = kind === "return" ? parts(start) : null;
+      return pickup && pickup.date > today ? pickup.date : today;
+    };
+    const slotsFor = key => {
+      const cfg = configFor(key);
+      if (!rentalWeeklyHoursLoaded || !cfg?.is_open) return [];
+      const from = timeToMinutes(cfg.opens_at), until = timeToMinutes(cfg.closes_at);
+      if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
+      const pickup = kind === "return" ? parts(start) : null, result = [];
+      for (let n = from; n <= until; n += 30) {
+        if (pickup && (key < pickup.date || (key === pickup.date && n <= timeToMinutes(pickup.time)))) continue;
+        result.push(pad(Math.floor(n / 60)) + ":" + pad(n % 60));
+      }
+      return result;
+    };
+    const updateTrigger = () => {
+      const current = parts(input);
+      if (!current) {
+        triggerValue.textContent = "Wybierz datę i godzinę";
+        trigger.classList.remove("has-value");
+      } else {
+        triggerValue.textContent = new Intl.DateTimeFormat("pl-PL", { weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(fromKey(current.date)) + " · " + current.time;
+        trigger.classList.add("has-value");
+      }
+    };
+    function render() {
+      const minMonth = minKey().slice(0, 7) + "-01";
+      const first = new Date(year, month, 1, 12);
+      const monthKey = keyOf(first);
+      prevEl.disabled = monthKey <= minMonth;
+      const title = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" }).format(first);
+      monthEl.textContent = title.charAt(0).toLocaleUpperCase("pl-PL") + title.slice(1);
+      daysEl.replaceChildren();
+      const offset = (first.getDay() + 6) % 7, count = new Date(year, month + 1, 0).getDate();
+      for (let i = 0; i < offset; i++) {
+        const blank = document.createElement("span"); blank.className = "rental-calendar-day-spacer"; daysEl.appendChild(blank);
+      }
+      const today = keyOf(new Date()), pickup = kind === "return" ? parts(start) : null;
+      for (let d = 1; d <= count; d++) {
+        const date = new Date(year, month, d, 12), key = keyOf(date), cfg = configFor(key);
+        const closed = rentalWeeklyHoursLoaded && (!cfg || !cfg.is_open);
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "rental-calendar-day"; button.textContent = String(d);
+        button.setAttribute("aria-label", dateFormatter.format(date));
+        button.setAttribute("aria-pressed", String(key === pickedDate));
+        if (key === today) button.classList.add("is-today");
+        if (key === pickedDate) button.classList.add("is-selected");
+        if (closed) button.classList.add("is-closed");
+        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || Boolean(pickup && key < pickup.date);
+        button.addEventListener("click", () => { pickedDate = key; if (!slotsFor(key).includes(pickedTime)) pickedTime = ""; render(); });
+        daysEl.appendChild(button);
+      }
+      const remainder = (offset + count) % 7;
+      if (remainder) for (let i = remainder; i < 7; i++) {
+        const blank = document.createElement("span"); blank.className = "rental-calendar-day-spacer"; daysEl.appendChild(blank);
+      }
+      slotsEl.replaceChildren();
+      let hint = "";
+      if (!rentalWeeklyHoursLoaded) hint = rentalWeeklyHoursError ? "Nie udało się pobrać harmonogramu godzin. Odśwież stronę i spróbuj ponownie." : "Wczytywanie godzin obsługi…";
+      else if (!pickedDate) hint = "Najpierw wybierz dzień w kalendarzu.";
+      else if (!configFor(pickedDate)?.is_open) hint = "W tym dniu DIAGRENT jest zamknięty.";
+      const times = pickedDate ? slotsFor(pickedDate) : [];
+      if (hint || !times.length) {
+        const p = document.createElement("p"); p.className = "rental-calendar-empty";
+        p.textContent = hint || "Brak dostępnych godzin dla wybranego dnia i terminu.";
+        slotsEl.appendChild(p);
+      } else {
+        for (const time of times) {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "rental-calendar-slot"; button.textContent = time;
+          button.setAttribute("aria-pressed", String(time === pickedTime));
+          if (time === pickedTime) button.classList.add("is-selected");
+          button.addEventListener("click", () => { pickedTime = time; render(); });
+          slotsEl.appendChild(button);
+        }
+      }
+      const date = fromKey(pickedDate), canConfirm = Boolean(date && pickedTime && slotsFor(pickedDate).includes(pickedTime));
+      summaryEl.textContent = canConfirm ? dateFormatter.format(date) + " · " + pickedTime : "Wybierz dzień i godzinę";
+      confirmEl.disabled = !canConfirm;
+    }
+    const close = () => {
+      overlay.hidden = true; trigger.setAttribute("aria-expanded", "false");
+      document.body.style.overflow = oldOverflow;
+      if (oldFocus?.isConnected) oldFocus.focus();
+    };
+    const open = () => {
+      oldFocus = document.activeElement; oldOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const current = parts(input), pickup = kind === "return" ? parts(start) : null;
+      pickedDate = current?.date || pickup?.date || keyOf(new Date());
+      const date = fromKey(pickedDate); year = date.getFullYear(); month = date.getMonth();
+      pickedTime = current && slotsFor(current.date).includes(current.time) ? current.time : "";
+      render(); overlay.hidden = false; trigger.setAttribute("aria-expanded", "true"); dialog.focus();
+    };
+    trigger.addEventListener("click", open);
+    overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
+    $("[data-close]").addEventListener("click", close);
+    prevEl.addEventListener("click", () => { month--; if (month < 0) { month = 11; year--; } render(); });
+    nextEl.addEventListener("click", () => { month++; if (month > 11) { month = 0; year++; } render(); });
+    confirmEl.addEventListener("click", () => {
+      if (!pickedDate || !pickedTime || !slotsFor(pickedDate).includes(pickedTime)) return;
+      input.value = pickedDate + "T" + pickedTime; updateTrigger();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      close();
+    });
+    overlay.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+    input.addEventListener("change", updateTrigger);
+    rentalForm?.addEventListener("reset", () => window.setTimeout(updateTrigger, 0));
+    updateTrigger();
+    return { open, close, refresh: render, trigger, updateTrigger };
+  }
+  const rentalCalendarPickers = [];
+  const pickupCalendar = createRentalCalendarPicker(start, "pickup", "Odbioru");
+  const returnCalendar = createRentalCalendarPicker(end, "return", "Zwrotu");
+  if (pickupCalendar) rentalCalendarPickers.push(pickupCalendar);
+  if (returnCalendar) rentalCalendarPickers.push(returnCalendar);
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
@@ -742,6 +918,11 @@
     event.preventDefault();
     // Block repeated submit events, including Enter-key and programmatic submissions.
     if (rentalSubmitting || rentalCaptchaPending) return;
+    if (!start?.value || !end?.value) {
+      message("rental-form-message", "Wybierz datę i godzinę odbioru oraz zwrotu w kalendarzu.", true);
+      (!start?.value ? pickupCalendar?.trigger : returnCalendar?.trigger)?.focus();
+      return;
+    }
     if (!validateRentalTimes()) {
       message("rental-form-message", "Wybierz godziny odbioru i zwrotu zgodne z harmonogramem. Szczegóły są wyświetlone pod polami daty.", true);
       return;
