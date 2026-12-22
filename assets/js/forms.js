@@ -327,7 +327,7 @@
     return products.find(p => String(p.id) === String(id)) || null;
   };
   async function loadReferenceData() {
-    try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; console.error("DIAGRENT weekly rental hours could not be loaded", error); }
+    try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; rentalCalendarPickers.forEach(picker => picker.refresh()); console.error("DIAGRENT weekly rental hours could not be loaded", error); }
     let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
     if (pe) {
@@ -784,7 +784,7 @@
       }
       slotsEl.replaceChildren();
       let hint = "";
-      if (!rentalWeeklyHoursLoaded) hint = "Wczytywanie godzin obsługi…";
+      if (!rentalWeeklyHoursLoaded) hint = rentalWeeklyHoursError ? "Nie udało się pobrać harmonogramu godzin. Odśwież stronę i spróbuj ponownie." : "Wczytywanie godzin obsługi…";
       else if (!pickedDate) hint = "Najpierw wybierz dzień w kalendarzu.";
       else if (!configFor(pickedDate)?.is_open) hint = "W tym dniu DIAGRENT jest zamknięty.";
       const times = pickedDate ? slotsFor(pickedDate) : [];
