@@ -373,6 +373,17 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="actions"><button class="btn" type="button" id="lessor-save">Zapisz dane</button><button class="btn secondary" type="button" id="lessor-reload">Wczytaj zapisane dane</button></div>
 <p id="lessor-status" class="muted" role="status">Dane zostaną pobrane z prywatnej tabeli Supabase.</p>
 </div>
+<div class="card" id="rental-vacation-settings">
+<h3>Urlop i blokada przyjmowania zapytań</h3>
+<p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
+<div class="formrow">
+ <div class="field"><label for="vacation-start">Urlop od</label><input id="vacation-start" type="date" required></div>
+ <div class="field"><label for="vacation-end">Urlop do</label><input id="vacation-end" type="date" required></div>
+</div>
+<div class="actions"><button class="btn" type="button" id="vacation-add">Zapisz blokadę urlopową</button><button class="btn secondary" type="button" id="vacation-reload">Odśwież listę</button></div>
+<div class="tablewrap"><table><thead><tr><th>Od</th><th>Do</th><th>Akcje</th></tr></thead><tbody id="vacation-rows"><tr><td colspan="3">Wczytywanie…</td></tr></tbody></table></div>
+<p class="muted" id="vacation-status" role="status">Blokady urlopowe obejmują całą ofertę i są sprawdzane również podczas wysyłania formularza.</p>
+</div>
 <div class="card" id="rental-email-settings">
 <h3>Wiadomości e-mail do klientów</h3>
 <p class="muted">Edytuj sześć wiadomości wysyłanych w trakcie obsługi wynajmu. Zmiany zapisują się w prywatnej bazie DIAGRENT.</p>
@@ -429,7 +440,7 @@ function fileStatus(id,message,state='info'){
  el.dataset.state=state;
 }
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadEmailAdminData();await loadRetentionPreview();}
+async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadEmailAdminData();await loadRetentionPreview();}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
@@ -610,6 +621,52 @@ async function saveRentalReviewUrl(){
  catch(e){status.textContent='Nie udało się zapisać linku: '+(e.message||e);}
  finally{btn.disabled=false;}
 }
+function vacationDateLabel(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleDateString('pl-PL'):'—';}
+async function loadVacationBlocks(){
+ const body=$('vacation-rows');if(body)body.innerHTML='<tr><td colspan="3">Wczytywanie…</td></tr>';
+ const {data,error}=await db.from('availability_blocks').select('id,starts_at,ends_at').is('product_id',null).eq('reason','Urlop DIAGRENT').order('starts_at',{ascending:true});
+ if(error)throw error;
+ if(!body)return;
+ body.replaceChildren();
+ if(!data?.length){body.innerHTML='<tr><td colspan="3">Brak zaplanowanych blokad urlopowych.</td></tr>';return;}
+ for(const item of data){
+  const tr=document.createElement('tr');
+  const endInclusive=new Date(new Date(item.ends_at).getTime()-1);
+  tr.innerHTML='<td>'+esc(vacationDateLabel(item.starts_at))+'</td><td>'+esc(vacationDateLabel(endInclusive))+'</td><td><button class="btn small danger" type="button" data-delete-vacation="'+esc(item.id)+'">Usuń</button></td>';
+  body.appendChild(tr);
+ }
+}
+async function addVacationBlock(){
+ const startValue=$('vacation-start')?.value,endValue=$('vacation-end')?.value;
+ if(!startValue||!endValue){$('vacation-status').textContent='Wybierz datę początku i końca urlopu.';return;}
+ const start=new Date(startValue+'T00:00:00'),endExclusive=new Date(endValue+'T00:00:00');
+ if(!Number.isFinite(start.getTime())||!Number.isFinite(endExclusive.getTime())||endExclusive<start){$('vacation-status').textContent='Data końca nie może być wcześniejsza niż data początku.';return;}
+ endExclusive.setDate(endExclusive.getDate()+1);
+ const startsAt=start.toISOString(),endsAt=endExclusive.toISOString();
+ const status=$('vacation-status');status.textContent='Zapisywanie blokady urlopowej…';
+ try{
+  const {data:overlap,error:lookupError}=await db.from('availability_blocks').select('id').is('product_id',null).eq('reason','Urlop DIAGRENT').lt('starts_at',endsAt).gt('ends_at',startsAt).limit(1);
+  if(lookupError)throw lookupError;
+  if(overlap?.length){status.textContent='Ten okres pokrywa się z wcześniej zapisaną blokadą urlopową.';return;}
+  const {error}=await db.from('availability_blocks').insert({product_id:null,starts_at:startsAt,ends_at:endsAt,reason:'Urlop DIAGRENT'});
+  if(error)throw error;
+  $('vacation-start').value='';$('vacation-end').value='';
+  status.textContent='Zapisano blokadę urlopową. Nowe zapytania w tym okresie będą blokowane dla wszystkich produktów.';
+  await loadVacationBlocks();
+ }catch(error){status.textContent='Nie udało się zapisać blokady: '+(error?.message||String(error));throw error;}
+}
+async function deleteVacationBlock(id){
+ if(!window.confirm('Usunąć tę blokadę urlopową? Nowe zapytania będą ponownie możliwe w tym okresie.'))return;
+ try{
+  const {error}=await db.from('availability_blocks').delete().eq('id',id).is('product_id',null).eq('reason','Urlop DIAGRENT');
+  if(error)throw error;
+  $('vacation-status').textContent='Usunięto blokadę urlopową.';
+  await loadVacationBlocks();
+ }catch(error){$('vacation-status').textContent='Nie udało się usunąć blokady: '+(error?.message||String(error));}
+}
+$('vacation-add')?.addEventListener('click',addVacationBlock);
+$('vacation-reload')?.addEventListener('click',loadVacationBlocks);
+$('vacation-rows')?.addEventListener('click',event=>{const button=event.target.closest('[data-delete-vacation]');if(button)deleteVacationBlock(button.dataset.deleteVacation);});
 async function loadLessorSettings(){
  const status=$('lessor-status');if(!status)return;
  status.textContent='Wczytywanie danych…';
