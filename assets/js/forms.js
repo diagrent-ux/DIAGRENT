@@ -30,6 +30,7 @@
   const captchaPending = {};
   const captchaReady = {};
   const captchaDiagnostics = {};
+  const captchaFailures = {};
   const setCaptchaDiagnostic = (id, stage, details = {}) => {
     captchaDiagnostics[id] = { stage, at: new Date().toISOString(), ...details };
     console.info("[DIAGRENT CAPTCHA]", id, captchaDiagnostics[id]);
@@ -98,7 +99,7 @@
         sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
         ...(interactionOnly
           ? { size: "normal", execution: "execute", appearance: "interaction-only" }
-          : invisible ? { size: "invisible", execution: "execute" } : {}),
+          : invisible ? { size: "invisible", execution: "execute" } : { size: "compact", execution: "execute", appearance: "always" }),
         "before-interactive-callback": () => {
           setCaptchaDiagnostic(id, "interaction-required");
           if (interactionOnly) message(messageId, "Dokończ krótką weryfikację Cloudflare, aby zastosować kod.", false);
@@ -106,16 +107,19 @@
         "after-interactive-callback": () => setCaptchaDiagnostic(id, "interaction-finished"),
         "timeout-callback": () => {
           setCaptchaDiagnostic(id, "cloudflare-timeout-callback");
+          captchaFailures[id] = { type: "timeout" };
           if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
           delete captchaPending[id];
         },
         "unsupported-callback": () => {
           setCaptchaDiagnostic(id, "unsupported-browser");
+          captchaFailures[id] = { type: "unsupported" };
           if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
           delete captchaPending[id];
         },
         callback: token => {
           setCaptchaDiagnostic(id, "token-received", { tokenLength: String(token || "").length });
+          delete captchaFailures[id];
           captchaTokens[id] = token;
           captchaIssuedAt[id] = Date.now();
           if (captchaWaiters[id]) { captchaWaiters[id](token); delete captchaWaiters[id]; }
@@ -123,7 +127,9 @@
         },
         "expired-callback": () => { captchaTokens[id] = ""; captchaIssuedAt[id] = 0; },
         "error-callback": errorCode => {
-          setCaptchaDiagnostic(id, "cloudflare-error-callback", { errorCode: String(errorCode || "unknown") });
+          const normalizedCode = String(errorCode || "unknown");
+          captchaFailures[id] = { type: "cloudflare", code: normalizedCode };
+          setCaptchaDiagnostic(id, "cloudflare-error-callback", { errorCode: normalizedCode });
           captchaTokens[id] = "";
           captchaIssuedAt[id] = 0;
           if (captchaWaiters[id]) { captchaWaiters[id](null); delete captchaWaiters[id]; }
@@ -155,6 +161,7 @@
     if (captchaPending[id]) return captchaPending[id];
     captchaPending[id] = new Promise(resolve => {
       captchaWaiters[id] = resolve;
+      delete captchaFailures[id];
       setCaptchaDiagnostic(id, "execute-called", { widgetId: String(captchaWidgets[id]) });
       try {
         window.turnstile.execute(captchaWidgets[id]);
@@ -167,13 +174,14 @@
         return;
       }
       window.setTimeout(() => {
-        if (captchaWaiters[id]) { setCaptchaDiagnostic(id, "token-timeout", { waitMs: 30000, apiAvailable: Boolean(window.turnstile) }); delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
+        if (captchaWaiters[id]) { captchaFailures[id] = { type: "timeout" }; setCaptchaDiagnostic(id, "token-timeout", { waitMs: 30000, apiAvailable: Boolean(window.turnstile) }); delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
       }, 30000);
     });
     return captchaPending[id];
   }
   if (rentalForm) {
-    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", true);
+    // Keep the rental CAPTCHA visible so customers can complete an interactive challenge when required.
+    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", false);
   }
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message", true);
   if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", true);
@@ -488,7 +496,17 @@
     try {
       const token = await requestCaptchaToken("rental-turnstile");
       rentalCaptchaPending = false;
-      if (!token) throw new Error("Nie udało się zweryfikować formularza. Spróbuj ponownie.");
+      if (!token) {
+        const failure = captchaFailures["rental-turnstile"] || {};
+        const detail = failure.code
+          ? " (kod Cloudflare: " + failure.code + ")"
+          : failure.type === "timeout"
+            ? " (przekroczono czas weryfikacji)"
+            : failure.type === "unsupported"
+              ? " (przeglądarka nie obsługuje tej weryfikacji)"
+              : "";
+        throw new Error("Cloudflare nie zwrócił tokenu weryfikacyjnego" + detail + ". Ukończ weryfikację w widżecie nad przyciskiem „Wynajmij” i spróbuj ponownie. Gdy problem się powtarza, odśwież stronę lub użyj innej przeglądarki.");
+      }
 
       // The Edge Function checks availability immediately before saving.
       // Avoid a second round-trip here; the earlier on-change check is informational only.
