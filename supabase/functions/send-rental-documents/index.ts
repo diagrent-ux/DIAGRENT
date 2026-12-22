@@ -247,7 +247,11 @@ Deno.serve(async (req) => {
         attachments,
       );
     } catch (sendError) {
-      const isProviderAttachmentRejection = /invalid attachments/i.test(describeError(sendError));
+      const providerErrorMessage = describeError(sendError);
+      const isProviderAttachmentRejection =
+        /invalid attachments?/i.test(providerErrorMessage) ||
+        (/(attachment|file|content.?type|mime)/i.test(providerErrorMessage) &&
+          /(invalid|unsupported|reject|blocked|size|limit|exceed|type|content)/i.test(providerErrorMessage));
       if (!manualAttachment || !isProviderAttachmentRejection) throw sendError;
 
       // The manual is optional; if the provider rejects the combined set, retry
