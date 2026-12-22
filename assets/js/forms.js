@@ -333,14 +333,30 @@
   availabilityMessage.setAttribute("role", "status");
   availabilityMessage.setAttribute("aria-live", "polite");
   end?.closest(".field")?.appendChild(availabilityMessage);
-  function unavailableRentalMessage(nextAvailableFrom) {
+  function unavailableRentalMessage(nextAvailableFrom, fromValue = start?.value, untilValue = end?.value) {
+    const parseDate = (value) => {
+      if (!value) return null;
+      const parsed = new Date(value);
+      return Number.isFinite(parsed.getTime()) ? parsed : null;
+    };
+    const from = parseDate(fromValue), until = parseDate(untilValue);
+    const datePart = (date, includeYear = false) => {
+      const day = String(date.getDate()).padStart(2, "0");
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      return day + "." + month + (includeYear ? "." + date.getFullYear() : "");
+    };
+    const sameYear = from && until && from.getFullYear() === until.getFullYear();
+    const rangeLabel = from && until
+      ? datePart(from, !sameYear) + "–" + datePart(until, !sameYear)
+      : null;
     const next = nextAvailableFrom ? new Date(nextAvailableFrom) : null;
-    const label = next && Number.isFinite(next.getTime())
+    const nextLabel = next && Number.isFinite(next.getTime())
       ? next.toLocaleString("pl-PL", { dateStyle: "long", timeStyle: "short" })
       : null;
-    return label
-      ? "Przepraszamy, wynajem w tych dniach jest niemożliwy. Najbliższy możliwy termin: " + label + "."
-      : "Przepraszamy, wynajem w tych dniach jest niemożliwy. Skontaktuj się z nami, aby ustalić najbliższy wolny termin.";
+    const prefix = "Przepraszamy, wynajem w dniach " + (rangeLabel || "wybranego terminu") + " jest niemożliwy.";
+    return prefix + (nextLabel
+      ? " Najbliższy możliwy termin: " + nextLabel + "."
+      : " Skontaktuj się z nami, aby ustalić najbliższy wolny termin.");
   }
   let availabilityCheckId = 0;
   async function checkRentalAvailability(showAvailable = false) {
@@ -636,9 +652,7 @@
             const nextLabel = Number.isFinite(next.getTime())
               ? next.toLocaleString("pl-PL", { dateStyle: "long", timeStyle: "short" })
               : null;
-            detail = nextLabel
-              ? "Przepraszamy, wynajem w tych dniach jest niemożliwy. Najbliższy możliwy termin: " + nextLabel + "."
-              : (body?.error || detail);
+            detail = unavailableRentalMessage(body.next_available_from);
           } else if (body?.error) detail = body.error;
           if (body?.diagnostic) detail += " (" + body.diagnostic + ")";
         }
