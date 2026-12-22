@@ -31,8 +31,17 @@ Deno.serve(async (req) => {
     const pickupHour = Number(pickupTimeParts.find(part => part.type === "hour")?.value);
     const pickupMinute = Number(pickupTimeParts.find(part => part.type === "minute")?.value);
     const pickupMinutes = pickupHour * 60 + pickupMinute;
+    const returnTimeParts = Number.isFinite(endAt.getTime())
+      ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(endAt)
+      : [];
+    const returnHour = Number(returnTimeParts.find(part => part.type === "hour")?.value);
+    const returnMinute = Number(returnTimeParts.find(part => part.type === "minute")?.value);
+    const returnMinutes = returnHour * 60 + returnMinute;
     if (Number.isFinite(startAt.getTime()) && (!Number.isFinite(pickupMinutes) || pickupMinutes < 10 * 60 || pickupMinutes > 21 * 60)) {
       return json({ error: "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00." }, 400);
+    }
+    if (Number.isFinite(endAt.getTime()) && (!Number.isFinite(returnMinutes) || returnMinutes < 10 * 60 || returnMinutes > 21 * 60)) {
+      return json({ error: "Godzina zwrotu musi mieścić się w przedziale od 10:00 do 21:00." }, 400);
     }
     if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !street || !houseNumber || !city || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
     if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || street.length > 160 || houseNumber.length > 20 || apartmentNumber.length > 20 || city.length > 100 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
