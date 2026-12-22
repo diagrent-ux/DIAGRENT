@@ -231,12 +231,23 @@ export function appendManualInformationToDocumentsParagraph(
   attachments: RentalEmailAttachment[] = [],
 ): string {
   const manual = attachments.find((file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name));
-  const manualInformation = manual
-    ? "Dodatkowo do wiadomości dołączono instrukcję obsługi producenta: " + escapeHtml(manual.name) + "."
-    : "Instrukcja obsługi producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
+  const documentCount = manual ? 6 : 5;
+  const documentList = [
+    "Regulamin wynajmu",
+    "Zasady bezpiecznego użytkowania",
+    "Pouczenie i formularz odstąpienia od umowy",
+    "Formularz reklamacyjny",
+    "Formularz zgłoszenia awarii lub uszkodzenia",
+    ...(manual ? ["Instrukcja obsługi producenta" + (manual.name ? ": " + escapeHtml(manual.name) : "")] : []),
+  ];
+  const listHtml = '<ul style="margin:8px 0 16px;padding-left:22px">' +
+    documentList.map((item) => '<li style="margin:0 0 5px">' + item + "</li>").join("") +
+    "</ul>";
   return htmlBody.replace(/<p\b[^>]*>[\s\S]*?<\/p>/gi, (paragraph) => {
-    if (!/W załączeniu przesyłamy pięć dokumentów/i.test(paragraph)) return paragraph;
-    return paragraph.replace(/<\/p>\s*$/i, " " + manualInformation + "</p>");
+    if (!/W załączeniu przesyłamy pięć dokumentów|W załączeniu przesyłamy 6 dokumentów/i.test(paragraph)) return paragraph;
+    const intro = '<p style="margin:0 0 8px">W załączeniu przesyłamy ' + documentCount +
+      ' dokumentów dotyczących wynajmu sprzętu:</p>';
+    return intro + listHtml;
   });
 }
 
