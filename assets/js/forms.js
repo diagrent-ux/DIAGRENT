@@ -536,7 +536,7 @@
   };
   function validatePickupTime(showNativeMessage = false) {
     if (!start?.value) return true;
-    const match = /T(\\d{2}):(\\d{2})$/.exec(start.value);
+    const match = /T(\d{2}):(\d{2})$/.exec(start.value);
     const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
     const valid = Number.isFinite(minutes) && minutes >= 10 * 60 && minutes <= 21 * 60;
     start.setCustomValidity(valid ? "" : "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.");
