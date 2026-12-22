@@ -73,6 +73,22 @@ Deno.test("documents email removes the legacy manufacturer-instruction paragraph
   }
 });
 
+Deno.test("cancellation email preserves product and rental dates without customer address fields", () => {
+  const html = prepareRentalEmailBody(
+    "cancellation",
+    '<p>Dzień dobry {{customer_name}},</p>' +
+      '<p>Zlecenie wynajmu sprzętu <b>{{product_name}}</b> zostało anulowane.</p>' +
+      '<p>Planowany termin: {{start_date}} – {{end_date}}</p>',
+  );
+
+  for (const token of ["{{customer_name}}", "{{product_name}}", "{{start_date}}", "{{end_date}}"]) {
+    if (!html.includes(token)) throw new Error("Cancellation email must preserve " + token + ".");
+  }
+  if (/adres klienta|pickup_place|customer_address/i.test(html)) {
+    throw new Error("Cancellation email must not contain the customer's address.");
+  }
+});
+
 Deno.test("completion email CTA uses the saved Facebook URL", () => {
   const url = "https://www.facebook.com/diagrent/reviews/?ref=share&source=admin";
   const html = buildRentalEmailSupplement("completion", url);
