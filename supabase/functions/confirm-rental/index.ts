@@ -27,8 +27,8 @@ Deno.serve(async (req) => {
       if(updateError)throw updateError;
       if(!updated?.length)return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
     }
-    if(status==="confirmed"||status==="completed"||status==="rejected"){
-      const code=status==="confirmed"?"confirmation":status==="completed"?"completion":"rejection";
+    if(status==="confirmed"||status==="completed"||status==="rejected"||status==="cancelled"){
+      const code=status==="confirmed"?"confirmation":status==="completed"?"completion":status==="cancelled"?"cancellation":"rejection";
       let emailStatus="sent",emailError:string|null=null;
       try{
         const result=await sendRentalTemplateEmail(admin,inquiry_id,code,code+":"+inquiry_id);
@@ -66,6 +66,6 @@ Deno.serve(async (req) => {
       }
       if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:"Status zmieniony, ale e-mail do klienta nie został wysłany.",email_error:emailError});
     }
-    return json({success:true,status});
+    return json({success:true,status,...(status==="cancelled"?{email_sent:true}:{})});
   }catch(error){console.error("confirm-rental:",error);return json({error:"Nie udało się zmienić statusu wynajmu."},500);}
 });
