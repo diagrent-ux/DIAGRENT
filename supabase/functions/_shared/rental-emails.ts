@@ -325,7 +325,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/gi, "")
       .replace(/<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/gi, "");
   }
-  const customerAddressBlock = vars.customer_address
+  const customerAddressBlock = code !== "completion" && vars.customer_address
     ? "<p><b>Adres klienta:</b> " + escapeHtml(vars.customer_address) + "</p>"
     : "";
   const operationalSupplement = code === "completion"
