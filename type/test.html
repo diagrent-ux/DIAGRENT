@@ -271,6 +271,34 @@ footer a:hover{color:#fff}
 }
 
 
+
+/* Lepsze proporcje kart: mniejsze zdjęcia, większy i naturalnie składany opis */
+.product-description-text{
+  font-size:16px!important;
+  line-height:1.68!important;
+  text-align:left!important;
+  text-justify:auto!important;
+  hyphens:none!important;
+  -webkit-hyphens:none!important;
+  -moz-hyphens:none!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+}
+.product-card-image{
+  height:190px!important;
+}
+@media(min-width:1200px){
+  .product-description-text{font-size:16px!important;line-height:1.7!important}
+  .product-card-image{height:190px!important}
+}
+@media(min-width:641px) and (max-width:1199px){
+  .product-card-image{height:175px!important}
+}
+@media(max-width:640px){
+  .product-description-text{font-size:15.5px!important;line-height:1.65!important}
+  .product-card-image{height:150px!important}
+}
+
 /* Nie dziel wyrazów w opisach produktów */
 .product-description-text{
   hyphens:none!important;
