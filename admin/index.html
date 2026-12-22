@@ -653,7 +653,7 @@ async function addVacationBlock(){
   $('vacation-start').value='';$('vacation-end').value='';
   status.textContent='Zapisano blokadę urlopową. Nowe zapytania w tym okresie będą blokowane dla wszystkich produktów.';
   await loadVacationBlocks();
- }catch(error){status.textContent='Nie udało się zapisać blokady: '+(error?.message||String(error));throw error;}
+ }catch(error){status.textContent='Nie udało się zapisać blokady: '+(error?.message||String(error));}
 }
 async function deleteVacationBlock(id){
  if(!window.confirm('Usunąć tę blokadę urlopową? Nowe zapytania będą ponownie możliwe w tym okresie.'))return;
