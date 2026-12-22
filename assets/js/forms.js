@@ -534,7 +534,27 @@
       calculate();
     });
   };
-  start?.addEventListener("change", () => { calculate(); checkRentalAvailability(true); });
+  function validatePickupTime(showNativeMessage = false) {
+    if (!start?.value) return true;
+    const match = /T(\\d{2}):(\\d{2})$/.exec(start.value);
+    const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+    const valid = Number.isFinite(minutes) && minutes >= 10 * 60 && minutes <= 21 * 60;
+    start.setCustomValidity(valid ? "" : "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.");
+    if (!valid && availabilityMessage) {
+      availabilityMessage.style.color = "#a32222";
+      availabilityMessage.textContent = "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.";
+    }
+    if (!valid && showNativeMessage) start.reportValidity();
+    return valid;
+  }
+  start?.addEventListener("input", () => { validatePickupTime(false); });
+  start?.addEventListener("change", () => {
+    if (validatePickupTime(false)) {
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      calculate();
+      checkRentalAvailability(true);
+    }
+  });
   end?.addEventListener("change", () => { calculate(); checkRentalAvailability(true); });
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
@@ -611,6 +631,7 @@
     event.preventDefault();
     // Block repeated submit events, including Enter-key and programmatic submissions.
     if (rentalSubmitting || rentalCaptchaPending) return;
+    if (!validatePickupTime(true)) return;
     const product = selectedProduct();
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
 
