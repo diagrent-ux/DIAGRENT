@@ -616,13 +616,22 @@
       element.textContent = "Brak ustawionych godzin dla wybranego dnia. Skontaktuj się z DIAGRENT.";
       return false;
     }
-    const { day, date, config } = selected;
-    const weekday = new Intl.DateTimeFormat("pl-PL", { weekday: "long" }).format(date);
+    const { date, config } = selected;
+    const weekdayPhrases = [
+      "w niedzielę",
+      "w poniedziałek",
+      "we wtorek",
+      "w środę",
+      "w czwartek",
+      "w piątek",
+      "w sobotę"
+    ];
+    const weekdayPhrase = weekdayPhrases[date.getDay()];
     if (!config.is_open) {
       input.setAttribute("aria-invalid", "true");
       element.hidden = false;
       element.style.color = "#a32222";
-      element.textContent = label + " w " + weekday + " jest niedostępny — tego dnia DIAGRENT jest zamknięty.";
+      element.textContent = label + " " + weekdayPhrase + " jest niedostępny — tego dnia DIAGRENT jest zamknięty.";
       return false;
     }
     const hoursText = String(config.opens_at).slice(0, 5) + "–" + String(config.closes_at).slice(0, 5);
@@ -633,14 +642,7 @@
     input.toggleAttribute("aria-invalid", !valid);
     element.hidden = false;
     element.style.color = valid ? "#246b4b" : "#a32222";
-    if (valid) {
-      element.textContent = label + " w " + weekday + " możliwy w godzinach " + hoursText + ".";
-    } else {
-      const match = /T(\d{2}:\d{2})/.exec(input.value);
-      const selectedTime = match ? match[1] : "wybrana godzina";
-      element.textContent = "Wybrana godzina " + selectedTime + " jest poza harmonogramem. " +
-        label + " w " + weekday + " możliwy jest w godzinach " + hoursText + ".";
-    }
+    element.textContent = label + " " + weekdayPhrase + " jest możliwy w godzinach " + hoursText + "."; 
     return valid;
   }
   function validateRentalTimes() {
