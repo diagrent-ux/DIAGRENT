@@ -258,6 +258,35 @@ footer a:hover{color:#fff}
   .product-description-text{font-size:14.5px!important;line-height:1.68!important}
 }
 
+
+/* Czytelne wprowadzenie do formularza propozycji sprzętu */
+#propozycja-sprzetu .suggestion-heading{
+ display:block!important;
+ visibility:visible!important;
+ margin:0 auto 22px!important;
+ max-width:900px;
+}
+#propozycja-sprzetu .suggestion-heading h2{
+ display:block!important;
+ margin:0 0 9px!important;
+ color:#242424;
+ font-size:clamp(25px,3vw,34px);
+ line-height:1.18;
+ font-weight:750;
+}
+#propozycja-sprzetu .suggestion-heading p{
+ display:block!important;
+ margin:0!important;
+ color:#77736d;
+ font-size:16px;
+ line-height:1.6;
+}
+@media(max-width:640px){
+ #propozycja-sprzetu .suggestion-heading{margin-bottom:18px!important}
+ #propozycja-sprzetu .suggestion-heading h2{font-size:25px}
+ #propozycja-sprzetu .suggestion-heading p{font-size:15px;line-height:1.55}
+}
+
 /* Usunięcie oznaczonych tekstów i pustych odstępów */
 #propozycja-sprzetu .intro .eyebrow{display:none!important}
 #propozycja-sprzetu .intro{margin:0 0 14px!important;padding:0!important}
@@ -566,7 +595,7 @@ window.addEventListener("load", () => {
 <div class="field full"><label for="rental-notes">Dodatkowe informacje (opcjonalnie)</label><textarea id="rental-notes" name="notes" placeholder="Jeśli chcesz, dopisz dodatkowe informacje."></textarea></div>
 <div class="field full"><p class="notice"></p><button class="btn" type="submit">Wynajmij</button><p id="rental-form-message" class="notice" role="status" aria-live="polite" aria-atomic="true"></p></div>
 </div></form></section>
-<section id="propozycja-sprzetu" class="section alt" style="padding-top:8px"><div class="wrap"><div class="intro"><div class="eyebrow">Rozwijamy ofertę</div><h2>Brakuje sprzętu w naszej ofercie?</h2><p>Szukasz sprzętu, którego nie ma w naszej ofercie? Daj nam znać — pomożesz nam ją rozwijać.</p></div><form id="equipment-suggestion-form" class="formbox"><div class="formgrid"><div class="field"><label for="suggestion-name">Imię</label><input id="suggestion-name" name="name" autocomplete="given-name" required maxlength="100"></div><div class="field"><label for="suggestion-email">Adres e-mail</label><input id="suggestion-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field full"><label for="suggestion-equipment">Jakiego sprzętu brakuje?</label><input id="suggestion-equipment" name="equipment" placeholder="Np. miernik, kamera inspekcyjna…" required maxlength="200"></div><div class="field full"><label for="suggestion-details">Dodatkowe informacje (opcjonalnie)</label><textarea id="suggestion-details" name="details" placeholder="Możesz opisać, do czego potrzebujesz tego sprzętu." maxlength="2000"></textarea></div><div class="field full"><p class="notice">Dane wykorzystamy do rozpatrzenia propozycji i ewentualnego kontaktu. Szczegóły znajdziesz w <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityce prywatności</a>.</p><button class="btn" type="submit">Zaproponuj sprzęt →</button><p class="notice">To tylko sugestia — nie jest zamówieniem ani rezerwacją.</p><p id="suggestion-form-message" class="notice" role="status" aria-live="polite"></p></div></div></form></div></div></section>
+<section id="propozycja-sprzetu" class="section alt" style="padding-top:8px"><div class="wrap"><div class="suggestion-heading"><h2>Brakuje Ci sprzętu?</h2><p>Napisz, czego potrzebujesz — sprawdzimy, czy możemy dodać go do oferty DIAGRENT.</p></div><form id="equipment-suggestion-form" class="formbox"><div class="formgrid"><div class="field"><label for="suggestion-name">Imię</label><input id="suggestion-name" name="name" autocomplete="given-name" required maxlength="100"></div><div class="field"><label for="suggestion-email">Adres e-mail</label><input id="suggestion-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field full"><label for="suggestion-equipment">Jakiego sprzętu brakuje?</label><input id="suggestion-equipment" name="equipment" placeholder="Np. miernik, kamera inspekcyjna…" required maxlength="200"></div><div class="field full"><label for="suggestion-details">Dodatkowe informacje (opcjonalnie)</label><textarea id="suggestion-details" name="details" placeholder="Możesz opisać, do czego potrzebujesz tego sprzętu." maxlength="2000"></textarea></div><div class="field full"><p class="notice">Dane wykorzystamy do rozpatrzenia propozycji i ewentualnego kontaktu. Szczegóły znajdziesz w <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityce prywatności</a>.</p><button class="btn" type="submit">Zaproponuj sprzęt →</button><p class="notice">To tylko sugestia — nie jest zamówieniem ani rezerwacją.</p><p id="suggestion-form-message" class="notice" role="status" aria-live="polite"></p></div></div></form></div></div></section>
 </div></section>
 
 <section class="section home-reassurance" style="padding-top:32px"><div class="wrap grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:center"><div><div class="eyebrow">Prosto i przejrzyście</div><h2>Wynajem bez niespodzianek</h2><p class="muted">Z góry znasz cenę za dobę i wysokość kaucji. Przed wysłaniem zapytania możesz sprawdzić szacunkowy koszt wynajmu.</p><a class="btn" href="zasady-wynajmu.html">Zobacz zasady wynajmu →</a></div></div></section>
