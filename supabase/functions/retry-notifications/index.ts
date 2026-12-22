@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     }
     if(secretCall){
       // Retry customer-facing status emails that do not require re-uploading PDF attachments.
-      for (const templateCode of ["received", "completion", "rejection"] as const) {
+      for (const templateCode of ["received", "completion", "rejection", "cancellation"] as const) {
         const {data:failedEmails,error:failedEmailsError}=await admin.from("rental_email_log")
           .select("rental_id,event_key,attempts,updated_at")
           .eq("template_code",templateCode).in("status",["failed","sending"]).lt("attempts",5)
