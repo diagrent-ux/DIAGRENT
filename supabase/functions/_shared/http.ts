@@ -90,7 +90,8 @@ export async function sendEmail(
     throw new Error("RESEND_FROM_EMAIL must contain a valid address from a verified Resend domain.");
   }
 
-  const replyTo = Deno.env.get("RESEND_REPLY_TO_EMAIL")?.trim() ?? "";
+  // Preserve the current inbox as the reply destination unless explicitly overridden.
+  const replyTo = Deno.env.get("RESEND_REPLY_TO_EMAIL")?.trim() || "diagrent@gmail.com";
   if (replyTo && !validEmail(replyTo)) {
     throw new Error("RESEND_REPLY_TO_EMAIL must be a valid email address.");
   }
