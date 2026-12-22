@@ -2,6 +2,114 @@
   const target = document.getElementById("product-detail");
   if (!target) return;
 
+  const RENTAL_TOKEN_TTL = 240000;
+  const PRODUCT_REPEAT_WINDOW = 15 * 60 * 1000;
+  const paramsAtEntry = new URLSearchParams(window.location.search);
+  const productIdAtEntry = paramsAtEntry.get("product_id");
+  const tokenStorageKey = (productId, mode) => "diagrent:turnstile:rental-token:v1:" + productId + ":" + mode;
+  const stepUpStorageKey = productId => "diagrent:turnstile:rental-stepup:v1:" + productId;
+  const visitStorageKey = productId => "diagrent:product-visits:v1:" + productId;
+
+  const readStoredToken = (productId, mode) => {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(tokenStorageKey(productId, mode)) || "null");
+      if (stored?.token && stored.mode === mode && Number.isFinite(Number(stored.issuedAt)) && Date.now() - Number(stored.issuedAt) < RENTAL_TOKEN_TTL) return stored;
+    } catch (_) {}
+    return null;
+  };
+  const saveStoredToken = (productId, mode, token) => {
+    if (!productId || !token) return;
+    try {
+      sessionStorage.setItem(tokenStorageKey(productId, mode), JSON.stringify({ token, mode, issuedAt: Date.now() }));
+    } catch (_) {}
+  };
+  function waitForTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const script = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      const finish = error => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        script?.removeEventListener("load", check);
+        script?.removeEventListener("error", fail);
+        error ? reject(error) : resolve(window.turnstile);
+      };
+      const check = () => window.turnstile && finish();
+      const fail = () => finish(new Error("Turnstile API failed to load"));
+      const timeout = window.setTimeout(() => finish(new Error("Turnstile API load timeout")), 15000);
+      script?.addEventListener("load", check);
+      script?.addEventListener("error", fail);
+      window.addEventListener("load", check);
+      check();
+    });
+  }
+  function warmRentalCaptchaInBackground(productId) {
+    if (!productId || !window.DIAGRENT_TURNSTILE_SITE_KEY || readStoredToken(productId, "background")) return;
+    const holder = document.createElement("div");
+    holder.id = "product-rental-captcha-background";
+    holder.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+    holder.setAttribute("aria-hidden", "true");
+    document.body.appendChild(holder);
+    waitForTurnstile().then(turnstile => {
+      const widgetId = turnstile.render(holder, {
+        sitekey: window.DIAGRENT_TURNSTILE_SITE_KEY,
+        size: "invisible",
+        execution: "execute",
+        callback: token => saveStoredToken(productId, "background", token),
+        "expired-callback": () => {
+          try { sessionStorage.removeItem(tokenStorageKey(productId, "background")); } catch (_) {}
+        },
+        "error-callback": code => console.warn("[DIAGRENT CAPTCHA] background error", code)
+      });
+      turnstile.execute(widgetId);
+    }).catch(error => console.warn("[DIAGRENT CAPTCHA] background warm-up failed", error));
+  }
+  function registerProductVisit(productId) {
+    const now = Date.now();
+    let visits = [];
+    try {
+      visits = JSON.parse(localStorage.getItem(visitStorageKey(productId)) || "[]");
+      if (!Array.isArray(visits)) visits = [];
+    } catch (_) { visits = []; }
+    visits = visits.filter(time => Number.isFinite(Number(time)) && now - Number(time) >= 0 && now - Number(time) < PRODUCT_REPEAT_WINDOW);
+    visits.push(now);
+    try { localStorage.setItem(visitStorageKey(productId), JSON.stringify(visits.slice(-8))); } catch (_) {}
+    const stepUpRequired = visits.length >= 3;
+    try { sessionStorage.setItem(stepUpStorageKey(productId), stepUpRequired ? String(now) : "0"); } catch (_) {}
+    return stepUpRequired;
+  }
+  function renderProductStepUp(productId) {
+    if (readStoredToken(productId, "stepup") || !window.DIAGRENT_TURNSTILE_SITE_KEY) return;
+    const holder = document.getElementById("product-rental-stepup");
+    if (!holder || holder.dataset.initialized === "true") return;
+    holder.dataset.initialized = "true";
+    waitForTurnstile().then(turnstile => {
+      turnstile.render(holder, {
+        sitekey: window.DIAGRENT_TURNSTILE_SITE_KEY,
+        size: "normal",
+        execution: "render",
+        appearance: "always",
+        callback: token => {
+          saveStoredToken(productId, "stepup", token);
+          const note = holder.querySelector("[data-captcha-note]");
+          if (note) note.textContent = "Weryfikacja zakończona. Możesz przejść do formularza wynajmu.";
+        },
+        "expired-callback": () => {
+          try { sessionStorage.removeItem(tokenStorageKey(productId, "stepup")); } catch (_) {}
+        },
+        "error-callback": code => {
+          console.warn("[DIAGRENT CAPTCHA] step-up error", code);
+          const note = holder.querySelector("[data-captcha-note]");
+          if (note) note.textContent = "Nie udało się przeprowadzić weryfikacji. Odśwież stronę i spróbuj ponownie.";
+        }
+      });
+    }).catch(error => console.warn("[DIAGRENT CAPTCHA] step-up widget failed", error));
+  }
+
+  if (productIdAtEntry) warmRentalCaptchaInBackground(productIdAtEntry);
+
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[ch]));
@@ -85,6 +193,8 @@
       return;
     }
 
+    const stepUpRequired = registerProductVisit(product.id);
+    const showStepUp = stepUpRequired && !readStoredToken(product.id, "stepup");
     const imageUrl = product.image_path
       ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
       : "";
@@ -142,12 +252,15 @@
             '<strong class="product-detail-price">' + money(product.daily_price) + ' <small>/ doba</small></strong>' +
             '<div class="product-detail-deposit"><span>Kaucja zwrotna</span><strong>' + money(product.deposit) + '</strong></div>' +
             availabilityHtml +
+            (showStepUp ? '<div class="product-security-check" style="margin:12px 0"><p class="notice" data-captcha-note>Ze względu na kilka wejść na ten produkt prosimy o dodatkową, krótką weryfikację bezpieczeństwa.</p><div id="product-rental-stepup"></div></div>' : '') +
             '<a class="btn product-detail-cta" href="' + escapeHtml(bookingUrl) + '">Zapytaj o wynajem →</a>' +
             '<p class="notice product-detail-note">Wysłanie formularza oznacza zapytanie o wynajem. Termin potwierdzimy po kontakcie.</p>' +
           '</div>' +
           '<p class="product-detail-local">DIAGRENT — wynajem sprzętu w Grodzisku Wielkopolskim.</p>' +
         '</aside>' +
       '</div>';
+
+    if (showStepUp) renderProductStepUp(product.id);
 
     const breadcrumb = document.getElementById("product-breadcrumb-current");
     if (breadcrumb) breadcrumb.textContent = product.name;
