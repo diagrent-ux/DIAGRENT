@@ -6,6 +6,9 @@ on:
     paths:
       - "supabase/functions/**"
       - "supabase/migrations/**"
+      - "admin/index.html"
+      - "assets/js/admin-workflow.js"
+      - "assets/js/admin-documents.js"
       - ".github/workflows/validate-rental-email.yml"
       - ".github/workflows/deploy-supabase-functions.yml"
   push:
