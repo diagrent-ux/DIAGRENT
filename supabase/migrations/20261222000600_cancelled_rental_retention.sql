@@ -3,6 +3,31 @@
 -- and follow the same retention lifecycle as rejected inquiries.
 begin;
 
+alter table public.rental_email_templates
+  drop constraint if exists rental_email_templates_code_check;
+alter table public.rental_email_templates
+  add constraint rental_email_templates_code_check
+  check (code in ('received','confirmation','documents','completion','rejection','date_changed','cancellation'));
+
+insert into public.rental_email_templates (code,name,subject,html_body)
+values (
+  'cancellation',
+  'Anulowanie wynajmu',
+  'Informacja o anulowaniu wynajmu – DIAGRENT',
+  $cancellation$
+<p style="margin:0 0 14px">Dzień dobry {{customer_name}},</p>
+<p style="margin:0 0 16px">Informujemy, że zlecenie wynajmu sprzętu <b>{{product_name}}</b> zostało anulowane.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background:#fff8f1;border:1px solid #f1dfcf">
+<tr><td style="padding:15px 16px">
+<p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase">Planowany termin wynajmu</p>
+<p style="margin:0;font-size:14px;line-height:1.6"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}</p>
+</td></tr></table>
+<p style="margin:18px 0 0">W razie pytań prosimy o kontakt z DIAGRENT.</p>
+$cancellation$
+)
+on conflict (code) do nothing;
+
+
 create or replace function public.set_rental_inquiry_closed_at()
 returns trigger
 language plpgsql
