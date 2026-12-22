@@ -176,19 +176,14 @@ export function buildRentalEmailSupplement(
   attachments: RentalEmailAttachment[] = [],
 ): string {
   if (code === "documents") {
-    const manual = attachments.find((file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name));
     const count = attachments.length;
     const countLabel = count === 1 ? "1 plik PDF" : count >= 2 && count <= 4 ? count + " pliki PDF" : count + " plików PDF";
     const list = attachments.length
       ? '<ul style="margin:8px 0 0;padding-left:22px">' + attachments.map((file) => "<li>" + escapeHtml(file.name) + "</li>").join("") + "</ul>"
       : "";
-    const manualStatus = manual
-      ? "Do wiadomości dołączono instrukcję producenta: <b>" + escapeHtml(manual.name) + "</b>."
-      : "Instrukcja producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
     return '<div style="margin:18px 0 0;padding:14px 16px;background:#f8f5f0;border:1px solid #e8e1d8;border-radius:9px">' +
       '<p style="margin:0"><b>Załączniki:</b> do wiadomości dołączono ' + countLabel + '.</p>' +
-      list +
-      '<p style="margin:12px 0 0"><b>Instrukcja obsługi:</b> ' + manualStatus + '</p></div>';
+      list + '</div>';
   }
 
   if (code === "completion") {
@@ -315,6 +310,19 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.", "{{pickup_place}}")
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
       .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>");
+
+    const manualAttached = (attachments || []).some(
+      (file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name),
+    );
+    if (manualAttached) {
+      bodyTemplate = bodyTemplate.replace(/<p\b[^>]*>[\s\S]*?<\/p>/gi, (paragraph) => {
+        if (!/W załączeniu przesyłamy pięć dokumentów/i.test(paragraph)) return paragraph;
+        return paragraph.replace(
+          /<\/p>\s*$/i,
+          " Dodatkowo do wiadomości dołączono instrukcję obsługi producenta.</p>",
+        );
+      });
+    }
   }
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
