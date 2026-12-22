@@ -302,7 +302,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.", "{{pickup_place}}")
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
       .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>")
-      .replace(/(<p\\b[^>]*>[\\s\\S]*?formularz zgłoszenia awarii lub uszkodzenia\\.)(<\\/p>)/i,
+      .replace(/(<p\b[^>]*>[\s\S]*?formularz zgłoszenia awarii lub uszkodzenia\.)(<\/p>)/i,
         (_match, paragraphStart, paragraphEnd) => paragraphStart + " " + escapeHtml(manualInformation) + paragraphEnd);
   }
   if (code === "confirmation") {
