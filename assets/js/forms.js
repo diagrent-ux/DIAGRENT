@@ -23,6 +23,35 @@
     return;
   }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
+  const RENTAL_CAPTCHA_TOKEN_TTL = 240000;
+  const RENTAL_CAPTCHA_STEPUP_WINDOW = 15 * 60 * 1000;
+  const rentalInitialProductId = new URLSearchParams(window.location.search).get("product_id") || null;
+  let rentalStepUpRequired = false;
+  let rentalCachedCaptcha = null;
+  if (rentalInitialProductId) {
+    try {
+      const stepUpAt = Number(sessionStorage.getItem("diagrent:turnstile:rental-stepup:v1:" + rentalInitialProductId) || 0);
+      rentalStepUpRequired = stepUpAt > 0 && Date.now() - stepUpAt < RENTAL_CAPTCHA_STEPUP_WINDOW;
+      const expectedMode = rentalStepUpRequired ? "stepup" : "background";
+      const stored = JSON.parse(sessionStorage.getItem("diagrent:turnstile:rental-token:v1:" + rentalInitialProductId + ":" + expectedMode) || "null");
+      if (stored?.token && stored.mode === expectedMode && Number.isFinite(Number(stored.issuedAt)) && Date.now() - Number(stored.issuedAt) < RENTAL_CAPTCHA_TOKEN_TTL) {
+        rentalCachedCaptcha = stored;
+      }
+    } catch (_) {}
+  }
+  const storeRentalCaptcha = (productId, mode, token, issuedAt = Date.now()) => {
+    if (!productId || !token) return;
+    try {
+      sessionStorage.setItem("diagrent:turnstile:rental-token:v1:" + productId + ":" + mode, JSON.stringify({ token, mode, issuedAt }));
+    } catch (_) {}
+  };
+  const clearStoredRentalCaptcha = productId => {
+    if (!productId) return;
+    try {
+      sessionStorage.removeItem("diagrent:turnstile:rental-token:v1:" + productId + ":background");
+      sessionStorage.removeItem("diagrent:turnstile:rental-token:v1:" + productId + ":stepup");
+    } catch (_) {}
+  };
   const captchaTokens = {};
   const captchaIssuedAt = {};
   const captchaWidgets = {};
@@ -31,6 +60,7 @@
   const captchaReady = {};
   const captchaDiagnostics = {};
   const captchaFailures = {};
+  const captchaExecution = {};
   const setCaptchaDiagnostic = (id, stage, details = {}) => {
     captchaDiagnostics[id] = { stage, at: new Date().toISOString(), ...details };
     console.info("[DIAGRENT CAPTCHA]", id, captchaDiagnostics[id]);
@@ -64,13 +94,22 @@
   const resetCaptcha = id => {
     captchaTokens[id] = "";
     captchaIssuedAt[id] = 0;
+    if (id === "rental-turnstile") clearStoredRentalCaptcha(rentalInitialProductId);
     if (window.turnstile && captchaWidgets[id] !== undefined) window.turnstile.reset(captchaWidgets[id]);
   };
-  function setupCaptcha(form, id, messageId, invisible = false, interactionOnly = false) {
+  function setupCaptcha(form, id, messageId, invisible = false, interactionOnly = false, visible = false) {
+    if (id === "rental-turnstile" && rentalCachedCaptcha) {
+      captchaTokens[id] = rentalCachedCaptcha.token;
+      captchaIssuedAt[id] = Number(rentalCachedCaptcha.issuedAt);
+      captchaExecution[id] = rentalCachedCaptcha.mode === "stepup" ? "render" : "execute";
+      captchaReady[id] = Promise.resolve(true);
+      setCaptchaDiagnostic(id, "restored-product-page-token", { mode: rentalCachedCaptcha.mode, ageMs: Date.now() - captchaIssuedAt[id] });
+      return;
+    }
     setCaptchaDiagnostic(id, "waiting-for-api", { apiAvailable: Boolean(window.turnstile) });
     const holder = document.createElement("div");
     holder.id = id;
-    if (invisible && !interactionOnly) {
+    if (invisible && !interactionOnly && !visible) {
       holder.style.position = "absolute";
       holder.style.width = "1px";
       holder.style.height = "1px";
@@ -99,7 +138,9 @@
         sitekey: cfg.DIAGRENT_TURNSTILE_SITE_KEY,
         ...(interactionOnly
           ? { size: "normal", execution: "execute", appearance: "interaction-only" }
+          : visible ? { size: "normal", execution: "render", appearance: "always" }
           : invisible ? { size: "invisible", execution: "execute" } : { size: "compact", execution: "execute", appearance: "always" }),
+
         "before-interactive-callback": () => {
           setCaptchaDiagnostic(id, "interaction-required");
           if (interactionOnly) message(messageId, "Dokończ krótką weryfikację Cloudflare, aby zastosować kod.", false);
@@ -122,6 +163,9 @@
           delete captchaFailures[id];
           captchaTokens[id] = token;
           captchaIssuedAt[id] = Date.now();
+          if (id === "rental-turnstile" && rentalInitialProductId) {
+            storeRentalCaptcha(rentalInitialProductId, rentalStepUpRequired ? "stepup" : "background", token, captchaIssuedAt[id]);
+          }
           if (captchaWaiters[id]) { captchaWaiters[id](token); delete captchaWaiters[id]; }
           delete captchaPending[id];
         },
@@ -137,7 +181,8 @@
           message(messageId, "Weryfikacja antyspamowa nie powiodła się. Spróbuj ponownie.", true);
         }
       });
-      setCaptchaDiagnostic(id, "widget-ready", { widgetCreated: captchaWidgets[id] !== undefined });
+      captchaExecution[id] = visible ? "render" : "execute";
+      setCaptchaDiagnostic(id, "widget-ready", { widgetCreated: captchaWidgets[id] !== undefined, execution: captchaExecution[id] });
       return true;
       } catch (error) {
         setCaptchaDiagnostic(id, "render-threw", { error: String(error?.message || error) });
@@ -151,17 +196,46 @@
     });
   }
   async function requestCaptchaToken(id) {
-    const readyForCaptcha = await captchaReady[id];
+    const fresh = captchaTokens[id] && Date.now() - (captchaIssuedAt[id] || 0) < RENTAL_CAPTCHA_TOKEN_TTL;
+    if (fresh) return captchaTokens[id];
+    if (captchaPending[id]) return captchaPending[id];
+
+    let readyForCaptcha = await captchaReady[id];
+    if ((!readyForCaptcha || !window.turnstile || captchaWidgets[id] === undefined) &&
+        id === "rental-turnstile" && rentalForm && rentalInitialProductId && rentalCachedCaptcha) {
+      // A token may expire while the customer is filling the form; create a fresh widget on demand.
+      rentalCachedCaptcha = null;
+      captchaTokens[id] = "";
+      captchaIssuedAt[id] = 0;
+      setupCaptcha(rentalForm, id, "rental-form-message", !rentalStepUpRequired, false, rentalStepUpRequired);
+      readyForCaptcha = await captchaReady[id];
+    }
     if (!readyForCaptcha || !window.turnstile || captchaWidgets[id] === undefined) {
       setCaptchaDiagnostic(id, "not-ready-before-execute", { readyForCaptcha, apiAvailable: Boolean(window.turnstile), widgetCreated: captchaWidgets[id] !== undefined });
       return "";
     }
-    const fresh = captchaTokens[id] && Date.now() - (captchaIssuedAt[id] || 0) < 240000;
-    if (fresh) return captchaTokens[id];
-    if (captchaPending[id]) return captchaPending[id];
+
     captchaPending[id] = new Promise(resolve => {
       captchaWaiters[id] = resolve;
       delete captchaFailures[id];
+      if (captchaExecution[id] === "render") {
+        setCaptchaDiagnostic(id, "waiting-for-visible-verification", { widgetId: String(captchaWidgets[id]) });
+        message(id === "rental-turnstile" ? "rental-form-message" : "rental-coupon-message",
+          id === "rental-turnstile"
+            ? "Wykonaj dodatkową weryfikację nad przyciskiem „Wynajmij”, aby wysłać zapytanie."
+            : "Dokończ weryfikację, aby kontynuować.", false);
+        window.setTimeout(() => {
+          if (captchaWaiters[id]) {
+            captchaFailures[id] = { type: "timeout" };
+            setCaptchaDiagnostic(id, "visible-verification-timeout", { waitMs: 120000 });
+            delete captchaWaiters[id];
+            delete captchaPending[id];
+            resolve("");
+          }
+        }, 120000);
+        return;
+      }
+
       setCaptchaDiagnostic(id, "execute-called", { widgetId: String(captchaWidgets[id]) });
       try {
         window.turnstile.execute(captchaWidgets[id]);
@@ -174,14 +248,20 @@
         return;
       }
       window.setTimeout(() => {
-        if (captchaWaiters[id]) { captchaFailures[id] = { type: "timeout" }; setCaptchaDiagnostic(id, "token-timeout", { waitMs: 30000, apiAvailable: Boolean(window.turnstile) }); delete captchaWaiters[id]; delete captchaPending[id]; resolve(""); }
+        if (captchaWaiters[id]) {
+          captchaFailures[id] = { type: "timeout" };
+          setCaptchaDiagnostic(id, "token-timeout", { waitMs: 30000, apiAvailable: Boolean(window.turnstile) });
+          delete captchaWaiters[id];
+          delete captchaPending[id];
+          resolve("");
+        }
       }, 30000);
     });
     return captchaPending[id];
   }
   if (rentalForm) {
-    // Keep the rental CAPTCHA visible so customers can complete an interactive challenge when required.
-    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", false);
+    // Normal visitors receive an invisible token; repeat visits to the same product require a visible checkbox.
+    setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", !rentalStepUpRequired, false, rentalStepUpRequired);
   }
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message", true);
   if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", true);
@@ -190,16 +270,14 @@
   let rentalSubmitting = false;
   let rentalCaptchaPending = false;
   let appliedCoupon = null;
-  // Start the invisible anti-spam challenge while the customer fills in the form,
-  // rather than making them wait for it only after pressing "Wynajmij".
+  // Start the invisible token request as soon as the booking page loads, not on the first form interaction.
   let rentalCaptchaWarmupStarted = false;
-  rentalForm?.addEventListener("focusin", () => {
-    if (rentalCaptchaWarmupStarted) return;
+  if (rentalForm && !rentalStepUpRequired) {
     rentalCaptchaWarmupStarted = true;
     requestCaptchaToken("rental-turnstile").catch(error => {
-      console.warn("DIAGRENT CAPTCHA pre-warm failed; it will retry on submit.", error);
+      console.warn("DIAGRENT CAPTCHA background warm-up failed; it will retry on submit.", error);
     });
-  }, { once: true });
+  }
   let availabilityCache = null;
   const createRentalSubmissionKey = () => {
     const bytes = new Uint8Array(16);
@@ -505,7 +583,10 @@
             : failure.type === "unsupported"
               ? " (przeglądarka nie obsługuje tej weryfikacji)"
               : "";
-        throw new Error("Cloudflare nie zwrócił tokenu weryfikacyjnego" + detail + ". Ukończ weryfikację w widżecie nad przyciskiem „Wynajmij” i spróbuj ponownie. Gdy problem się powtarza, odśwież stronę lub użyj innej przeglądarki.");
+        const nextStep = rentalStepUpRequired
+          ? " Ukończ dodatkową weryfikację nad przyciskiem „Wynajmij” i spróbuj ponownie."
+          : " Spróbuj ponownie; weryfikacja zostanie automatycznie uruchomiona w tle.";
+        throw new Error("Cloudflare nie zwrócił tokenu weryfikacyjnego" + detail + "." + nextStep);
       }
 
       // The Edge Function checks availability immediately before saving.
