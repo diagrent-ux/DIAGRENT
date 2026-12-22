@@ -333,13 +333,13 @@
   availabilityMessage.setAttribute("role", "status");
   availabilityMessage.setAttribute("aria-live", "polite");
   end?.closest(".field")?.appendChild(availabilityMessage);
-  function unavailableRentalMessage(nextAvailableFrom, fromValue = start?.value, untilValue = end?.value) {
+  function unavailableRentalMessage(nextAvailableFrom, unavailableFrom, unavailableUntil) {
     const parseDate = (value) => {
       if (!value) return null;
       const parsed = new Date(value);
       return Number.isFinite(parsed.getTime()) ? parsed : null;
     };
-    const from = parseDate(fromValue), until = parseDate(untilValue);
+    const from = parseDate(unavailableFrom), until = parseDate(unavailableUntil);
     const datePart = (date, includeYear = false) => {
       const day = String(date.getDate()).padStart(2, "0");
       const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -380,7 +380,7 @@
         availabilityMessage.style.color = availabilityCache.available ? "#17633a" : "#a32222";
         availabilityMessage.textContent = availabilityCache.available
           ? (showAvailable ? "Produkt jest dostępny w tym terminie." : "")
-          : unavailableRentalMessage(availabilityCache.nextAvailableFrom);
+          : unavailableRentalMessage(availabilityCache.nextAvailableFrom, availabilityCache.unavailableFrom, availabilityCache.unavailableUntil);
       }
       return availabilityCache.available;
     }
@@ -397,23 +397,28 @@
       if (checkId !== availabilityCheckId) return false;
       const unavailable = available !== true;
       let nextAvailableFrom = null;
+      let unavailableFrom = null;
+      let unavailableUntil = null;
       if (unavailable) {
-        // This safe public RPC returns only availability and the next free start time.
-        // Fall back to the original boolean check while the additional migration is being applied.
+        // This safe public RPC returns only availability, the next free start time,
+        // and the actual date interval causing the conflict (without customer details).
         const { data: details, error: detailsError } = await db.rpc("get_public_rental_availability_info", {
           p_product_id: product.id,
           p_from: from,
           p_until: until
         });
-        if (!detailsError && details) nextAvailableFrom = details.next_available_from || null;
-        else if (detailsError) console.warn("DIAGRENT could not calculate the next available rental date:", detailsError);
+        if (!detailsError && details) {
+          nextAvailableFrom = details.next_available_from || null;
+          unavailableFrom = details.unavailable_from || null;
+          unavailableUntil = details.unavailable_until || null;
+        } else if (detailsError) console.warn("DIAGRENT could not calculate the unavailable rental dates:", detailsError);
       }
       if (checkId !== availabilityCheckId) return false;
-      availabilityCache = { key: cacheKey, at: Date.now(), available: !unavailable, nextAvailableFrom };
+      availabilityCache = { key: cacheKey, at: Date.now(), available: !unavailable, nextAvailableFrom, unavailableFrom, unavailableUntil };
       if (availabilityMessage) {
         availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
         availabilityMessage.textContent = unavailable
-          ? unavailableRentalMessage(nextAvailableFrom)
+          ? unavailableRentalMessage(nextAvailableFrom, unavailableFrom, unavailableUntil)
           : (showAvailable ? "Produkt jest dostępny w tym terminie." : "");
       }
       return !unavailable;
@@ -647,12 +652,8 @@
         const response = err?.context;
         if (response && typeof response.json === "function") {
           const body = await response.clone().json();
-          if (body?.next_available_from) {
-            const next = new Date(body.next_available_from);
-            const nextLabel = Number.isFinite(next.getTime())
-              ? next.toLocaleString("pl-PL", { dateStyle: "long", timeStyle: "short" })
-              : null;
-            detail = unavailableRentalMessage(body.next_available_from);
+          if (body?.next_available_from || body?.unavailable_from || body?.unavailable_until) {
+            detail = unavailableRentalMessage(body.next_available_from, body.unavailable_from, body.unavailable_until);
           } else if (body?.error) detail = body.error;
           if (body?.diagnostic) detail += " (" + body.diagnostic + ")";
         }

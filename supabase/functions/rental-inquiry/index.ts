@@ -72,6 +72,8 @@ Deno.serve(async (req) => {
     if (blockError) throw blockError;
     if (overlaps?.length || blocks?.length) {
       let nextAvailableFrom: string | null = null;
+      let unavailableFrom: string | null = null;
+      let unavailableUntil: string | null = null;
       const { data: availabilityInfo, error: availabilityInfoError } = await supabase.rpc("get_public_rental_availability_info", {
         p_product_id: product.id,
         p_from: startAt.toISOString(),
@@ -79,13 +81,17 @@ Deno.serve(async (req) => {
       });
       if (availabilityInfoError) {
         // The existing overlap check remains authoritative if the optional date hint is not deployed yet.
-        console.warn("Could not calculate next available rental start:", availabilityInfoError);
+        console.warn("Could not calculate unavailable rental dates and next available start:", availabilityInfoError);
       } else {
         nextAvailableFrom = availabilityInfo?.next_available_from ?? null;
+        unavailableFrom = availabilityInfo?.unavailable_from ?? null;
+        unavailableUntil = availabilityInfo?.unavailable_until ?? null;
       }
       return json({
         error: "Przepraszamy, wynajem w tych dniach jest niemożliwy.",
-        next_available_from: nextAvailableFrom
+        next_available_from: nextAvailableFrom,
+        unavailable_from: unavailableFrom,
+        unavailable_until: unavailableUntil
       }, 409);
     }
     const rentalDays = rentalCalendarDays(startAt, endAt);
