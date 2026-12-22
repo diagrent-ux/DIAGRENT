@@ -171,21 +171,9 @@ export function inspectRentalEmailAttachment(
  * containing these operational details.
  */
 export function buildRentalEmailSupplement(
-  code: "documents" | "completion",
+  code: "completion",
   reviewUrl: string,
-  attachments: RentalEmailAttachment[] = [],
 ): string {
-  if (code === "documents") {
-    const count = attachments.length;
-    const countLabel = count === 1 ? "1 plik PDF" : count >= 2 && count <= 4 ? count + " pliki PDF" : count + " plików PDF";
-    const list = attachments.length
-      ? '<ul style="margin:8px 0 0;padding-left:22px">' + attachments.map((file) => "<li>" + escapeHtml(file.name) + "</li>").join("") + "</ul>"
-      : "";
-    return '<div style="margin:18px 0 0;padding:14px 16px;background:#f8f5f0;border:1px solid #e8e1d8;border-radius:9px">' +
-      '<p style="margin:0"><b>Załączniki:</b> do wiadomości dołączono ' + countLabel + '.</p>' +
-      list + '</div>';
-  }
-
   if (code === "completion") {
     const cleanUrl = reviewUrl.trim();
     if (!cleanUrl) {
@@ -238,6 +226,20 @@ export function prepareRentalEmailBody(code: RentalEmailCode, htmlBody: string):
 
   return body;
 }
+export function appendManualInformationToDocumentsParagraph(
+  htmlBody: string,
+  attachments: RentalEmailAttachment[] = [],
+): string {
+  const manual = attachments.find((file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name));
+  const manualInformation = manual
+    ? "Dodatkowo do wiadomości dołączono instrukcję obsługi producenta: " + escapeHtml(manual.name) + "."
+    : "Instrukcja obsługi producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
+  return htmlBody.replace(/<p\b[^>]*>[\s\S]*?<\/p>/gi, (paragraph) => {
+    if (!/W załączeniu przesyłamy pięć dokumentów/i.test(paragraph)) return paragraph;
+    return paragraph.replace(/<\/p>\s*$/i, " " + manualInformation + "</p>");
+  });
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
@@ -311,18 +313,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
       .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>");
 
-    const manualAttached = (attachments || []).some(
-      (file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name),
-    );
-    if (manualAttached) {
-      bodyTemplate = bodyTemplate.replace(/<p\b[^>]*>[\s\S]*?<\/p>/gi, (paragraph) => {
-        if (!/W załączeniu przesyłamy pięć dokumentów/i.test(paragraph)) return paragraph;
-        return paragraph.replace(
-          /<\/p>\s*$/i,
-          " Dodatkowo do wiadomości dołączono instrukcję obsługi producenta.</p>",
-        );
-      });
-    }
+    bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);
   }
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
@@ -337,8 +328,8 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const customerAddressBlock = vars.customer_address
     ? "<p><b>Adres klienta:</b> " + escapeHtml(vars.customer_address) + "</p>"
     : "";
-  const operationalSupplement = code === "documents" || code === "completion"
-    ? buildRentalEmailSupplement(code, vars.review_url, attachments || [])
+  const operationalSupplement = code === "completion"
+    ? buildRentalEmailSupplement(code, vars.review_url)
     : "";
   const html = renderDiagrentEmail(
     emailTitles[code],
