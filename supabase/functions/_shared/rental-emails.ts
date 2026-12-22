@@ -305,7 +305,6 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const money = (value: unknown) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
   const vars: Record<string, string> = {
     customer_name: [rental.first_name, rental.last_name].filter(Boolean).join(" "),
-    customer_address: [rental.street, [rental.house_number, rental.apartment_number].filter(Boolean).join("/"), rental.city].filter(Boolean).join(" "),
     product_name: productName,
     start_date: fmt(rental.start_at),
     end_date: fmt(rental.end_at),
@@ -336,15 +335,12 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/gi, "")
       .replace(/<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/gi, "");
   }
-  const customerAddressBlock = code !== "completion" && vars.customer_address
-    ? "<p><b>Adres klienta:</b> " + escapeHtml(vars.customer_address) + "</p>"
-    : "";
   const operationalSupplement = code === "completion"
     ? buildRentalEmailSupplement(code, vars.review_url)
     : "";
   const html = renderDiagrentEmail(
     emailTitles[code],
-    render(bodyTemplate) + operationalSupplement + customerAddressBlock,
+    render(bodyTemplate) + operationalSupplement,
     vars.company_phone,
     vars.company_email,
   );
