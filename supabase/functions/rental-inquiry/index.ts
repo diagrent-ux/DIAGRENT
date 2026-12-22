@@ -185,7 +185,7 @@ Deno.serve(async (req) => {
     return json({
       success: true,
       notification_pending: true,
-      message: "Dziękujemy za zapytanie! Zostało zapisane. Skontaktujemy się z Tobą, aby potwierdzić dostępność sprzętu i ustalić szczegóły."
+      message: "Dziękujemy za zapytanie! Wyślemy potwierdzenie jego otrzymania na podany adres e-mail. Jeśli nie otrzymasz wiadomości w ciągu 24 godzin, sprawdź folder SPAM."
     });
   } catch (error) { console.error("rental-inquiry:", error); return json({ error: "Nie udało się wysłać zapytania. Spróbuj ponownie później." }, 500); }
 });
