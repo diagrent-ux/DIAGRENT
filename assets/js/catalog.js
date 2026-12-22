@@ -80,7 +80,6 @@
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 class="product-card-title"><a href="' + esc(productPageUrl(product)) + '" aria-label="Zobacz szczegóły: ' + esc(product.name) + '">' + esc(product.name) + '</a></h2>' +
         (product.description ? '<p class="product-description-text">' + esc(product.description) + '</p>' : '') +
-        '<a class="product-card-detail-link" href="' + esc(productPageUrl(product)) + '">Zobacz szczegóły →</a>' +
         '</div></div>' +
         '<div class="product-card-prices">' +
         '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
