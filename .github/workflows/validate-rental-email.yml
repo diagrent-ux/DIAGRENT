@@ -9,6 +9,8 @@ on:
       - "admin/index.html"
       - "assets/js/admin-workflow.js"
       - "assets/js/admin-documents.js"
+      - "assets/js/forms.js"
+      - "katalog.html"
       - ".github/workflows/validate-rental-email.yml"
       - ".github/workflows/deploy-supabase-functions.yml"
   push:
@@ -32,6 +34,7 @@ jobs:
         run: |
           node --check assets/js/admin-workflow.js
           node --check assets/js/admin-documents.js
+          node --check assets/js/forms.js
           python3 - <<'PY'
           import pathlib
           import re
