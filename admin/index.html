@@ -350,6 +350,13 @@ td,th{border-bottom:1px solid #eee8e0}
 </section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
 <p class="muted">Centralne miejsce konfiguracji danych wykorzystywanych przez dokumenty i publiczne informacje DIAGRENT.</p>
+<div class="card" id="weekly-rental-hours-settings">
+<h3>Godziny odbioru i zwrotu — harmonogram tygodniowy</h3>
+<p class="muted">Ustaw osobne godziny obsługi dla każdego dnia tygodnia. Harmonogram obowiązuje zarówno przy odbiorze, jak i zwrocie sprzętu. Wyłączenie dnia blokuje odbiór i zwrot w tym dniu.</p>
+<div class="tablewrap"><table><thead><tr><th>Dzień tygodnia</th><th>Dostępność</th><th>Od</th><th>Do</th></tr></thead><tbody id="weekly-hours-rows"><tr><td colspan="4">Wczytywanie harmonogramu…</td></tr></tbody></table></div>
+<div class="actions"><button class="btn" type="button" id="weekly-hours-save">Zapisz godziny tygodnia</button><button class="btn secondary" type="button" id="weekly-hours-reload">Odśwież</button></div>
+<p class="muted" id="weekly-hours-status" role="status">Godziny są sprawdzane w formularzu i ponownie po stronie serwera. Strefa czasowa: Polska.</p>
+</div>
 <div class="card" id="rental-vacation-settings">
 <h3>Urlop i blokada przyjmowania zapytań</h3>
 <p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
@@ -441,7 +448,7 @@ function fileStatus(id,message,state='info'){
  el.dataset.state=state;
 }
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadEmailAdminData();await loadRetentionPreview();}
+async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadWeeklyRentalHours();await loadEmailAdminData();await loadRetentionPreview();}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
@@ -623,6 +630,61 @@ async function saveRentalReviewUrl(){
  finally{btn.disabled=false;}
 }
 function vacationDateLabel(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleDateString('pl-PL'):'—';}
+const WEEKDAY_NAMES_DIAGRENT=[{day:1,name:'Poniedziałek'},{day:2,name:'Wtorek'},{day:3,name:'Środa'},{day:4,name:'Czwartek'},{day:5,name:'Piątek'},{day:6,name:'Sobota'},{day:7,name:'Niedziela'}];
+async function loadWeeklyRentalHours(){
+ const body=$('weekly-hours-rows'),status=$('weekly-hours-status');
+ if(!body)return;
+ body.innerHTML='<tr><td colspan="4">Wczytywanie harmonogramu…</td></tr>';
+ try{
+  const {data,error}=await db.from('rental_weekly_hours').select('day_of_week,is_open,opens_at,closes_at').order('day_of_week',{ascending:true});
+  if(error)throw error;
+  const byDay=new Map((data||[]).map(row=>[Number(row.day_of_week),row]));
+  body.replaceChildren();
+  for(const item of WEEKDAY_NAMES_DIAGRENT){
+   const row=byDay.get(item.day)||{is_open:true,opens_at:'10:00',closes_at:'21:00'};
+   const tr=document.createElement('tr');
+   tr.innerHTML='<td><strong>'+item.name+'</strong></td><td><label><input type="checkbox" data-weekday-open="'+item.day+'" '+(row.is_open?'checked':'')+'> Otwarty</label></td><td><input type="time" data-weekday-start="'+item.day+'" value="'+esc(String(row.opens_at||'10:00').slice(0,5))+'" '+(!row.is_open?'disabled':'')+'></td><td><input type="time" data-weekday-end="'+item.day+'" value="'+esc(String(row.closes_at||'21:00').slice(0,5))+'" '+(!row.is_open?'disabled':'')+'></td>';
+   body.appendChild(tr);
+  }
+  status.textContent='Wczytano harmonogram. Zmiany zaczną obowiązywać po zapisaniu.';
+ }catch(error){
+  body.innerHTML='<tr><td colspan="4">Nie udało się wczytać harmonogramu.</td></tr>';
+  status.textContent='Błąd odczytu godzin: '+(error?.message||String(error));
+ }
+}
+async function saveWeeklyRentalHours(){
+ const body=$('weekly-hours-rows'),status=$('weekly-hours-status'),button=$('weekly-hours-save');
+ if(!body||!status)return;
+ const rows=WEEKDAY_NAMES_DIAGRENT.map(item=>{
+  const open=body.querySelector('[data-weekday-open="'+item.day+'"]');
+  const from=body.querySelector('[data-weekday-start="'+item.day+'"]');
+  const to=body.querySelector('[data-weekday-end="'+item.day+'"]');
+  return {day_of_week:item.day,is_open:Boolean(open?.checked),opens_at:from?.value||'10:00',closes_at:to?.value||'21:00'};
+ });
+ for(const row of rows){
+  if(row.is_open&&(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.opens_at)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.closes_at)||row.opens_at>=row.closes_at)){
+   status.textContent='Sprawdź godziny. Dla otwartego dnia godzina „Od” musi być wcześniejsza niż „Do”.';return;
+  }
+ }
+ if(button)button.disabled=true;
+ status.textContent='Zapisywanie harmonogramu…';
+ try{
+  const {error}=await db.from('rental_weekly_hours').upsert(rows,{onConflict:'day_of_week'});
+  if(error)throw error;
+  status.textContent='Zapisano godziny dla wszystkich dni tygodnia.';
+ }catch(error){status.textContent='Nie udało się zapisać harmonogramu: '+(error?.message||String(error));}
+ finally{if(button)button.disabled=false;}
+}
+$('weekly-hours-save')?.addEventListener('click',saveWeeklyRentalHours);
+$('weekly-hours-reload')?.addEventListener('click',loadWeeklyRentalHours);
+$('weekly-hours-rows')?.addEventListener('change',event=>{
+ const checkbox=event.target.closest('[data-weekday-open]');
+ if(!checkbox)return;
+ const day=checkbox.dataset.weekdayOpen;
+ const from=$('weekly-hours-rows').querySelector('[data-weekday-start="'+day+'"]');
+ const to=$('weekly-hours-rows').querySelector('[data-weekday-end="'+day+'"]');
+ if(from)from.disabled=!checkbox.checked;if(to)to.disabled=!checkbox.checked;
+});
 async function loadVacationBlocks(){
  const body=$('vacation-rows'),status=$('vacation-status');
  if(body)body.innerHTML='<tr><td colspan="3">Wczytywanie…</td></tr>';
