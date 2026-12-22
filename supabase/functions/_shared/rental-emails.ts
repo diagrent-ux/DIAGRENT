@@ -226,6 +226,20 @@ export function prepareRentalEmailBody(code: RentalEmailCode, htmlBody: string):
 
   return body;
 }
+export function appendManualInformationToDocumentsParagraph(
+  htmlBody: string,
+  attachments: RentalEmailAttachment[] = [],
+): string {
+  const manual = attachments.find((file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name));
+  const manualInformation = manual
+    ? "Do wiadomości dołączono również instrukcję obsługi producenta: " + manual.name + "."
+    : "Instrukcja obsługi producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
+  return htmlBody.replace(
+    /(<p\b[^>]*>[\s\S]*?formularz zgłoszenia awarii lub uszkodzenia\.)(<\/p>)/i,
+    (_match, paragraphStart, paragraphEnd) => paragraphStart + " " + escapeHtml(manualInformation) + paragraphEnd,
+  );
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
@@ -294,16 +308,12 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const render = (source: string) => source.replace(/{{\s*([a-z_]+)\s*}}/gi, (_m, key) => escapeHtml(vars[String(key).toLowerCase()] ?? ""));
   let bodyTemplate = prepareRentalEmailBody(code, template.html_body);
   if (code === "documents") {
-    const manual = (attachments || []).find((file) => /instrukcja/i.test(file.name) && /\.pdf$/i.test(file.name));
-    const manualInformation = manual
-      ? "Do wiadomości dołączono również instrukcję obsługi producenta: " + manual.name + "."
-      : "Instrukcja obsługi producenta nie została dołączona do tej wiadomości. Jeżeli jest wymagana dla tego urządzenia, zostanie przekazana przy wydaniu sprzętu.";
     bodyTemplate = bodyTemplate
       .replace("Grodzisk Wielkopolski. Dokładny adres i godziny przekażemy indywidualnie.", "{{pickup_place}}")
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
       .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>")
-      .replace(/(<p\b[^>]*>[\s\S]*?formularz zgłoszenia awarii lub uszkodzenia\.)(<\/p>)/i,
-        (_match, paragraphStart, paragraphEnd) => paragraphStart + " " + escapeHtml(manualInformation) + paragraphEnd);
+      ;
+    bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);
   }
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
