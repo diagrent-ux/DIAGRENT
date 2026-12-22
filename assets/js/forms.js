@@ -534,28 +534,44 @@
       calculate();
     });
   };
-  function validatePickupTime(showNativeMessage = false) {
-    if (!start?.value) return true;
-    const match = /T(\d{2}):(\d{2})$/.exec(start.value);
+  function validatePickupTime() {
+    // Keep this check separate from the browser's native validity state.
+    // Mobile datetime-local pickers can retain stale custom validity after the return field changes.
+    if (!start?.value) {
+      start?.removeAttribute("aria-invalid");
+      return true;
+    }
+    const match = /T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(start.value);
     const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
     const valid = Number.isFinite(minutes) && minutes >= 10 * 60 && minutes <= 21 * 60;
-    start.setCustomValidity(valid ? "" : "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.");
-    if (!valid && availabilityMessage) {
-      availabilityMessage.style.color = "#a32222";
-      availabilityMessage.textContent = "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.";
+    if (valid) {
+      start.removeAttribute("aria-invalid");
+      if (availabilityMessage?.dataset.pickupTimeError === "true") {
+        availabilityMessage.textContent = "";
+        delete availabilityMessage.dataset.pickupTimeError;
+      }
+    } else {
+      start.setAttribute("aria-invalid", "true");
+      if (availabilityMessage) {
+        availabilityMessage.style.color = "#a32222";
+        availabilityMessage.textContent = "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.";
+        availabilityMessage.dataset.pickupTimeError = "true";
+      }
     }
-    if (!valid && showNativeMessage) start.reportValidity();
     return valid;
   }
-  start?.addEventListener("input", () => { validatePickupTime(false); });
+  start?.addEventListener("input", () => { validatePickupTime(); });
   start?.addEventListener("change", () => {
-    if (validatePickupTime(false)) {
-      if (availabilityMessage) availabilityMessage.textContent = "";
+    if (validatePickupTime()) {
       calculate();
       checkRentalAvailability(true);
     }
   });
-  end?.addEventListener("change", () => { calculate(); checkRentalAvailability(true); });
+  end?.addEventListener("change", () => {
+    // Changing the return date/time never changes the pickup-hours validation.
+    calculate();
+    checkRentalAvailability(true);
+  });
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
@@ -631,7 +647,10 @@
     event.preventDefault();
     // Block repeated submit events, including Enter-key and programmatic submissions.
     if (rentalSubmitting || rentalCaptchaPending) return;
-    if (!validatePickupTime(true)) return;
+    if (!validatePickupTime()) {
+      message("rental-form-message", "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00.", true);
+      return;
+    }
     const product = selectedProduct();
     if (!product) { message("rental-form-message", "Wybierz produkt z aktualnej oferty.", true); return; }
 
