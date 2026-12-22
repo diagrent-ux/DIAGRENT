@@ -350,6 +350,17 @@ td,th{border-bottom:1px solid #eee8e0}
 </section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
 <p class="muted">Centralne miejsce konfiguracji danych wykorzystywanych przez dokumenty i publiczne informacje DIAGRENT.</p>
+<div class="card" id="rental-vacation-settings">
+<h3>Urlop i blokada przyjmowania zapytań</h3>
+<p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
+<div class="formrow">
+ <div class="field"><label for="vacation-start">Urlop od</label><input id="vacation-start" type="date" required></div>
+ <div class="field"><label for="vacation-end">Urlop do</label><input id="vacation-end" type="date" required></div>
+</div>
+<div class="actions"><button class="btn" type="button" id="vacation-add">Zapisz blokadę urlopową</button><button class="btn secondary" type="button" id="vacation-reload">Odśwież listę</button></div>
+<div class="tablewrap"><table><thead><tr><th>Od</th><th>Do</th><th>Akcje</th></tr></thead><tbody id="vacation-rows"><tr><td colspan="3">Wczytywanie…</td></tr></tbody></table></div>
+<p class="muted" id="vacation-status" role="status">Blokady urlopowe obejmują całą ofertę i są sprawdzane również podczas wysyłania formularza.</p>
+</div>
 <div class="grid2">
 <div class="card"><h3>Dane wynajmującego i kontaktowe</h3>
 <p class="notice">Imię i nazwisko oraz adres do korespondencji są danymi publicznymi. Po zapisaniu mogą być wyświetlane na stronie DIAGRENT i w dokumentach udostępnianych klientom. Nie wpisuj tu adresu przechowywania sprzętu, jeśli nie chcesz go publikować.</p>
@@ -373,17 +384,7 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="actions"><button class="btn" type="button" id="lessor-save">Zapisz dane</button><button class="btn secondary" type="button" id="lessor-reload">Wczytaj zapisane dane</button></div>
 <p id="lessor-status" class="muted" role="status">Dane zostaną pobrane z prywatnej tabeli Supabase.</p>
 </div>
-<div class="card" id="rental-vacation-settings">
-<h3>Urlop i blokada przyjmowania zapytań</h3>
-<p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
-<div class="formrow">
- <div class="field"><label for="vacation-start">Urlop od</label><input id="vacation-start" type="date" required></div>
- <div class="field"><label for="vacation-end">Urlop do</label><input id="vacation-end" type="date" required></div>
-</div>
-<div class="actions"><button class="btn" type="button" id="vacation-add">Zapisz blokadę urlopową</button><button class="btn secondary" type="button" id="vacation-reload">Odśwież listę</button></div>
-<div class="tablewrap"><table><thead><tr><th>Od</th><th>Do</th><th>Akcje</th></tr></thead><tbody id="vacation-rows"><tr><td colspan="3">Wczytywanie…</td></tr></tbody></table></div>
-<p class="muted" id="vacation-status" role="status">Blokady urlopowe obejmują całą ofertę i są sprawdzane również podczas wysyłania formularza.</p>
-</div>
+
 <div class="card" id="rental-email-settings">
 <h3>Wiadomości e-mail do klientów</h3>
 <p class="muted">Edytuj sześć wiadomości wysyłanych w trakcie obsługi wynajmu. Zmiany zapisują się w prywatnej bazie DIAGRENT.</p>
@@ -623,17 +624,24 @@ async function saveRentalReviewUrl(){
 }
 function vacationDateLabel(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleDateString('pl-PL'):'—';}
 async function loadVacationBlocks(){
- const body=$('vacation-rows');if(body)body.innerHTML='<tr><td colspan="3">Wczytywanie…</td></tr>';
- const {data,error}=await db.from('availability_blocks').select('id,starts_at,ends_at').is('product_id',null).eq('reason','Urlop DIAGRENT').order('starts_at',{ascending:true});
- if(error)throw error;
- if(!body)return;
- body.replaceChildren();
- if(!data?.length){body.innerHTML='<tr><td colspan="3">Brak zaplanowanych blokad urlopowych.</td></tr>';return;}
- for(const item of data){
-  const tr=document.createElement('tr');
-  const endInclusive=new Date(new Date(item.ends_at).getTime()-1);
-  tr.innerHTML='<td>'+esc(vacationDateLabel(item.starts_at))+'</td><td>'+esc(vacationDateLabel(endInclusive))+'</td><td><button class="btn small danger" type="button" data-delete-vacation="'+esc(item.id)+'">Usuń</button></td>';
-  body.appendChild(tr);
+ const body=$('vacation-rows'),status=$('vacation-status');
+ if(body)body.innerHTML='<tr><td colspan="3">Wczytywanie…</td></tr>';
+ try{
+  const {data,error}=await db.from('availability_blocks').select('id,starts_at,ends_at').is('product_id',null).eq('reason','Urlop DIAGRENT').order('starts_at',{ascending:true});
+  if(error)throw error;
+  if(!body)return;
+  body.replaceChildren();
+  if(!data?.length){body.innerHTML='<tr><td colspan="3">Brak zaplanowanych blokad urlopowych.</td></tr>';return;}
+  for(const item of data){
+   const tr=document.createElement('tr');
+   const endInclusive=new Date(new Date(item.ends_at).getTime()-1);
+   tr.innerHTML='<td>'+esc(vacationDateLabel(item.starts_at))+'</td><td>'+esc(vacationDateLabel(endInclusive))+'</td><td><button class="btn small danger" type="button" data-delete-vacation="'+esc(item.id)+'">Usuń</button></td>';
+   body.appendChild(tr);
+  }
+ }catch(error){
+  if(body)body.innerHTML='<tr><td colspan="3">Nie udało się wczytać blokad urlopowych.</td></tr>';
+  if(status)status.textContent='Błąd odczytu blokad urlopowych: '+(error?.message||String(error));
+  console.error('DIAGRENT vacation blocks could not be loaded:',error);
  }
 }
 async function addVacationBlock(){
