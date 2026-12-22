@@ -358,10 +358,6 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const logId = reservation.log_id;
   try {
     if (attachments?.length) {
-      const endpoint = Deno.env.get("GOOGLE_APPS_SCRIPT_URL"), secret = Deno.env.get("DIAGRENT_MAIL_SECRET");
-      if (!endpoint || !secret) throw new Error("Email service is not configured");
-      const requestPayload = { secret, to: recipient, subject, html, attachments };
-      const requestBody = JSON.stringify(requestPayload);
       const attachmentMetadata = attachments.map((file) => ({
         name: file.name,
         mime_type: file.mimeType,
@@ -374,98 +370,23 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
         rental_id: rentalId,
         attachment_count: attachments.length,
         attachment_metadata: attachmentMetadata,
-        request_body_characters: requestBody.length,
       }));
-      // Google Apps Script ContentService intentionally responds with a
-      // redirect to a one-time script.googleusercontent.com URL. The doPost
-      // side effect (MailApp.sendEmail) has already completed when this 302 is
-      // returned. Following the one-time URL is unnecessary for delivery
-      // confirmation and can intermittently return an HTML error page even
-      // though the email was sent. Inspect the first response and trust only
-      // Google's documented ContentService redirect host.
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: requestBody,
-        redirect: "manual",
-      });
-      const redirectLocation = response.headers.get("location");
-      let trustedContentServiceRedirect = false;
-      let redirectHost: string | null = null;
-      if (response.status >= 300 && response.status < 400 && redirectLocation) {
-        try {
-          const redirectUrl = new URL(redirectLocation, endpoint);
-          redirectHost = redirectUrl.hostname.toLowerCase();
-          trustedContentServiceRedirect =
-            redirectUrl.protocol === "https:" &&
-            redirectHost === "script.googleusercontent.com";
-        } catch {
-          trustedContentServiceRedirect = false;
-        }
-      }
+    }
 
-      if (trustedContentServiceRedirect) {
-        console.info(JSON.stringify({
-          event: "RENTAL_EMAIL_PROVIDER_CONTENT_SERVICE_REDIRECT_ACCEPTED",
-          template_code: code,
-          rental_id: rentalId,
-          http_status: response.status,
-          redirect_host: redirectHost,
-          response_content_type: response.headers.get("content-type"),
-        }));
-      } else {
-        const responseText = await response.text();
-        let result: any = null;
-        try {
-          result = JSON.parse(responseText);
-        } catch {
-          console.error(JSON.stringify({
-            event: "RENTAL_EMAIL_PROVIDER_NON_JSON_RESPONSE",
-            template_code: code,
-            rental_id: rentalId,
-            http_status: response.status,
-            redirected: response.redirected,
-            redirect_host: redirectHost,
-            response_content_type: response.headers.get("content-type"),
-            response_body_bytes: new TextEncoder().encode(responseText).length,
-          }));
-          if (response.status >= 300 && response.status < 400) {
-            throw new Error("Email provider returned an unexpected redirect (HTTP " +
-              response.status + (redirectHost ? ", host: " + redirectHost : "") + ").");
-          }
-          throw new Error("Email provider returned a non-JSON response (HTTP " + response.status + ").");
-        }
-        const providerMessage = result?.success === true ? null : describeEmailProviderRejection(result);
-        console.info(JSON.stringify({
-          event: "RENTAL_EMAIL_PROVIDER_RESPONSE",
-          template_code: code,
-          rental_id: rentalId,
-          http_status: response.status,
-          redirected: response.redirected,
-          response_content_type: response.headers.get("content-type"),
-          response_body_bytes: new TextEncoder().encode(responseText).length,
-          response_fields: result && typeof result === "object" ? Object.keys(result).slice(0, 20) : [],
-          provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
-          provider_success: result?.success === true,
-          provider_message: providerMessage,
-        }));
-        if (!response.ok) {
-          throw new Error("Email provider HTTP error: " + response.status +
-            (providerMessage ? " " + providerMessage : ""));
-        }
-        if (result?.success !== true) {
-          console.error(JSON.stringify({
-            event: "RENTAL_EMAIL_PROVIDER_REJECTED",
-            template_code: code,
-            rental_id: rentalId,
-            http_status: response.status,
-            provider_code: typeof result?.code === "string" ? result.code.slice(0, 80) : null,
-            provider_message: providerMessage,
-          }));
-          throw new Error(providerMessage || "Email provider rejected the message.");
-        }
-      }
-    } else await sendEmail(recipient, subject, html);
+    // Keep the existing database claim/event key as the source of truth for
+    // deduplication and mirror it to Resend for safe transport-level retries.
+    const providerMessageId = await sendEmail(recipient, subject, html, {
+      attachments,
+      idempotencyKey: eventKey,
+    });
+    console.info(JSON.stringify({
+      event: "RENTAL_EMAIL_PROVIDER_ACCEPTED",
+      provider: "resend",
+      template_code: code,
+      rental_id: rentalId,
+      provider_message_id: providerMessageId,
+      attachment_count: attachments?.length ?? 0,
+    }));
     const { error } = await admin.rpc("finish_rental_email", { p_log_id: logId, p_success: true, p_error: null });
     if (error) throw error;
     return { sent: true, duplicate: false };
