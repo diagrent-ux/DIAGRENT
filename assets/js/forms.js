@@ -313,7 +313,8 @@
     }
     return products.find(p => String(p.id) === String(id)) || null;
   };
-  async function loadReferenceData() {\n    try { await loadRentalWeeklyHours(); } catch (error) { console.error("DIAGRENT weekly rental hours could not be loaded", error); }
+  async function loadReferenceData() {
+    try { await loadRentalWeeklyHours(); } catch (error) { console.error("DIAGRENT weekly rental hours could not be loaded", error); }
     let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
     if (pe) {
@@ -545,7 +546,7 @@
     });
   };
   function rentalTimeMinutes(input) {
-    const match = /T(\\d{2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?$/.exec(input?.value || "");
+    const match = /T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(input?.value || "");
     return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
   }
   function rentalDayConfig(input) {
