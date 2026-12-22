@@ -551,32 +551,69 @@ const defaultRentalEmailTemplates={
   "received": {
     "name": "Otrzymanie zapytania",
     "subject": "Otrzymaliśmy Twoje zapytanie – DIAGRENT",
-    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>\n<p style=\"margin:0 0 18px\">Otrzymaliśmy zapytanie o wynajem sprzętu <b>{{product_name}}</b>.</p>\n<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Wybrany termin</p>\n<p style=\"margin:0;font-size:15px;line-height:1.6\"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}</p>\n<p style=\"margin:18px 0 0\">To potwierdzenie otrzymania zapytania, a nie rezerwacji. Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą.</p>"
+    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>
+<p style=\"margin:0 0 18px\">Otrzymaliśmy zapytanie o wynajem sprzętu <b>{{product_name}}</b>.</p>
+<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Wybrany termin</p>
+<p style=\"margin:0;font-size:15px;line-height:1.6\"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}</p>
+<p style=\"margin:18px 0 0\">To potwierdzenie otrzymania zapytania, a nie rezerwacji. Sprawdzimy dostępność sprzętu i skontaktujemy się z Tobą.</p>"
   },
   "rejection": {
     "name": "Odrzucenie wynajmu",
     "subject": "Informacja o wynajmie – DIAGRENT",
-    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>\n<p style=\"margin:0 0 16px\">Niestety, nie możemy zrealizować wynajmu sprzętu <b>{{product_name}}</b> w wybranym terminie.</p>\n<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Termin zapytania</p>\n<p style=\"margin:0;font-size:14px;line-height:1.6\"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}</p>"
+    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>
+<p style=\"margin:0 0 16px\">Niestety, nie możemy zrealizować wynajmu sprzętu <b>{{product_name}}</b> w wybranym terminie.</p>
+<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Termin zapytania</p>
+<p style=\"margin:0;font-size:14px;line-height:1.6\"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}</p>"
   },
   "confirmation": {
     "name": "Potwierdzenie wynajmu",
     "subject": "Potwierdzenie wynajmu – DIAGRENT",
-    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>\n<p style=\"margin:0 0 18px\">Potwierdzamy rezerwację sprzętu <b>{{product_name}}</b>.</p>\n<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Szczegóły wynajmu</p>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;font-size:14px\">\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Odbiór</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{start_date}}</td></tr>\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Zwrot</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{end_date}}</td></tr>\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Czynsz</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{total_price}}</td></tr>\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Kaucja</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{deposit}}</td></tr></table>\n<p style=\"margin:18px 0 0\"><b>Adres odbioru:</b><br>{{pickup_place}}</p>"
+    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>
+<p style=\"margin:0 0 18px\">Potwierdzamy rezerwację sprzętu <b>{{product_name}}</b>.</p>
+<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Szczegóły wynajmu</p>
+<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;font-size:14px\">
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Odbiór</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{start_date}}</td></tr>
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Zwrot</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{end_date}}</td></tr>
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Czynsz</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{total_price}}</td></tr>
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Kaucja</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{deposit}}</td></tr></table>
+<p style=\"margin:18px 0 0\"><b>Adres odbioru:</b><br>{{pickup_place}}</p>"
   },
   "documents": {
     "name": "Pakiet dokumentów",
     "subject": "Dokumenty dotyczące wynajmu – DIAGRENT",
-    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>\n<p style=\"margin:0 0 16px\">W załączeniu przesyłamy pięć dokumentów dotyczących wynajmu sprzętu <b>{{product_name}}</b>: regulamin wynajmu, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia od umowy, formularz reklamacyjny oraz formularz zgłoszenia awarii lub uszkodzenia.</p>\n<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Szczegóły wynajmu</p>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;font-size:14px\">\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Termin od</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{start_date}}</td></tr>\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Termin do</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{end_date}}</td></tr>\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Czynsz</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{total_price}}</td></tr>\n<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Kaucja</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{deposit}}</td></tr></table>\n<p style=\"margin:18px 0 0\"><b>Instrukcja obsługi:</b> jeżeli do produktu przypisano instrukcję producenta, została dołączona jako osobny plik PDF. W przeciwnym razie instrukcja i informacje dotyczące konkretnego egzemplarza zostaną przekazane najpóźniej przy wydaniu sprzętu.</p>\n<p style=\"margin:14px 0 0\"><b>Adres odbioru:</b><br>{{pickup_place}}</p>\n<p style=\"margin:14px 0 0\">Umowa najmu oraz protokół wydania i zwrotu zostaną przygotowane do podpisu przy wydaniu sprzętu. Prosimy o zapoznanie się z załączonymi dokumentami przed odbiorem.</p>"
+    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>
+<p style=\"margin:0 0 16px\">W załączeniu przesyłamy pięć dokumentów dotyczących wynajmu sprzętu <b>{{product_name}}</b>: regulamin wynajmu, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia od umowy, formularz reklamacyjny oraz formularz zgłoszenia awarii lub uszkodzenia.</p>
+<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Szczegóły wynajmu</p>
+<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;font-size:14px\">
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Termin od</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{start_date}}</td></tr>
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Termin do</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{end_date}}</td></tr>
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Czynsz</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{total_price}}</td></tr>
+<tr><td style=\"padding:7px 0;color:#716b64;border-top:1px solid #eadfd4\">Kaucja</td><td style=\"padding:7px 0;text-align:right;font-weight:700;border-top:1px solid #eadfd4\">{{deposit}}</td></tr></table>
+<p style=\"margin:18px 0 0\"><b>Instrukcja obsługi:</b> jeżeli do produktu przypisano instrukcję producenta, została dołączona jako osobny plik PDF. W przeciwnym razie instrukcja i informacje dotyczące konkretnego egzemplarza zostaną przekazane najpóźniej przy wydaniu sprzętu.</p>
+<p style=\"margin:14px 0 0\"><b>Adres odbioru:</b><br>{{pickup_place}}</p>
+<p style=\"margin:14px 0 0\">Umowa najmu oraz protokół wydania i zwrotu zostaną przygotowane do podpisu przy wydaniu sprzętu. Prosimy o zapoznanie się z załączonymi dokumentami przed odbiorem.</p>"
   },
   "completion": {
     "name": "Zakończenie wynajmu",
     "subject": "Dziękujemy za wynajem – DIAGRENT",
-    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>\n<p style=\"margin:0 0 14px\">Dziękujemy za wynajem sprzętu <b>{{product_name}}</b> i zaufanie do DIAGRENT. Mamy nadzieję, że wszystko przebiegło pomyślnie, a sprzęt dobrze się sprawdził.</p>\n<!-- REVIEW_BLOCK_START -->\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;background:#fff8f1;border:1px solid #f1dfcf\"><tr><td align=\"center\" style=\"padding:18px 16px\">\n<div style=\"font-size:22px;letter-spacing:3px;color:#e8792d\">★★★★★</div><p style=\"margin:8px 0;font-size:17px;font-weight:700\">Podzielisz się opinią?</p>\n<p style=\"margin:0 0 14px;font-size:14px;color:#625b53\">Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem i pozwoli nam rozwijać DIAGRENT.</p>\n<a href=\"{{review_url}}\" style=\"display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px\">Wystaw opinię na Facebooku</a>\n</td></tr></table>\n<!-- REVIEW_BLOCK_END -->\n<p style=\"margin:16px 0 0\">Będzie nam miło, jeśli skorzystasz z naszych usług ponownie.</p>"
+    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>
+<p style=\"margin:0 0 14px\">Dziękujemy za wynajem sprzętu <b>{{product_name}}</b> i zaufanie do DIAGRENT. Mamy nadzieję, że wszystko przebiegło pomyślnie, a sprzęt dobrze się sprawdził.</p>
+<!-- REVIEW_BLOCK_START -->
+<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;background:#fff8f1;border:1px solid #f1dfcf\"><tr><td align=\"center\" style=\"padding:18px 16px\">
+<div style=\"font-size:22px;letter-spacing:3px;color:#e8792d\">★★★★★</div><p style=\"margin:8px 0;font-size:17px;font-weight:700\">Podzielisz się opinią?</p>
+<p style=\"margin:0 0 14px;font-size:14px;color:#625b53\">Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem i pozwoli nam rozwijać DIAGRENT.</p>
+<a href=\"{{review_url}}\" style=\"display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px\">Wystaw opinię na Facebooku</a>
+</td></tr></table>
+<!-- REVIEW_BLOCK_END -->
+<p style=\"margin:16px 0 0\">Będzie nam miło, jeśli skorzystasz z naszych usług ponownie.</p>"
   },
   "date_changed": {
     "name": "Zmiana terminu wynajmu",
     "subject": "Zmiana terminu wynajmu – DIAGRENT",
-    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>\n<p style=\"margin:0 0 16px\">Zgodnie z wcześniejszą rozmową telefoniczną potwierdzamy zmianę terminu wynajmu sprzętu <b>{{product_name}}</b>.</p>\n<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Nowy termin wynajmu</p>\n<p style=\"margin:0;font-size:14px;line-height:1.6\"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}<br><b>Czynsz:</b> {{total_price}}<br><b>Kaucja:</b> {{deposit}}</p>"
+    "html_body": "<p style=\"margin:0 0 14px\">Dzień dobry {{customer_name}},</p>
+<p style=\"margin:0 0 16px\">Zgodnie z wcześniejszą rozmową telefoniczną potwierdzamy zmianę terminu wynajmu sprzętu <b>{{product_name}}</b>.</p>
+<p style=\"margin:0 0 8px;font-size:12px;font-weight:700;color:#8b6a51;text-transform:uppercase\">Nowy termin wynajmu</p>
+<p style=\"margin:0;font-size:14px;line-height:1.6\"><b>Od:</b> {{start_date}}<br><b>Do:</b> {{end_date}}<br><b>Czynsz:</b> {{total_price}}<br><b>Kaucja:</b> {{deposit}}</p>"
   }
 };
 let rentalEmailTemplateCache={};
@@ -662,7 +699,7 @@ async function saveWeeklyRentalHours(){
   return {day_of_week:item.day,is_open:Boolean(open?.checked),opens_at:from?.value||'10:00',closes_at:to?.value||'21:00'};
  });
  for(const row of rows){
-  if(row.is_open&&(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.opens_at)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.closes_at)||row.opens_at>=row.closes_at)){
+  if(row.is_open&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(row.opens_at)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(row.closes_at)||row.opens_at>=row.closes_at)){
    status.textContent='Sprawdź godziny. Dla otwartego dnia godzina „Od” musi być wcześniejsza niż „Do”.';return;
   }
  }
@@ -1238,7 +1275,8 @@ function editProduct(x){
  $('product-day3-discount').value=x?.day3_discount_percent??20;
  $('product-day4plus-discount').value=x?.day4plus_discount_percent??30;
  $('product-description').value=x?.description||'';
- $('product-rental-description').value=[x?.rental_description||'',...Object.entries(x?.specifications||{}).map(([k,v])=>v ? k+' — '+v : k)].filter(Boolean).join('\n');
+ $('product-rental-description').value=[x?.rental_description||'',...Object.entries(x?.specifications||{}).map(([k,v])=>v ? k+' — '+v : k)].filter(Boolean).join('
+');
  $('product-active').value=String(x?.active??true);
  $('product-featured').value=String(x?.featured_on_home??true);
  $('product-featured-order').value=x?.featured_order??0;
@@ -1414,7 +1452,8 @@ async function saveDnRecord(e){e.preventDefault();const type=$('dn-type').value,
  try{const {error}=await db.from('dn_records').insert(row);if(error)throw error;$('dn-form').reset();$('dn-date').value=new Date().toISOString().slice(0,10);$('dn-received').value='0';$('dn-deposit').value='0';notice('Dodano wpis do ewidencji.');await loadDnRecords();}catch(err){notice(err.message||'Nie udało się zapisać wpisu.',false);}
 }
 async function deleteDnRecord(id){if(!confirm('Usunąć ten wpis z ewidencji?'))return;try{const {error}=await db.from('dn_records').delete().eq('id',id);if(error)throw error;notice('Usunięto wpis.');await loadDnRecords();}catch(e){notice(e.message,false);}}
-function exportDnCsv(){const headers=['data','rodzaj','opis','klient','kwota_nalezna_lub_koszt','kwota_otrzymana_lub_zaplacona','data_platnosci','kaucja','forma_platnosci','numer_dokumentu','dokument_zadany','rodzaj_dokumentu','data_wystawienia','uwagi'];const rows=dnRecords.map(x=>[x.event_date,x.record_type,x.description,x.customer_name,x.amount,x.amount_received,x.payment_date,x.deposit_amount,x.payment_method,x.document_number,x.document_requested,x.document_type,x.document_issued_at,x.notes]);const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='diagrent-ewidencja-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);}
+function exportDnCsv(){const headers=['data','rodzaj','opis','klient','kwota_nalezna_lub_koszt','kwota_otrzymana_lub_zaplacona','data_platnosci','kaucja','forma_platnosci','numer_dokumentu','dokument_zadany','rodzaj_dokumentu','data_wystawienia','uwagi'];const rows=dnRecords.map(x=>[x.event_date,x.record_type,x.description,x.customer_name,x.amount,x.amount_received,x.payment_date,x.deposit_amount,x.payment_method,x.document_number,x.document_requested,x.document_type,x.document_issued_at,x.notes]);const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r
+');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='diagrent-ewidencja-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);}
 
 
 async function saveRentalPdf(meta,element){
