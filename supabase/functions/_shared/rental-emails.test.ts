@@ -1,4 +1,5 @@
 import {
+  appendManualInformationToDocumentsParagraph,
   buildRentalEmailSupplement,
   describeEmailProviderRejection,
   inspectRentalEmailAttachment,
@@ -10,33 +11,32 @@ function attachment(name: string): RentalEmailAttachment {
   return { name, mimeType: "application/pdf", base64: "JVBERi0xLjQ=" };
 }
 
-Deno.test("documents email reports the instruction when it is included in the actual attachment array", () => {
-  const html = buildRentalEmailSupplement("documents", "", [
+Deno.test("documents email adds the attached manual to the existing five-document paragraph", () => {
+  const template = '<p>W załączeniu przesyłamy pięć dokumentów dotyczących wynajmu sprzętu <b>Odkurzacz Karcher NT 30/1 Tact L</b>: regulamin wynajmu, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia od umowy, formularz reklamacyjny oraz formularz zgłoszenia awarii lub uszkodzenia.</p>';
+  const html = appendManualInformationToDocumentsParagraph(template, [
     attachment("Regulamin-wynajmu.pdf"),
     attachment("Zasady-bezpiecznego-uzytkowania.pdf"),
     attachment("Pouczenie-o-odstapieniu.pdf"),
     attachment("Formularz-reklamacyjny.pdf"),
     attachment("Zgloszenie-awarii-lub-uszkodzenia.pdf"),
-    attachment("Odkurzacz-instrukcja.pdf"),
+    attachment("Odkurzacz-Karcher-NT-30-1-Tact-L-instrukcja.pdf"),
   ]);
 
-  if (!html.includes("do wiadomości dołączono 6 plików PDF.")) {
-    throw new Error("The email should state the actual PDF attachment count.");
+  if (!html.includes("Do wiadomości dołączono również instrukcję obsługi producenta: Odkurzacz-Karcher-NT-30-1-Tact-L-instrukcja.pdf.")) {
+    throw new Error("The manual filename should be included in the existing paragraph.");
   }
-  if (!html.includes("dołączono instrukcję producenta")) {
-    throw new Error("The email should explicitly confirm that the manual is attached.");
-  }
-  if (!html.includes("Odkurzacz-instrukcja.pdf")) {
-    throw new Error("The manual filename should be visible in the email body.");
+  if (html.includes("Załączniki:") || html.includes("Instrukcja obsługi:</b>")) {
+    throw new Error("The separate attachments and manual card must not be generated.");
   }
 });
 
-Deno.test("documents email explicitly says when no instruction is included", () => {
-  const html = buildRentalEmailSupplement("documents", "", [
+Deno.test("documents email states the handover note in the same paragraph when no manual is attached", () => {
+  const template = '<p>W załączeniu przesyłamy pięć dokumentów dotyczących wynajmu sprzętu: regulamin wynajmu, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia od umowy, formularz reklamacyjny oraz formularz zgłoszenia awarii lub uszkodzenia.</p>';
+  const html = appendManualInformationToDocumentsParagraph(template, [
     attachment("Regulamin-wynajmu.pdf"),
   ]);
 
-  if (!html.includes("Instrukcja producenta nie została dołączona do tej wiadomości")) {
+  if (!html.includes("Instrukcja obsługi producenta nie została dołączona do tej wiadomości")) {
     throw new Error("The email should not claim a missing manual was attached.");
   }
 });
