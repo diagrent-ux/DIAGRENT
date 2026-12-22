@@ -695,11 +695,11 @@
     overlay.hidden = true;
     overlay.innerHTML =
       "<section class='rental-calendar-dialog' role='dialog' aria-modal='true' aria-labelledby='" + input.id + "-calendar-title' tabindex='-1'>" +
-      "<header class='rental-calendar-header'><div><div class='rental-calendar-eyebrow'>DIAGRENT · WYBÓR TERMINU</div><h3 id='" + input.id + "-calendar-title'>Wybierz datę " + label.toLowerCase() + "</h3><p>Wybierz dzień, a następnie jedną z dostępnych godzin.</p></div><button type='button' class='rental-calendar-close' data-close aria-label='Zamknij kalendarz'>×</button></header>" +
+      "<header class='rental-calendar-header'><div><h3 id='" + input.id + "-calendar-title'>Wybierz dostępny termin</h3><p>Wybierz dzień, a następnie jedną z dostępnych godzin.</p></div><button type='button' class='rental-calendar-close' data-close aria-label='Zamknij kalendarz'>×</button></header>" +
       "<div class='rental-calendar-monthbar'><button type='button' class='rental-calendar-nav' data-prev aria-label='Poprzedni miesiąc'>‹</button><strong data-month></strong><button type='button' class='rental-calendar-nav' data-next aria-label='Następny miesiąc'>›</button></div>" +
       "<div class='rental-calendar-weekdays' aria-hidden='true'><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>" +
       "<div class='rental-calendar-days' data-days></div><div class='rental-calendar-time-area'><div class='rental-calendar-time-heading'><strong>Godzina " + label.toLowerCase() + "</strong><span>Co 30 minut</span></div><div class='rental-calendar-slots' data-slots><p class='rental-calendar-empty'>Najpierw wybierz dzień.</p></div></div>" +
-      "<footer class='rental-calendar-footer'><div class='rental-calendar-summary' data-summary>Nie wybrano terminu</div><button type='button' class='rental-calendar-confirm' data-confirm disabled>Wybierz termin</button></footer></section>";
+      "<div class='rental-calendar-footer'><div class='rental-calendar-summary' data-summary>Nie wybrano terminu</div><button type='button' class='rental-calendar-confirm' data-confirm disabled>Potwierdź termin</button></div></section>";
     document.body.appendChild(overlay);
 
     const $ = selector => overlay.querySelector(selector);
