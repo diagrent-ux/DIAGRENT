@@ -640,9 +640,11 @@
       selectedMinutes >= timeToMinutes(config.opens_at) &&
       selectedMinutes <= timeToMinutes(config.closes_at);
     input.toggleAttribute("aria-invalid", !valid);
-    element.hidden = false;
-    element.style.color = valid ? "#246b4b" : "#a32222";
-    element.textContent = label + " " + weekdayPhrase + " jest możliwy w godzinach " + hoursText + "."; 
+    element.hidden = valid;
+    element.style.color = "#a32222";
+    element.textContent = valid
+      ? ""
+      : label + " " + weekdayPhrase + " jest możliwy w godzinach " + hoursText + "."; 
     return valid;
   }
   function validateRentalTimes() {
