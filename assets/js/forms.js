@@ -24,14 +24,26 @@
   }
   const db = window.supabase.createClient(cfg.DIAGRENT_SUPABASE_URL, cfg.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   let rentalWeeklyHours = new Map();
+  let rentalWeeklyHoursLoaded = false;
+  let rentalWeeklyHoursError = null;
   async function loadRentalWeeklyHours() {
+    rentalWeeklyHoursLoaded = false;
+    rentalWeeklyHoursError = null;
     const { data, error } = await db.from("rental_weekly_hours").select("day_of_week,is_open,opens_at,closes_at");
     if (error) throw error;
-    rentalWeeklyHours = new Map((data || []).map(row => [Number(row.day_of_week), {
+    const rows = data || [];
+    const nextHours = new Map(rows.map(row => [Number(row.day_of_week), {
       is_open: Boolean(row.is_open),
       opens_at: String(row.opens_at || "10:00").slice(0, 5),
       closes_at: String(row.closes_at || "21:00").slice(0, 5)
     }]));
+    if ([1,2,3,4,5,6,7].some(day => !nextHours.has(day))) {
+      throw new Error("Harmonogram nie zawiera ustawień dla wszystkich siedmiu dni tygodnia.");
+    }
+    rentalWeeklyHours = nextHours;
+    rentalWeeklyHoursLoaded = true;
+    // Re-render hints if someone changed a date while the schedule was still loading.
+    if (start?.value || end?.value) validateRentalTimes();
   }
   const RENTAL_CAPTCHA_TOKEN_TTL = 240000;
   const RENTAL_CAPTCHA_STEPUP_WINDOW = 15 * 60 * 1000;
@@ -314,7 +326,7 @@
     return products.find(p => String(p.id) === String(id)) || null;
   };
   async function loadReferenceData() {
-    try { await loadRentalWeeklyHours(); } catch (error) { console.error("DIAGRENT weekly rental hours could not be loaded", error); }
+    try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; console.error("DIAGRENT weekly rental hours could not be loaded", error); }
     let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
     if (pe) {
@@ -338,6 +350,20 @@
     calculate();
   }
   const start = document.getElementById("rental-start"), end = document.getElementById("rental-end");
+  function createRentalHoursMessage(id) {
+    const element = document.createElement("p");
+    element.id = id;
+    element.className = "notice";
+    element.setAttribute("role", "status");
+    element.setAttribute("aria-live", "polite");
+    element.style.cssText = "margin:8px 0 0;padding:9px 11px;font-size:14px;line-height:1.45";
+    element.hidden = true;
+    return element;
+  }
+  const pickupHoursMessage = createRentalHoursMessage("rental-pickup-hours-message");
+  const returnHoursMessage = createRentalHoursMessage("rental-return-hours-message");
+  start?.closest(".field")?.appendChild(pickupHoursMessage);
+  end?.closest(".field")?.appendChild(returnHoursMessage);
   const availabilityMessage = document.createElement("p");
   availabilityMessage.id = "rental-availability-message";
   availabilityMessage.className = "notice";
@@ -378,6 +404,12 @@
   let availabilityCheckId = 0;
   async function checkRentalAvailability(showAvailable = false) {
     const checkId = ++availabilityCheckId;
+    // Do not display a green product-availability result while either chosen
+    // date/time is outside the configured weekly opening hours.
+    if (!validateRentalTimes()) {
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      return false;
+    }
     const product = selectedProduct();
     if (!product || !start?.value || !end?.value) {
       if (availabilityMessage) availabilityMessage.textContent = "";
@@ -550,56 +582,87 @@
     return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
   }
   function rentalDayConfig(input) {
-    if (!input?.value) return null;
-    const date = new Date(input.value);
-    if (!Number.isFinite(date.getTime())) return null;
-    const day = date.getDay() || 7;
-    return rentalWeeklyHours.get(day) || { is_open: true, opens_at: "10:00", closes_at: "21:00" };
+    const match = /^(\d{4})-(\d{2})-(\d{2})T/.exec(input?.value || "");
+    if (!match) return null;
+    // datetime-local stores a wall-clock value. Use its calendar date directly,
+    // rather than converting it through UTC or the device's locale.
+    const localDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+    const day = localDate.getDay() || 7;
+    return { day, date: localDate, config: rentalWeeklyHours.get(day) || null };
   }
   function timeToMinutes(value) {
-    const [hour,minute] = String(value||"").split(":").map(Number);
-    return hour*60+minute;
+    const [hour, minute] = String(value || "").split(":").map(Number);
+    return hour * 60 + minute;
   }
-  function validateRentalTimes(showMessage = true) {
-    const fields = [{ input: start, label: "Odbiór" }, { input: end, label: "Zwrot" }];
-    let valid = true;
-    const messages = [];
-    for (const { input, label } of fields) {
-      if (!input?.value) continue;
-      const config = rentalDayConfig(input);
-      const minutes = rentalTimeMinutes(input);
-      const opens = timeToMinutes(config?.opens_at);
-      const closes = timeToMinutes(config?.closes_at);
-      const weekday = new Intl.DateTimeFormat("pl-PL", { weekday: "long" }).format(new Date(input.value));
-      if (!config?.is_open) {
-        valid = false;
-        input.setAttribute("aria-invalid", "true");
-        messages.push(label + " w " + weekday + ": tego dnia odbiór i zwrot są niedostępne.");
-      } else {
-        const hoursText = config.opens_at + "–" + config.closes_at;
-        if (!Number.isFinite(minutes) || minutes < opens || minutes > closes) {
-          valid = false;
-          input.setAttribute("aria-invalid", "true");
-          messages.push(label + " w " + weekday + " jest możliwy w godzinach " + hoursText + ". Wybierz godzinę z tego przedziału.");
-        } else {
-          input.removeAttribute("aria-invalid");
-          messages.push(label + " w " + weekday + " możliwy w godzinach " + hoursText + ".");
-        }
-      }
+  function updateRentalHoursField(input, label, element) {
+    if (!input || !input.value) {
+      if (input) input.removeAttribute("aria-invalid");
+      element.hidden = true;
+      element.textContent = "";
+      return true;
     }
-    if (showMessage && availabilityMessage) {
-      availabilityMessage.style.color = valid ? "#246b4b" : "#a32222";
-      availabilityMessage.textContent = messages.join(" ");
-      delete availabilityMessage.dataset.rentalTimeError;
-      delete availabilityMessage.dataset.rentalTimeNotice;
-      if (!valid) availabilityMessage.dataset.rentalTimeError = "true";
+    if (!rentalWeeklyHoursLoaded) {
+      input.setAttribute("aria-invalid", "true");
+      element.hidden = false;
+      element.style.color = "#a32222";
+      element.textContent = "Nie udało się pobrać harmonogramu godzin. Odśwież stronę przed wysłaniem zapytania.";
+      return false;
+    }
+    const selected = rentalDayConfig(input);
+    if (!selected || !selected.config) {
+      input.setAttribute("aria-invalid", "true");
+      element.hidden = false;
+      element.style.color = "#a32222";
+      element.textContent = "Brak ustawionych godzin dla wybranego dnia. Skontaktuj się z DIAGRENT.";
+      return false;
+    }
+    const { day, date, config } = selected;
+    const weekday = new Intl.DateTimeFormat("pl-PL", { weekday: "long" }).format(date);
+    if (!config.is_open) {
+      input.setAttribute("aria-invalid", "true");
+      element.hidden = false;
+      element.style.color = "#a32222";
+      element.textContent = label + " w " + weekday + " jest niedostępny — tego dnia DIAGRENT jest zamknięty.";
+      return false;
+    }
+    const hoursText = String(config.opens_at).slice(0, 5) + "–" + String(config.closes_at).slice(0, 5);
+    const selectedMinutes = rentalTimeMinutes(input);
+    const valid = Number.isFinite(selectedMinutes) &&
+      selectedMinutes >= timeToMinutes(config.opens_at) &&
+      selectedMinutes <= timeToMinutes(config.closes_at);
+    input.toggleAttribute("aria-invalid", !valid);
+    element.hidden = false;
+    element.style.color = valid ? "#246b4b" : "#a32222";
+    if (valid) {
+      element.textContent = label + " w " + weekday + " możliwy w godzinach " + hoursText + ".";
+    } else {
+      const match = /T(\d{2}:\d{2})/.exec(input.value);
+      const selectedTime = match ? match[1] : "wybrana godzina";
+      element.textContent = "Wybrana godzina " + selectedTime + " jest poza harmonogramem. " +
+        label + " w " + weekday + " możliwy jest w godzinach " + hoursText + ".";
     }
     return valid;
   }
-  start?.addEventListener("input", () => validateRentalTimes(true));
-  end?.addEventListener("input", () => validateRentalTimes(true));
-  start?.addEventListener("change", () => { validateRentalTimes(true); calculate(); checkRentalAvailability(true); });
-  end?.addEventListener("change", () => { validateRentalTimes(true); calculate(); checkRentalAvailability(true); });
+  function validateRentalTimes() {
+    const pickupValid = updateRentalHoursField(start, "Odbiór", pickupHoursMessage);
+    const returnValid = updateRentalHoursField(end, "Zwrot", returnHoursMessage);
+    return pickupValid && returnValid;
+  }
+  start?.addEventListener("input", validateRentalTimes);
+  end?.addEventListener("input", validateRentalTimes);
+  start?.addEventListener("change", () => {
+    validateRentalTimes();
+    calculate();
+    checkRentalAvailability(true);
+  });
+  end?.addEventListener("change", () => {
+    validateRentalTimes();
+    calculate();
+    checkRentalAvailability(true);
+  });
+  // Some Android datetime-local pickers dispatch blur/change in a different order.
+  start?.addEventListener("blur", validateRentalTimes);
+  end?.addEventListener("blur", validateRentalTimes);
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
@@ -675,7 +738,7 @@
     event.preventDefault();
     // Block repeated submit events, including Enter-key and programmatic submissions.
     if (rentalSubmitting || rentalCaptchaPending) return;
-    if (!validateRentalTimes(true)) {
+    if (!validateRentalTimes()) {
       message("rental-form-message", "Wybierz godziny odbioru i zwrotu zgodne z harmonogramem. Szczegóły są wyświetlone pod polami daty.", true);
       return;
     }
