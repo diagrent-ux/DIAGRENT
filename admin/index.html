@@ -919,7 +919,7 @@ async function openSavedRentalPdf(inquiryId,documentType,win){
  if(error)throw error;
  if(!document?.storage_path)return false;
  const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(document.storage_path,300);
- if(linkError)throw linkError;
+ if(linkError){console.warn('DIAGRENT — nie udało się otworzyć zapisanego PDF; dokument zostanie wygenerowany ponownie:',linkError);return false;}
  win.location.replace(link.signedUrl);
  notice(documentType==='contract'?'Otworzono zapisany PDF umowy.':'Otworzono zapisany PDF protokołu.');
  return true;
@@ -1301,7 +1301,7 @@ async function saveRentalPdf(meta,element){
   const safeNumber=String(meta.documentNumber||'document').replace(/[^a-zA-Z0-9._-]/g,'_'),path=meta.inquiryId+'/'+meta.documentType+'/'+safeNumber+'.pdf';
   const {error:uploadError}=await db.storage.from('rental-documents').upload(path,blob,{contentType:'application/pdf',upsert:true});
   if(uploadError){
-   const {data:raceWinner,error:raceError}=await db.from('rental_documents').select('storage_path').eq('inquiry_id',meta.inquiryId).eq('document_type',meta.documentType).maybeSingle();
+   const {data:raceWinner,error:raceError}=await db.from('rental_documents').select('storage_path').eq('inquiry_id',meta.inquiryId).eq('document_type',meta.documentType).order('created_at',{ascending:false}).limit(1).maybeSingle();
    if(raceError||!raceWinner?.storage_path)throw uploadError;
    const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(raceWinner.storage_path,300);
    if(linkError)console.warn('DIAGRENT — zapisany PDF nie otrzymał linku podglądu:',linkError);
