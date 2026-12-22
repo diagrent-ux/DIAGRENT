@@ -108,8 +108,6 @@
     }).catch(error => console.warn("[DIAGRENT CAPTCHA] step-up widget failed", error));
   }
 
-  if (productIdAtEntry) warmRentalCaptchaInBackground(productIdAtEntry);
-
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[ch]));
@@ -194,6 +192,8 @@
     }
 
     const stepUpRequired = registerProductVisit(product.id);
+    // Regular visits start the invisible token request immediately; repeat visits use the visible step-up instead.
+    if (!stepUpRequired) warmRentalCaptchaInBackground(product.id);
     const showStepUp = stepUpRequired && !readStoredToken(product.id, "stepup");
     const imageUrl = product.image_path
       ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl
