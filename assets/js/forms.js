@@ -42,6 +42,8 @@
     }
     rentalWeeklyHours = nextHours;
     rentalWeeklyHoursLoaded = true;
+    // Re-render hints if someone changed a date while the schedule was still loading.
+    if (start?.value || end?.value) validateRentalTimes();
   }
   const RENTAL_CAPTCHA_TOKEN_TTL = 240000;
   const RENTAL_CAPTCHA_STEPUP_WINDOW = 15 * 60 * 1000;
