@@ -1,8 +1,10 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
 import { rentalCalendarDays } from "../_shared/rental-duration.ts";
+
+// Supabase Edge Runtime exposes this global; declare its narrow type for Deno checks.
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
