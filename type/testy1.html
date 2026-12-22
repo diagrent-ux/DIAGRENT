@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><base href="/"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Wynajem sprzętu w Grodzisku Wielkopolskim. Sprawdź cenę za dobę, kaucję i wyślij zapytanie o termin.">
+<title>DIAGRENT – wersja testy1</title><meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="Wypożyczalnia sprzętu Grodzisk Wielkopolski | DIAGRENT">
+<meta property="og:description" content="Wynajem sprzętu w Grodzisku Wielkopolskim. Sprawdź cenę za dobę, kaucję i wyślij zapytanie o termin.">
+<meta property="og:url" content="https://diagrent.pl/type/testy1.html">
+<meta property="og:image" content="https://diagrent.pl/assets/file_00000000ca7c8210992ba1b73254830e.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1706">
+<meta property="og:image:height" content="941">
+<meta property="og:image:alt" content="DIAGRENT — wynajem sprzętu">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://diagrent.pl/assets/file_00000000ca7c8210992ba1b73254830e.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/rental-calendar.css?v=20261222-2">
+<style id="rental-form-tight-spacing">
+/* Maksymalnie kompaktowe odstępy w dolnej części formularza wynajmu. */
+#rental-inquiry-form .formgrid{row-gap:7px!important}
+#rental-inquiry-form .field{gap:3px!important;margin:0!important}
+#rental-inquiry-form #rental-coupon-message:empty,
+#rental-inquiry-form #rental-form-message:empty,
+#rental-inquiry-form .field.full>p.notice:empty{display:none!important;margin:0!important;padding:0!important;min-height:0!important}
+#rental-inquiry-form #rental-payment-summary{margin-top:0!important;padding:14px!important}
+#rental-inquiry-form #rental-notes{margin:0!important}
+#rental-inquiry-form button[type="submit"]{margin:0!important}
+#rental-inquiry-form #rental-form-message{margin:2px 0 0!important;line-height:1.3}
+#rental-inquiry-form #rental-form-message:not(:empty){padding:4px 0!important}
+#rental-inquiry-form button[type="submit"]+p.notice:not(#rental-form-message){margin:3px 0 0!important;line-height:1.35}
+@media(max-width:640px){
+ #rental-inquiry-form .formgrid{row-gap:6px!important}
+ #rental-inquiry-form #rental-payment-summary{padding:12px!important}
+}
+</style>
+<style id="rental-form-compact-field-spacing">
+/* Formularz: równy, mały odstęp między wszystkimi polami, także po polu daty zwrotu. */
+#rental-inquiry-form .formgrid{row-gap:6px!important}
+#rental-inquiry-form .formgrid>.field{margin-block:0!important;padding-block:0!important;min-height:0!important}
+#rental-inquiry-form .formgrid>.field label{margin:0!important}
+#rental-inquiry-form .formgrid>.field input,
+#rental-inquiry-form .formgrid>.field select,
+#rental-inquiry-form .formgrid>.field textarea{margin-block:0!important}
+@media(max-width:640px){#rental-inquiry-form .formgrid{row-gap:6px!important}}
+</style>
+<link rel="canonical" href="https://diagrent.pl/type/testy1.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://diagrent.pl/#organization",
+      "name": "DIAGRENT",
+      "url": "https://diagrent.pl/",
+      "logo": "https://diagrent.pl/assets/img/diagrent-logo.svg",
+      "email": "diagrent@gmail.com",
+      "telephone": "+48536277162",
+      "areaServed": {
+        "@type": "City",
+        "name": "Grodzisk Wielkopolski"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer service",
+        "telephone": "+48536277162",
+        "email": "diagrent@gmail.com",
+        "availableLanguage": "Polish"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://diagrent.pl/#website",
+      "url": "https://diagrent.pl/",
+      "name": "DIAGRENT",
+      "inLanguage": "pl-PL",
+      "publisher": { "@id": "https://diagrent.pl/#organization" }
+    }
+  ]
+}
+</script>
+<style id="diagrent-test-home-design">
+
+/* DIAGRENT — tymczasowy projekt strony głównej. Wyłącznie prezentacja; bez zmian logiki. */
+:root{
+  --navy:#252525;--navy2:#383838;--yellow:#f28b35;--ink:#292929;
+  --muted:#6d6a66;--paper:#f7f4ef;--line:#e8e1d8;--white:#fff;
+  --radius:22px;--shadow:0 12px 34px rgba(37,37,37,.07);
+}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{background:#fbfaf8;color:var(--ink);font-family:'DM Sans',Arial,sans-serif}
+.wrap{width:min(1240px,calc(100% - 48px))}
+header{background:rgba(255,255,255,.94);border-bottom:1px solid #ece8e2;box-shadow:0 4px 20px rgba(30,25,20,.035)}
+.nav{min-height:82px;gap:26px}
+.logo img{width:232px;max-width:58vw}
+nav{gap:clamp(12px,1.8vw,25px);font-size:13px;font-weight:600}
+nav a{position:relative;padding:9px 0}
+nav a.active:after,nav a:hover:after{content:"";position:absolute;left:0;right:0;bottom:2px;height:2px;background:var(--yellow);border-radius:4px}
+.navbtn,.btn{border-radius:12px;background:var(--yellow);color:#fff;font-weight:800;box-shadow:0 5px 13px rgba(242,139,53,.17);transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.navbtn{padding:12px 17px;font-size:13px;white-space:nowrap}
+.btn{padding:14px 21px}
+.navbtn:hover,.btn:hover{background:#e97d27;transform:translateY(-1px);box-shadow:0 8px 18px rgba(242,139,53,.24)}
+.menu{border:1px solid #e8e1d8;border-radius:11px;padding:10px 13px;background:#fff}
+.page-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(58px,7vw,92px) 0;
+  background:
+    radial-gradient(ellipse at 82% 18%,rgba(242,139,53,.22),transparent 31%),
+    linear-gradient(118deg,#222 0%,#2c2c2c 62%,#38332e 100%);
+  color:#fff;
+}
+.page-hero:after{
+  content:"";position:absolute;z-index:-1;width:440px;height:440px;right:-135px;bottom:-300px;
+  border:1px solid rgba(242,139,53,.35);border-radius:50%;
+  box-shadow:0 0 0 34px rgba(242,139,53,.045),0 0 0 76px rgba(242,139,53,.035),0 0 0 125px rgba(242,139,53,.025)
+}
+.page-hero .wrap{position:relative;z-index:1}
+.page-hero h1{max-width:890px;font-size:clamp(38px,5.4vw,66px);line-height:1.04;letter-spacing:-.045em;margin:0 0 19px;color:#fff}
+.page-hero p{max-width:680px;color:rgba(255,255,255,.76);font-size:clamp(16px,1.5vw,19px);line-height:1.65}
+.page-hero .btn{margin-top:5px}
+.hero-actions{margin-top:26px}
+.section{padding:clamp(44px,6vw,72px) 0}
+.home-featured:not([hidden]){background:#f1ede7;padding:34px 0 28px!important}
+.featured-heading{align-items:center;margin-bottom:12px!important}
+.featured-heading h2{font-size:clamp(25px,3vw,34px);letter-spacing:-.035em}
+.featured-track{grid-auto-columns:minmax(245px,calc((100% - 40px)/3));gap:16px;padding:4px 2px 18px}
+.featured-product{border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:var(--shadow)}
+.featured-product img,.featured-placeholder{height:185px;border-radius:14px;background:#f7f4ef}
+.featured-product h3{font-size:18px;line-height:1.35}
+.featured-product .btn{width:100%;margin-top:15px}
+.home-catalog{padding:clamp(35px,5vw,62px) 0 28px!important;background:#fbfaf8}
+.home-catalog .intro{max-width:none;margin:0 0 23px;padding:0}
+.home-catalog .intro:before{
+  content:"OFERTA DIAGRENT";display:block;margin-bottom:8px;
+  color:#b86c32;font-size:11px;font-weight:800;letter-spacing:.16em
+}
+.home-catalog .intro p{margin:0;color:#292929;font-family:Manrope,Arial,sans-serif;font-size:clamp(24px,3vw,34px);line-height:1.2;font-weight:800;letter-spacing:-.035em}
+#catalog-filters{margin:0 0 24px!important}
+.category-filter-grid{display:flex;flex-wrap:wrap;gap:9px}
+.category-filter{min-height:44px;padding:10px 16px;border:1px solid #e6ddd2;border-radius:999px;background:#fff;color:#393632;font-size:13px;font-weight:700;box-shadow:0 3px 12px rgba(35,30,20,.035)}
+.category-filter:hover{border-color:var(--yellow);background:#fff8f1;transform:translateY(-1px)}
+.category-filter.is-active{background:#292929;border-color:#292929;color:#fff}
+.category-count{min-width:25px;height:25px;background:#f4eee7;color:#9b5729}
+.category-filter.is-active .category-count{background:var(--yellow);color:#fff}
+#public-products.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+#public-products>.notice{grid-column:1/-1}
+.product-card.card{
+  display:flex;flex-direction:column;gap:15px;min-width:0;padding:19px;
+  border:1px solid #e9e4dc;border-radius:21px;background:#fff;
+  box-shadow:0 7px 24px rgba(35,30,20,.045);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease
+}
+.product-card.card:hover{transform:translateY(-3px);border-color:#e8c5a6;box-shadow:0 14px 32px rgba(35,30,20,.09)}
+.product-card-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.product-card-image{width:100%;height:205px;object-fit:contain;padding:13px;background:#f7f5f1;border-radius:15px;margin:0}
+.product-card-content{min-width:0}
+.product-card .tag{display:inline-flex;align-items:center;background:#fff1e5;color:#a6531c;padding:6px 11px;border-radius:999px;font-size:11px;font-weight:800}
+.product-card-title{font-size:clamp(19px,2vw,22px);line-height:1.24;letter-spacing:-.025em;margin:10px 0 8px;color:#252525}
+.product-card-title a:hover,.product-card-detail-link:hover{color:#d66f22}
+.product-description-text{margin:0;color:#6d6a66;font-size:14px;line-height:1.62;overflow-wrap:anywhere}
+.product-card-detail-link{display:inline-flex;margin-top:10px;color:#292929;font-size:13px;font-weight:800}
+.product-card-prices{display:flex;gap:clamp(18px,3vw,36px);flex-wrap:wrap;margin:auto 0 0;padding:15px 0 2px;border-top:1px solid #eee9e2}
+.product-card-prices .eyebrow{font-size:10px;letter-spacing:1.2px;color:#b27643}
+.product-card-prices strong{display:block;font-size:22px;line-height:1.3;color:#292929}
+.product-card-prices strong small{font-size:12px;color:#6d6a66;font-weight:600}
+.product-availability{margin:0;padding:8px 10px;border-radius:9px;background:#f7f4ef}
+.product-card-button{width:100%;min-height:48px;margin:0;border-radius:11px}
+#zapytanie{padding-top:36px}
+#zapytanie .intro{margin-bottom:20px}
+#zapytanie .intro h2{font-size:clamp(26px,3vw,36px)}
+.formbox{max-width:100%;padding:clamp(20px,3vw,30px);border:1px solid #e8e1d8;border-radius:20px;box-shadow:0 8px 26px rgba(35,30,20,.045)}
+.formgrid{gap:14px}
+.field{gap:6px}
+.field label{color:#38332e;font-size:12px;letter-spacing:.01em}
+.field input,.field select,.field textarea{border:1px solid #ded8cf;border-radius:10px;padding:12px 13px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--yellow);box-shadow:0 0 0 3px rgba(242,139,53,.15)}
+.field textarea{min-height:105px}
+#propozycja-sprzetu{background:#f1ede7!important;padding:clamp(40px,5vw,62px) 0!important}
+#propozycja-sprzetu .intro{margin-bottom:20px}
+#propozycja-sprzetu h2{font-size:clamp(26px,3.2vw,38px);letter-spacing:-.035em}
+#propozycja-sprzetu .formbox{background:#fff}
+.home-reassurance{padding:32px 0 60px!important;background:#fbfaf8}
+.home-reassurance .wrap.grid{display:block}
+.home-reassurance .wrap.grid>div{max-width:900px;padding:clamp(23px,4vw,38px);border:1px solid #e8e1d8;border-radius:20px;background:#fff;box-shadow:var(--shadow)}
+.home-reassurance h2{font-size:clamp(26px,3.3vw,38px);letter-spacing:-.035em}
+.home-reassurance p{max-width:730px}
+footer{background:#242424;color:#c7c2bc;padding:27px 0;font-size:12px}
+footer a{color:#f3a166}
+footer a:hover{color:#fff}
+.foot b{color:#fff;letter-spacing:2px}
+@media(min-width:1000px){
+  .product-card-main{gap:17px}
+  .product-card-image{height:225px}
+}
+@media(max-width:900px){
+  .nav{gap:14px}
+  nav{gap:11px;font-size:12px}
+  .logo img{width:205px}
+  #public-products.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .wrap{width:calc(100% - 32px)}
+  .nav{min-height:68px;padding:9px 0}
+  .logo img{width:194px;max-width:60vw}
+  nav{font-size:14px;gap:12px}
+  .page-hero{padding:48px 0 52px}
+  .page-hero h1{font-size:clamp(34px,9vw,44px);max-width:560px}
+  .page-hero p{font-size:15px;line-height:1.6}
+  .hero-actions .btn{width:auto}
+  .home-catalog{padding-top:34px!important}
+  .home-catalog .intro p{font-size:25px}
+  #catalog-filters{margin-bottom:17px!important}
+  .category-filter-grid{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 9px;margin-right:-3px;scrollbar-width:thin;overscroll-behavior-x:contain}
+  .category-filter{flex:0 0 auto;min-height:43px;padding:9px 14px;font-size:12px;white-space:nowrap}
+  #public-products.grid{grid-template-columns:1fr;gap:14px}
+  .product-card.card{padding:15px;border-radius:18px;gap:13px}
+  .product-card-main{gap:13px}
+  .product-card-image{height:174px;padding:10px;border-radius:13px}
+  .product-card-title{font-size:20px;margin:8px 0 6px}
+  .product-description-text{font-size:14px;line-height:1.6}
+  .product-card-prices{gap:22px;margin-top:0;padding-top:13px}
+  .product-card-prices strong{font-size:21px}
+  .product-card-button{min-height:48px}
+  .formbox{padding:18px}
+  .formgrid{grid-template-columns:1fr;gap:11px}
+  .field.full{grid-column:auto}
+  #propozycja-sprzetu .wrap{width:calc(100% - 32px)}
+  .home-reassurance{padding-bottom:42px!important}
+  .featured-track{grid-auto-columns:minmax(78%,300px);gap:12px}
+  .featured-product img,.featured-placeholder{height:160px}
+  .foot{flex-direction:column;gap:8px}
+}
+
+
+
+
+
+
+
+/* Ceny wynajmu i kaucji — dodatkowe powiększenie */
+.product-card-prices strong{font-size:28px!important;line-height:1.2!important}
+.product-card-prices strong small{font-size:14px!important}
+.featured-price{font-size:28px!important;line-height:1.2!important}
+.featured-price small{font-size:14px!important}
+.featured-deposit{font-size:14px!important}
+@media(max-width:640px){
+ .product-card-prices strong{font-size:28px!important;line-height:1.2!important}
+ .product-card-prices strong small{font-size:14px!important}
+ .featured-price{font-size:28px!important;line-height:1.2!important}
+ .featured-price small,.featured-deposit{font-size:14px!important}
+}
+
+/* Ceny wynajmu i kaucji — jeden stopień większe */
+.product-card-prices strong{font-size:24px!important}
+.product-card-prices strong small{font-size:13px!important}
+.featured-price{font-size:24px!important}
+.featured-price small{font-size:13px!important}
+.featured-deposit{font-size:13px!important}
+@media(max-width:640px){
+ .product-card-prices strong{font-size:24px!important}
+ .product-card-prices strong small{font-size:13px!important}
+ .featured-price{font-size:24px!important}
+ .featured-price small,.featured-deposit{font-size:13px!important}
+}
+
+
+
+/* Lepsze proporcje kart: mniejsze zdjęcia, większy i naturalnie składany opis */
+.product-description-text{
+  font-size:16px!important;
+  line-height:1.68!important;
+  text-align:left!important;
+  text-justify:auto!important;
+  hyphens:none!important;
+  -webkit-hyphens:none!important;
+  -moz-hyphens:none!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+}
+.product-card-image{
+  height:190px!important;
+}
+@media(min-width:1200px){
+  .product-description-text{font-size:16px!important;line-height:1.7!important}
+  .product-card-image{height:190px!important}
+}
+@media(min-width:641px) and (max-width:1199px){
+  .product-card-image{height:175px!important}
+}
+@media(max-width:640px){
+  .product-description-text{font-size:15.5px!important;line-height:1.65!important}
+  .product-card-image{height:150px!important}
+}
+
+/* Nie dziel wyrazów w opisach produktów */
+.product-description-text{
+  hyphens:none!important;
+  -webkit-hyphens:none!important;
+  -moz-hyphens:none!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+}
+
+/* Czytelniejsze, wyjustowane opisy produktów */
+.product-description-text{
+  font-size:15px!important;
+  line-height:1.72!important;
+  text-align:justify!important;
+  text-justify:inter-word;
+  hyphens:auto;
+  -webkit-hyphens:auto;
+}
+@media(min-width:1200px){
+  .product-description-text{font-size:15.5px!important;line-height:1.75!important}
+}
+@media(max-width:640px){
+  .product-description-text{font-size:14.5px!important;line-height:1.68!important}
+}
+
+
+/* Czytelne wprowadzenie do formularza propozycji sprzętu */
+#propozycja-sprzetu .suggestion-heading{
+ display:block!important;
+ visibility:visible!important;
+ margin:0 auto 22px!important;
+ max-width:900px;
+}
+#propozycja-sprzetu .suggestion-heading h2{
+ display:block!important;
+ margin:0 0 9px!important;
+ color:#242424;
+ font-size:clamp(25px,3vw,34px);
+ line-height:1.18;
+ font-weight:750;
+}
+#propozycja-sprzetu .suggestion-heading p{
+ display:block!important;
+ margin:0!important;
+ color:#77736d;
+ font-size:16px;
+ line-height:1.6;
+}
+@media(max-width:640px){
+ #propozycja-sprzetu .suggestion-heading{margin-bottom:18px!important}
+ #propozycja-sprzetu .suggestion-heading h2{font-size:25px}
+ #propozycja-sprzetu .suggestion-heading p{font-size:15px;line-height:1.55}
+}
+
+/* Usunięcie oznaczonych tekstów i pustych odstępów */
+#propozycja-sprzetu .intro .eyebrow{display:none!important}
+#propozycja-sprzetu .intro{margin:0 0 14px!important;padding:0!important}
+#propozycja-sprzetu{padding-top:12px!important;padding-bottom:24px!important}
+.home-catalog .intro{display:none!important}
+.home-catalog{padding-top:18px!important;padding-bottom:30px!important}
+#catalog-filters{margin-top:0!important;margin-bottom:16px!important}
+@media(max-width:640px){
+ #propozycja-sprzetu{padding-top:8px!important;padding-bottom:20px!important}
+ #propozycja-sprzetu .intro{margin-bottom:10px!important}
+ .home-catalog{padding-top:10px!important;padding-bottom:22px!important}
+ #catalog-filters{margin-top:0!important;margin-bottom:12px!important}
+}
+
+/* Korekta na podstawie uwag z podglądu mobilnego */
+.page-hero h1:before,
+.home-catalog .intro:before{display:none!important;content:none!important}
+.page-hero h1{margin-top:0}
+.page-hero{padding-top:clamp(54px,7vw,88px);padding-bottom:clamp(54px,7vw,88px)}
+.home-catalog{padding-top:clamp(38px,4.5vw,58px)!important}
+.home-catalog .intro{margin-bottom:20px;padding-bottom:17px}
+.home-catalog .intro:after{margin-top:7px}
+#catalog-filters{margin-bottom:19px!important}
+#propozycja-sprzetu{padding-top:30px!important;padding-bottom:34px!important}
+#propozycja-sprzetu .intro{margin-bottom:15px}
+#propozycja-sprzetu .intro .eyebrow{margin-bottom:8px}
+#propozycja-sprzetu .intro h2{margin-bottom:9px}
+#propozycja-sprzetu .intro p{margin-top:0;max-width:720px;line-height:1.55}
+@media(max-width:640px){
+ .page-hero{padding-top:45px;padding-bottom:48px}
+ .page-hero h1{margin-bottom:13px}
+ .page-hero p{line-height:1.58}
+ .hero-actions{margin-top:19px}
+ .home-catalog{padding-top:30px!important}
+ .home-catalog .intro{margin-bottom:15px;padding-bottom:13px}
+ .home-catalog .intro p{font-size:27px}
+ .home-catalog .intro:after{margin-top:5px;font-size:12px}
+ #catalog-filters{margin-bottom:14px!important}
+ #propozycja-sprzetu{padding-top:22px!important;padding-bottom:26px!important}
+ #propozycja-sprzetu .intro{margin-bottom:12px}
+ #propozycja-sprzetu .intro h2{font-size:25px;line-height:1.2}
+ #propozycja-sprzetu .intro p{font-size:14px;line-height:1.5}
+}
+
+/* ── ART DIRECTION v2: dopracowany układ desktop + mobile ── */
+:root{
+ --ink:#242424;--muted:#6d6a66;--orange:#f28b35;--orange-deep:#dc7628;
+ --surface:#fff;--canvas:#f7f6f3;--stroke:#e9e5df;
+ --soft-shadow:0 10px 32px rgba(34,30,25,.055);
+ --lift-shadow:0 20px 50px rgba(34,30,25,.10);
+}
+body{background:var(--canvas);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:min(1280px,calc(100% - 64px))}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(30,30,30,.07);box-shadow:none}
+.nav{min-height:84px;gap:30px}
+.logo img{width:218px}
+nav{gap:clamp(15px,2vw,29px);font-size:13px;color:#444}
+nav a{font-weight:600;transition:color .18s ease}
+nav a:hover,nav a.active{color:var(--orange-deep)}
+nav a.active:after,nav a:hover:after{height:2px;bottom:0}
+.navbtn{padding:13px 19px;border-radius:10px;font-size:13px;letter-spacing:.01em}
+.menu{width:44px;height:44px;display:grid;place-items:center;font-size:19px;color:#292929}
+.page-hero{
+ min-height:440px;display:flex;align-items:center;overflow:hidden;isolation:isolate;
+ padding:clamp(76px,9vw,124px) 0;
+ background:
+  radial-gradient(ellipse at 82% 46%,rgba(242,139,53,.17),transparent 28%),
+  radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.07),transparent 34%),
+  linear-gradient(116deg,#202020 0%,#292929 57%,#35302b 100%);
+}
+.page-hero:before{
+ content:"DIAGRENT";position:absolute;z-index:-1;right:5%;top:50%;transform:translateY(-50%);
+ color:rgba(255,255,255,.035);font:800 clamp(70px,12vw,170px)/1 Manrope,sans-serif;letter-spacing:-.08em;
+}
+.page-hero:after{
+ width:clamp(240px,31vw,420px);height:clamp(240px,31vw,420px);right:7%;bottom:50%;transform:translateY(50%);
+ border:1px solid rgba(242,139,53,.45);border-radius:48px;box-shadow:0 0 0 16px rgba(242,139,53,.035),0 0 0 38px rgba(242,139,53,.025),0 0 0 68px rgba(242,139,53,.018);
+}
+.page-hero .wrap{max-width:1280px}
+.page-hero h1{max-width:720px;font:800 clamp(42px,5.1vw,68px)/1.07 Manrope,sans-serif;letter-spacing:-.055em;margin:0 0 22px}
+.page-hero h1:before{content:"WYNAJEM SPRZĘTU • GRODZISK WIELKOPOLSKI";display:block;margin-bottom:21px;color:#f5a15e;font:800 11px/1.2 'DM Sans',sans-serif;letter-spacing:.17em}
+.page-hero p{max-width:560px;font-size:17px;line-height:1.75;color:rgba(255,255,255,.72)}
+.hero-actions{margin-top:30px}
+.page-hero .btn{min-height:52px;padding:15px 24px;border-radius:10px;font-size:14px}
+.home-catalog{padding:76px 0 44px!important;background:var(--canvas)}
+.home-catalog .wrap{width:min(1280px,calc(100% - 64px))}
+.home-catalog .intro{position:relative;margin:0 0 30px;padding:0 0 24px;border-bottom:1px solid #e6e1d9}
+.home-catalog .intro:before{content:"NASZA OFERTA";font-size:10px;letter-spacing:.2em;color:#bd7138;margin-bottom:12px}
+.home-catalog .intro p{font:800 clamp(30px,3.5vw,43px)/1.13 Manrope,sans-serif;letter-spacing:-.045em;max-width:780px}
+.home-catalog .intro:after{content:"Wybierz kategorię i znajdź urządzenie dopasowane do Twojego zadania.";display:block;margin-top:12px;color:#77716a;font-size:15px;line-height:1.6}
+#catalog-filters{margin:0 0 28px!important}
+.category-filter-grid{gap:10px}
+.category-filter{min-height:46px;padding:10px 17px;border-radius:9px;font-size:13px;border-color:#e4ded5;box-shadow:none;transition:all .18s ease}
+.category-filter.is-active{background:#282828;border-color:#282828;box-shadow:0 5px 14px rgba(0,0,0,.1)}
+.category-count{font-size:11px}
+#public-products.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.product-card.card{
+ position:relative;display:flex;flex-direction:column;gap:18px;padding:20px;
+ border:1px solid #e8e4de;border-radius:17px;background:#fff;box-shadow:0 3px 14px rgba(35,30,20,.025);
+ transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.product-card.card:hover{transform:translateY(-3px);border-color:#e6c6a9;box-shadow:var(--soft-shadow)}
+.product-card-main{display:grid;grid-template-columns:minmax(145px,36%) minmax(0,1fr);align-items:start;gap:19px}
+.product-card-image{width:100%;height:210px;min-width:0;padding:13px;background:#f7f6f3;border-radius:12px;object-fit:contain}
+.product-card-content{min-width:0;padding-top:3px}
+.product-card .tag{font-size:10px;letter-spacing:.025em;padding:6px 10px;background:#fff2e8;color:#a95c27}
+.product-card-title{font:800 clamp(17px,1.55vw,21px)/1.25 Manrope,sans-serif;letter-spacing:-.035em;margin:11px 0 9px}
+.product-description-text{font-size:13px;line-height:1.65;color:#77716a;overflow-wrap:anywhere}
+.product-card-detail-link{display:none!important}
+.product-card-prices{margin-top:auto;padding:16px 0 0;gap:26px;border-top:1px solid #eeeae4}
+.product-card-prices .eyebrow{font-size:9px;letter-spacing:.15em;font-weight:800;color:#b27643}
+.product-card-prices strong{font:800 23px/1.35 Manrope,sans-serif;letter-spacing:-.03em}
+.product-card-prices strong small{font:600 12px 'DM Sans',sans-serif;letter-spacing:0}
+.product-card-button{min-height:49px;border-radius:9px;font-size:14px;letter-spacing:.01em}
+.product-availability{font-size:12px}
+#zapytanie{padding-top:48px}
+#zapytanie .intro h2,#propozycja-sprzetu h2,.home-reassurance h2{font-family:Manrope,sans-serif;letter-spacing:-.04em}
+#zapytanie .intro p{color:#77716a}
+.formbox{border:1px solid var(--stroke);border-radius:16px;box-shadow:var(--soft-shadow);background:#fff}
+#propozycja-sprzetu{padding:68px 0!important;background:#f0ece6!important}
+#propozycja-sprzetu .intro{max-width:760px}
+#propozycja-sprzetu .intro p{color:#77716a;line-height:1.7}
+#propozycja-sprzetu .formbox{max-width:900px}
+.home-reassurance{padding:50px 0 76px!important;background:var(--canvas)}
+.home-reassurance .wrap.grid>div{max-width:none;padding:clamp(28px,5vw,52px);border:0;border-radius:17px;background:#292929;color:#fff;box-shadow:none;position:relative;overflow:hidden}
+.home-reassurance .wrap.grid>div:after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-135px;border:1px solid rgba(242,139,53,.35);border-radius:50%;box-shadow:0 0 0 25px rgba(242,139,53,.04),0 0 0 55px rgba(242,139,53,.03)}
+.home-reassurance .eyebrow{color:#f4a15f}
+.home-reassurance h2{color:#fff;font-size:clamp(27px,3.2vw,40px)}
+.home-reassurance p{color:rgba(255,255,255,.7)}
+.home-reassurance .btn{position:relative;z-index:1}
+footer{padding:30px 0;background:#202020}
+footer .foot{gap:20px}
+footer .foot b{font:800 16px Manrope,sans-serif;letter-spacing:.12em}
+footer .foot span{line-height:1.8}
+@media(min-width:1200px){
+ .product-card.card{padding:22px}
+ .product-card-main{grid-template-columns:minmax(170px,36%) minmax(0,1fr);gap:22px}
+ .product-card-image{height:230px}
+ .product-description-text{font-size:13.5px}
+}
+@media(max-width:980px){
+ .wrap,.home-catalog .wrap{width:calc(100% - 40px)}
+ .nav{gap:16px}
+ .logo img{width:190px}
+ nav{gap:13px;font-size:11px}
+ .navbtn{padding:11px 13px}
+ #public-products.grid{grid-template-columns:1fr}
+ .product-card-main{grid-template-columns:minmax(180px,31%) minmax(0,1fr)}
+ .product-card-image{height:220px}
+}
+@media(max-width:640px){
+ .wrap,.home-catalog .wrap{width:calc(100% - 32px)}
+ header{position:sticky}
+ .nav{min-height:66px;padding:8px 0;gap:10px}
+ .logo img{width:178px;max-width:57vw}
+ .menu{width:42px;height:42px;flex:0 0 42px}
+ .navbtn{display:none}
+ nav{top:66px;padding:12px 16px 18px;background:#fff;border-top:1px solid #eee;box-shadow:0 12px 20px rgba(0,0,0,.08)}
+ nav a{padding:11px 4px;font-size:14px}
+ .page-hero{min-height:0;padding:62px 0 66px}
+ .page-hero:before{right:-8%;top:18%;transform:none;font-size:65px}
+ .page-hero:after{width:190px;height:190px;right:-75px;bottom:-80px;transform:none;border-radius:30px;box-shadow:0 0 0 13px rgba(242,139,53,.035),0 0 0 29px rgba(242,139,53,.025)}
+ .page-hero h1{font-size:clamp(37px,10vw,48px);line-height:1.06;max-width:540px;margin-bottom:17px}
+ .page-hero h1:before{font-size:9px;letter-spacing:.13em;margin-bottom:17px}
+ .page-hero p{font-size:15px;line-height:1.7;max-width:460px}
+ .hero-actions{margin-top:24px}
+ .page-hero .btn{width:auto;min-height:49px;padding:14px 19px}
+ .home-catalog{padding:48px 0 22px!important}
+ .home-catalog .intro{margin-bottom:20px;padding-bottom:19px}
+ .home-catalog .intro p{font-size:30px;line-height:1.13}
+ .home-catalog .intro:after{font-size:13px;line-height:1.55}
+ #catalog-filters{margin-bottom:18px!important}
+ .category-filter-grid{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 8px}
+ .category-filter-grid::-webkit-scrollbar{display:none}
+ .category-filter{flex:0 0 auto;min-height:42px;padding:9px 13px;font-size:12px}
+ #public-products.grid{grid-template-columns:minmax(0,1fr);gap:13px}
+ .product-card.card{padding:14px;border-radius:15px;gap:14px}
+ .product-card-main{display:flex;flex-direction:column;gap:13px}
+ .product-card-image{height:190px;width:100%;padding:12px;border-radius:11px}
+ .product-card-content{padding:0 1px}
+ .product-card .tag{font-size:10px}
+ .product-card-title{font-size:20px;line-height:1.23;margin:9px 0 7px}
+ .product-description-text{font-size:13px;line-height:1.62}
+ .product-card-prices{gap:25px;padding-top:13px}
+ .product-card-prices strong{font-size:22px}
+ .product-card-button{min-height:48px}
+ #zapytanie{padding-top:36px}
+ #propozycja-sprzetu{padding:44px 0 34px!important}
+ #propozycja-sprzetu .formbox{padding:17px}
+ .home-reassurance{padding:26px 0 48px!important}
+ .home-reassurance .wrap.grid>div{padding:26px 22px}
+ .home-reassurance .wrap.grid>div:after{right:-130px;top:-170px}
+ footer{padding:25px 0}
+ footer .foot{align-items:flex-start}
+ footer .foot span{font-size:11px}
+ .featured-track{grid-auto-columns:minmax(82%,310px)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+</style>
+
+<style id="diagrent-testy1-design">
+/* TESTY1 — bardziej katalogowy układ, krótkie komunikaty i wyraźne ceny. */
+.page-hero{padding:clamp(48px,6vw,76px) 0}
+.page-hero h1{max-width:760px;font-size:clamp(34px,4.7vw,58px);line-height:1.06;letter-spacing:-.04em}
+.page-hero p{max-width:610px;font-size:clamp(16px,1.35vw,18px);line-height:1.55}
+.hero-actions{margin-top:22px}
+.home-catalog{padding-top:38px!important}
+.home-catalog .intro{margin-bottom:20px!important}
+.home-catalog .intro:before{content:none!important;display:none!important}
+.home-catalog .intro p{font-size:clamp(28px,3.2vw,38px)!important;line-height:1.12!important}
+.catalog-subtitle{display:block;margin-top:8px;color:#77736d;font-size:15px;line-height:1.5;font-weight:400}
+#catalog-filters{margin-bottom:20px!important}
+#public-products.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.product-card.card{gap:13px;padding:17px;border-radius:17px;box-shadow:0 4px 16px rgba(35,30,20,.045)}
+.product-card-main{display:grid;grid-template-columns:minmax(125px,38%) minmax(0,1fr);align-items:start;gap:15px}
+.product-card-image{height:170px;padding:9px;border-radius:12px}
+.product-card-title{font-size:19px;line-height:1.25;margin:8px 0 7px}
+.product-description-text{font-size:15px!important;line-height:1.55!important;text-align:left!important;overflow-wrap:break-word!important}
+.product-card-detail-link{font-size:13px}
+.product-card-prices{gap:22px;padding-top:12px}
+.product-card-prices .eyebrow{font-size:10px}
+.product-card-prices strong{font-size:28px!important;line-height:1.2!important}
+.product-card-prices strong small{font-size:14px!important}
+.product-card-button{min-height:48px}
+#zapytanie .intro h2{margin-bottom:7px}
+#zapytanie .intro p{max-width:680px}
+#propozycja-sprzetu{padding-top:38px!important}
+#propozycja-sprzetu .suggestion-heading h2{font-size:clamp(25px,3vw,34px)}
+.home-reassurance{padding-top:30px!important}
+.home-reassurance h2{max-width:680px}
+footer .foot{gap:12px}
+@media(max-width:760px){
+ .wrap{width:min(100% - 32px,1240px)}
+ #public-products.grid{grid-template-columns:1fr;gap:14px}
+ .product-card.card{padding:14px}
+ .product-card-main{grid-template-columns:112px minmax(0,1fr);gap:12px}
+ .product-card-image{height:132px;padding:6px}
+ .product-card-title{font-size:17px;line-height:1.25}
+ .product-description-text{font-size:14.5px!important;line-height:1.55!important}
+ .product-card-prices{gap:20px}
+ .product-card-prices strong{font-size:26px!important}
+ .home-catalog{padding-top:27px!important}
+ .catalog-subtitle{font-size:14px}
+}
+@media(max-width:390px){
+ .product-card-main{grid-template-columns:94px minmax(0,1fr);gap:10px}
+ .product-card-image{height:118px}
+ .product-card-title{font-size:16px}
+ .product-description-text{font-size:14px!important}
+ .product-card-prices strong{font-size:24px!important}
+}
+</style>
+
+<style id="testy1-steps-style">
+.testy1-steps{background:#fff;border-bottom:1px solid #eee8e0}
+.testy1-steps .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding-top:19px;padding-bottom:19px}
+.testy1-steps .step{display:flex;align-items:center;gap:11px;color:#35312d;font-size:14px;font-weight:700}
+.testy1-steps .step b{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:50%;background:#fff1e5;color:#b85f24;font-size:11px}
+@media(max-width:640px){.testy1-steps .wrap{grid-template-columns:1fr;gap:10px;padding-top:14px;padding-bottom:14px}.testy1-steps .step{font-size:13px}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap nav"><a class="logo" href="index.html" aria-label="DIAGRENT — strona główna"><img src="/assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><button class="menu" aria-label="Menu">☰</button><nav><a href="index.html" class="active">Strona główna</a><a href="uslugi.html">Usługi</a><a href="zasady-wynajmu.html">Zasady wynajmu</a><a href="o-nas.html">O nas</a><a href="faq.html">FAQ</a><a href="kontakt.html">Kontakt</a></nav><a class="navbtn" href="katalog.html">Wybierz sprzęt ↗</a></div></header>
+<main>
+<section class="page-hero"><div class="wrap"><h1>Wynajem sprzętu w Grodzisku Wielkopolskim</h1><p>Sprawdź urządzenia, ceny za dobę i kaucje. Wybierz sprzęt i wyślij zapytanie o termin.</p><div class="hero-actions"><a class="btn" href="/type/testy1.html#catalog-title">Zobacz dostępny sprzęt ↓</a></div></div></section>
+<section class="testy1-steps" aria-label="Jak wynająć sprzęt">
+ <div class="wrap">
+  <div class="step"><b>01</b><span>Wybierz urządzenie</span></div>
+  <div class="step"><b>02</b><span>Podaj termin odbioru i zwrotu</span></div>
+  <div class="step"><b>03</b><span>Wyślij zapytanie</span></div>
+ </div>
+</section>
+
+<section class="section home-featured" aria-labelledby="featured-title" hidden>
+  <div class="wrap">
+    <div class="featured-heading">
+      <div>
+        
+        <h2 id="featured-title">Polecane</h2>
+      </div>
+      <div class="featured-controls">
+      </div>
+    </div>
+    <div id="featured-products" class="featured-track" aria-live="polite">
+      <p class="notice">Ładowanie dostępnych produktów…</p>
+    </div>
+  </div>
+</section>
+
+
+
+
+
+<style>
+.home-catalog{padding-top:24px !important}.home-catalog .intro{margin-bottom:16px}.home-catalog #catalog-filters{margin-bottom:18px !important}.home-catalog .category-filter-grid{display:flex;flex-wrap:wrap;gap:8px}.home-catalog .category-filter{min-height:40px;padding:8px 13px;border-radius:999px;font-size:13px}.home-catalog .category-count{margin-left:3px}
+.home-featured{background:#f7f4ef;overflow:hidden;padding:18px 0 14px !important}
+.featured-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:0 0 2px !important;padding:0}
+.featured-heading .intro{margin:0}
+.featured-heading h2{margin:0}.featured-heading{margin-bottom:0 !important}.featured-track{padding-top:0}
+.featured-heading p{margin:0}.home-featured + .section{padding-top:36px !important}
+.featured-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,calc((100% - 36px)/3));gap:18px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 18px;scrollbar-width:thin}
+.featured-product{min-width:0;background:#fff;border:1px solid #e8e1d8;border-radius:17px;padding:14px;scroll-snap-align:start;box-shadow:0 10px 28px #34291d0a}
+.featured-product img,.featured-placeholder{display:block;width:100%;height:180px;object-fit:contain;background:#f5f2ec;border-radius:11px;margin-bottom:7px}
+.featured-placeholder{display:grid;place-items:center;color:#c58b17;font-size:42px}
+.featured-product h3{font-size:18px;line-height:1.3;margin:5px 0 8px}
+.featured-price{font-size:22px;font-weight:800;color:#292929}
+.featured-price small{font-size:12px;font-weight:500;color:#777}
+.featured-deposit{font-size:12px;color:#777;margin-top:3px}
+.featured-product .btn{width:100%;margin-top:14px;padding:11px 14px}
+@media(max-width:700px){.home-featured{padding:8px 0 10px !important}.home-featured + .section{padding-top:28px !important}.featured-heading{align-items:flex-start;flex-direction:column;margin-bottom:0 !important}.featured-track{grid-auto-columns:minmax(76%,300px);gap:13px}.featured-product img,.featured-placeholder{height:165px}}
+
+/* Zwarta końcówka strony głównej na telefonach — bez sumowania paddingów z zagnieżdżonych sekcji. */
+@media(max-width:640px){
+  .home-catalog{padding-bottom:0!important}
+  #propozycja-sprzetu{padding-top:30px!important;padding-bottom:20px!important}
+  #propozycja-sprzetu>.wrap>p.notice{margin-top:14px!important}
+  .home-reassurance{padding-top:22px!important;padding-bottom:36px!important}
+}
+</style>
+<script>
+window.addEventListener("load", () => {
+  const track = document.getElementById("featured-products");
+  const section = track?.closest(".home-featured");
+  if (!track || !section) return;
+  if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) {
+    section.hidden = true;
+    return;
+  }
+  const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
+  const prev = document.querySelector("[data-featured-prev]");
+  const next = document.querySelector("[data-featured-next]");
+  prev?.addEventListener("click", () => track.scrollBy({left:-track.clientWidth * .85,behavior:"smooth"}));
+  next?.addEventListener("click", () => track.scrollBy({left:track.clientWidth * .85,behavior:"smooth"}));
+  db.from("products").select("id,name,description,daily_price,deposit,image_path,featured_order").eq("active",true).eq("featured_on_home",true).order("featured_order",{ascending:true}).order("created_at",{ascending:true}).limit(10).then(({data,error}) => {
+    if (error || !data?.length) {
+      section.hidden = true;
+      return;
+    }
+    track.innerHTML = data.map(product => {
+      const url = product.image_path ? db.storage.from("product-images").getPublicUrl(product.image_path).data.publicUrl : "";
+      const visual = url ? '<img src="' + esc(url) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">' : '<div class="featured-placeholder" aria-hidden="true">⌁</div>';
+      return '<article class="featured-product">' + visual + '<h3>' + esc(product.name) + '</h3><div class="featured-price">' + money(product.daily_price) + ' <small>/ doba</small></div><div class="featured-deposit">Kaucja zwrotna: ' + money(product.deposit) + '</div><a class="btn" href="katalog.html?product_id=' + encodeURIComponent(product.id) + '#rental-inquiry-form">Wynajmij →</a></article>';
+    }).join("");
+    section.hidden = false;
+  });
+})();
+</script>
+
+<!-- Pełna oferta wynajmu przeniesiona także na stronę główną; katalog.html pozostaje bez zmian. -->
+<section class="section home-catalog"><div class="wrap">
+<div class="intro" id="catalog-title"><p>Sprzęt do wynajęcia</p><span class="catalog-subtitle">Cena za dobę i kaucja przy każdym urządzeniu.</span></div><div id="catalog-filters" class="actions" aria-label="Filtruj produkty według kategorii" style="margin:0 0 24px;flex-wrap:wrap"></div>
+<div id="public-products" class="grid" aria-live="polite"><p class="notice">Ładowanie aktualnej oferty…</p></div>
+<section id="zapytanie" class="section" style="padding-bottom:0;display:none" hidden><div class="intro"><div class="eyebrow">Wynajem</div><h2>Zapytaj o termin</h2><p>Podaj datę odbioru i zwrotu oraz dane kontaktowe. Sprawdzimy dostępność sprzętu.</p></div>
+<form id="rental-inquiry-form" class="formbox">
+<div class="formgrid">
+<select id="rental-product" name="product_id" aria-hidden="true" tabindex="-1" hidden><option value="">Wybierz produkt</option></select>
+<div class="field"><label for="rental-start">Data i godzina odbioru</label><input id="rental-start" name="start_at" type="datetime-local" required></div>
+<div class="field"><label for="rental-end">Data i godzina zwrotu</label><input id="rental-end" name="end_at" type="datetime-local" required></div>
+<div class="field"><label for="rental-first-name">Imię</label><input id="rental-first-name" name="first_name" autocomplete="given-name" required></div>
+<div class="field"><label for="rental-last-name">Nazwisko</label><input id="rental-last-name" name="last_name" autocomplete="family-name" required></div>
+<div class="field"><label for="rental-phone">Telefon</label><input id="rental-phone" name="phone" type="tel" autocomplete="tel" required></div>
+<div class="field"><label for="rental-email">Adres e-mail</label><input id="rental-email" name="email" type="email" autocomplete="email" required></div>
+<div class="field"><label for="rental-street">Ulica / adres</label><input id="rental-street" name="street" autocomplete="street-address" maxlength="160" required></div>
+<div class="field"><label for="rental-house-number">Numer domu</label><input id="rental-house-number" name="house_number" autocomplete="address-line2" maxlength="20" required></div>
+<div class="field"><label for="rental-apartment-number">Numer mieszkania (opcjonalnie)</label><input id="rental-apartment-number" name="apartment_number" autocomplete="address-line2" maxlength="20" ></div>
+<div class="field"><label for="rental-city">Miejscowość</label><input id="rental-city" name="city" autocomplete="address-level2" maxlength="100" required></div>
+<div class="field full"><label for="rental-coupon-code">Kod rabatowy (opcjonalnie)</label><div class="coupon-entry" style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:100%"><input id="rental-coupon-code" name="coupon_code" maxlength="24" placeholder="Wpisz kod rabatowy" style="width:100%;min-width:0"><button class="btn secondary" id="apply-rental-coupon" type="button" style="display:inline-flex;width:auto;max-width:100%;margin:0;align-self:flex-start">Zastosuj kod</button></div><p id="rental-coupon-message" class="notice" role="status" aria-live="polite"></p></div><div class="field full"><div id="rental-payment-summary" style="background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:12px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Czas wynajmu</span><strong id="rental-days">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Cena wynajmu</span><strong id="rental-total">—</strong></div><div id="rental-savings-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#27804a"><span>Oszczędzasz</span><strong id="rental-savings">—</strong></div><div id="rental-coupon-savings-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#27804a"><span>Rabat z kodu</span><strong id="rental-coupon-savings">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Kaucja zwrotna</span><strong id="rental-deposit">—</strong></div><p class="notice" style="margin-bottom:0">Każde rozpoczęte 24 godziny wynajmu stanowią jedną dobę rozliczeniową. Kaucja jest pobierana oddzielnie i nie jest wliczona w cenę wynajmu.</p></div></div>
+<div class="field full"><label for="rental-notes">Dodatkowe informacje (opcjonalnie)</label><textarea id="rental-notes" name="notes" placeholder="Jeśli chcesz, dopisz dodatkowe informacje."></textarea></div>
+<div class="field full"><p class="notice"></p><button class="btn" type="submit">Wynajmij</button><p id="rental-form-message" class="notice" role="status" aria-live="polite" aria-atomic="true"></p></div>
+</div></form></section>
+<section id="propozycja-sprzetu" class="section alt" style="padding-top:8px"><div class="wrap"><div class="suggestion-heading"><h2>Nie ma sprzętu, którego szukasz?</h2><p>Zgłoś, czego potrzebujesz. Weźmiemy to pod uwagę przy rozbudowie oferty.</p></div><form id="equipment-suggestion-form" class="formbox"><div class="formgrid"><div class="field"><label for="suggestion-name">Imię</label><input id="suggestion-name" name="name" autocomplete="given-name" required maxlength="100"></div><div class="field"><label for="suggestion-email">Adres e-mail</label><input id="suggestion-email" name="email" type="email" autocomplete="email" required maxlength="254"></div><div class="field full"><label for="suggestion-equipment">Jakiego sprzętu brakuje?</label><input id="suggestion-equipment" name="equipment" placeholder="Np. miernik, kamera inspekcyjna…" required maxlength="200"></div><div class="field full"><label for="suggestion-details">Dodatkowe informacje (opcjonalnie)</label><textarea id="suggestion-details" name="details" placeholder="Możesz opisać, do czego potrzebujesz tego sprzętu." maxlength="2000"></textarea></div><div class="field full"><p class="notice">Dane wykorzystamy do rozpatrzenia propozycji i ewentualnego kontaktu. Szczegóły znajdziesz w <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityce prywatności</a>.</p><button class="btn" type="submit">Zaproponuj sprzęt →</button><p class="notice">To tylko sugestia — nie jest zamówieniem ani rezerwacją.</p><p id="suggestion-form-message" class="notice" role="status" aria-live="polite"></p></div></div></form></div></div></section>
+</div></section>
+
+<section class="section home-reassurance" style="padding-top:32px"><div class="wrap grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:center"><div><div class="eyebrow">Koszty wynajmu</div><h2>Cena i kaucja przed wysłaniem zapytania</h2><p class="muted">Przy każdym urządzeniu sprawdzisz cenę za dobę i wysokość kaucji. W formularzu zobaczysz podsumowanie kosztów.</p><a class="btn" href="zasady-wynajmu.html">Zasady wynajmu →</a></div></div></section>
+</main>
+<footer><div class="wrap foot"><b>DIAGRENT</b><span>© <span data-year></span> DIAGRENT · <a href="regulamin-wynajmu.html">Regulamin wynajmu</a> · <a href="polityka-prywatnosci.html">Polityka prywatności</a> · <a href="polityka-cookies.html">Polityka cookies</a> · <a href="/type/testy1.html#" data-privacy-settings>Ustawienia prywatności</a></span></div></footer>
+<script src="/assets/js/site.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+<script src="/assets/js/supabase-config.js?v=20261217-2"></script>
+<script src="/assets/js/consent.js?v=20261219-legal1"></script>
+<script src="/assets/js/analytics.js?v=20261218-2"></script>
+<script src="/assets/js/forms.js?v=20261222-calendar-picker2"></script>
+<script src="/assets/js/catalog.js?v=20261220-hide-promos2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/assets/js/supabase-config.js"></script><script src="/assets/js/public-lessor.js?v=20261219-no-pickup"></script></body></html>
