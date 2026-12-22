@@ -339,7 +339,13 @@
       const parsed = new Date(value);
       return Number.isFinite(parsed.getTime()) ? parsed : null;
     };
-    const from = parseDate(unavailableFrom), until = parseDate(unavailableUntil);
+    const from = parseDate(unavailableFrom);
+    const unavailableUntilDate = parseDate(unavailableUntil);
+    // Availability intervals are half-open: ends_at is the first available instant.
+    // When it is exactly midnight, display the previous date as the last blocked day.
+    const until = unavailableUntilDate
+      ? new Date(unavailableUntilDate.getTime() - 1)
+      : null;
     const datePart = (date, includeYear = false) => {
       const day = String(date.getDate()).padStart(2, "0");
       const month = String(date.getMonth() + 1).padStart(2, "0");
