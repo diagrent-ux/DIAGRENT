@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
       const { data: inquiries, error } = await supabase
         .from("rental_inquiries")
         .select("id")
-        .or(`and(status.eq.completed,end_at.lt.${cutoffIso}),and(status.eq.rejected,closed_at.lt.${cutoffIso})`)
+        .or(`and(status.eq.completed,end_at.lt.${cutoffIso}),and(status.eq.rejected,closed_at.lt.${cutoffIso}),and(status.eq.cancelled,closed_at.lt.${cutoffIso})`)
         .order("id", { ascending: true })
         .range(offset, offset + 499);
       if (error) throw error;
@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
       success: failures.length === 0,
       cutoff: cutoffIso,
       retention_years: 5,
-      date_basis: "completed rentals: end_at; rejected inquiries: closed_at",
+      date_basis: "completed rentals: end_at; rejected/cancelled inquiries: closed_at",
       scanned_inquiries: scanned,
       deleted_inquiries: deleted,
       skipped_active_claims: skippedClaimed,

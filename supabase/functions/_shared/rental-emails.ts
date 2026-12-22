@@ -1,6 +1,6 @@
 import { escapeHtml, sendEmail } from "./http.ts";
 
-type RentalEmailCode = "received" | "confirmation" | "documents" | "completion" | "rejection" | "date_changed";
+type RentalEmailCode = "received" | "confirmation" | "documents" | "completion" | "rejection" | "date_changed" | "cancellation";
 
 const emailTitles: Record<RentalEmailCode, string> = {
   received: "Otrzymaliśmy Twoje zapytanie",
@@ -9,6 +9,7 @@ const emailTitles: Record<RentalEmailCode, string> = {
   completion: "Dziękujemy za wynajem",
   rejection: "Informacja o wynajmie",
   date_changed: "Zmieniliśmy termin wynajmu",
+  cancellation: "Wynajem został anulowany",
 };
 
 export function renderDiagrentEmail(title: string, content: string, companyPhone = "536 277 162", companyEmail = "diagrent@gmail.com"): string {
