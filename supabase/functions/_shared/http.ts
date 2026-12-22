@@ -30,16 +30,116 @@ export async function verifyTurnstile(token: string, remoteIp?: string): Promise
   return result.success === true;
 }
 
-export async function sendEmail(to: string, subject: string, html: string): Promise<void> {
-  const endpoint = requiredEnv("GOOGLE_APPS_SCRIPT_URL");
-  const secret = requiredEnv("DIAGRENT_MAIL_SECRET");
-  const response = await fetch(endpoint, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret, to, subject, html }), redirect: "follow",
+export type EmailAttachment = {
+  name: string;
+  mimeType: string;
+  base64: string;
+};
+
+export type SendEmailOptions = {
+  attachments?: EmailAttachment[];
+  idempotencyKey?: string;
+};
+
+/** Creates the exact JSON request body expected by Resend's POST /emails API. */
+export function buildResendEmailPayload(
+  to: string,
+  subject: string,
+  html: string,
+  from: string,
+  replyTo = "",
+  attachments: EmailAttachment[] = [],
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    from,
+    to: [to],
+    subject,
+    html,
+  };
+  if (replyTo) payload.reply_to = replyTo;
+  if (attachments.length) {
+    payload.attachments = attachments.map((attachment) => {
+      if (!attachment.name?.trim()) throw new Error("Email attachment requires a filename.");
+      if (!attachment.base64?.trim()) throw new Error("Email attachment requires Base64 content.");
+      return {
+        filename: attachment.name,
+        content: attachment.base64,
+        content_type: attachment.mimeType,
+      };
+    });
+  }
+  return payload;
+}
+
+/**
+ * Sends transactional email directly through Resend. The API key and verified
+ * sender identity are read only from Supabase Edge Function secrets.
+ */
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  options: SendEmailOptions = {},
+): Promise<string> {
+  if (!validEmail(to)) throw new Error("Invalid recipient email address.");
+
+  const apiKey = requiredEnv("RESEND_API_KEY");
+  const from = requiredEnv("RESEND_FROM_EMAIL").trim();
+  const senderAddress = from.match(/<([^<>]+)>/)?.[1]?.trim() ?? from;
+  if (!validEmail(senderAddress)) {
+    throw new Error("RESEND_FROM_EMAIL must contain a valid address from a verified Resend domain.");
+  }
+
+  const replyTo = Deno.env.get("RESEND_REPLY_TO_EMAIL")?.trim() ?? "";
+  if (replyTo && !validEmail(replyTo)) {
+    throw new Error("RESEND_REPLY_TO_EMAIL must be a valid email address.");
+  }
+
+  const attachments = options.attachments ?? [];
+  const idempotencyKey = options.idempotencyKey?.trim() ?? "";
+  if (idempotencyKey && (idempotencyKey.length > 256 || /[\r\n]/.test(idempotencyKey))) {
+    throw new Error("Invalid email idempotency key.");
+  }
+
+  const payload = buildResendEmailPayload(to, subject, html, from, replyTo, attachments);
+  const encodedPayload = JSON.stringify(payload);
+  const payloadBytes = new TextEncoder().encode(encodedPayload).length;
+  if (payloadBytes > 40 * 1024 * 1024) {
+    throw new Error("Email request exceeds Resend's 40 MB encoded payload limit.");
+  }
+
+  const headers: Record<string, string> = {
+    "Authorization": "Bearer " + apiKey,
+    "Content-Type": "application/json",
+  };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers,
+    body: encodedPayload,
   });
-  if (!response.ok) throw new Error(`Google Apps Script HTTP error: ${response.status}`);
-  const result = await response.json();
-  if (result?.success !== true) throw new Error("Google Apps Script rejected the email request");
+
+  const responseText = await response.text();
+  let result: Record<string, unknown>;
+  try {
+    result = responseText ? JSON.parse(responseText) as Record<string, unknown> : {};
+  } catch {
+    throw new Error("Resend returned a non-JSON response (HTTP " + response.status + ").");
+  }
+
+  if (!response.ok) {
+    const message = [result.message, result.error, result.name]
+      .find((value) => typeof value === "string" && value.trim());
+    const detail = typeof message === "string" ? message.trim().slice(0, 500) : "Email request was rejected.";
+    const code = typeof result.statusCode === "number" ? " (kod " + result.statusCode + ")" : "";
+    throw new Error("Resend HTTP " + response.status + ": " + detail + code);
+  }
+
+  if (typeof result.id !== "string" || !result.id) {
+    throw new Error("Resend response did not contain an email ID.");
+  }
+  return result.id;
 }
 
 export function escapeHtml(value: unknown): string {
