@@ -24,6 +24,16 @@ Deno.serve(async (req) => {
     const notes = String(payload.notes ?? "").trim();
     const couponCode = String(payload.coupon_code ?? "").trim().toUpperCase();
     const validSubmissionKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(submissionKey);
+    // Interpret the pickup time in the business timezone, regardless of the caller's device timezone.
+    const pickupTimeParts = Number.isFinite(startAt.getTime())
+      ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(startAt)
+      : [];
+    const pickupHour = Number(pickupTimeParts.find(part => part.type === "hour")?.value);
+    const pickupMinute = Number(pickupTimeParts.find(part => part.type === "minute")?.value);
+    const pickupMinutes = pickupHour * 60 + pickupMinute;
+    if (Number.isFinite(startAt.getTime()) && (!Number.isFinite(pickupMinutes) || pickupMinutes < 10 * 60 || pickupMinutes > 21 * 60)) {
+      return json({ error: "Godzina odbioru musi mieścić się w przedziale od 10:00 do 21:00." }, 400);
+    }
     if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !street || !houseNumber || !city || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
     if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || street.length > 160 || houseNumber.length > 20 || apartmentNumber.length > 20 || city.length > 100 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
