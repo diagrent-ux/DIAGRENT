@@ -402,6 +402,12 @@
   let availabilityCheckId = 0;
   async function checkRentalAvailability(showAvailable = false) {
     const checkId = ++availabilityCheckId;
+    // Do not display a green product-availability result while either chosen
+    // date/time is outside the configured weekly opening hours.
+    if (!validateRentalTimes()) {
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      return false;
+    }
     const product = selectedProduct();
     if (!product || !start?.value || !end?.value) {
       if (availabilityMessage) availabilityMessage.textContent = "";
@@ -652,6 +658,9 @@
     calculate();
     checkRentalAvailability(true);
   });
+  // Some Android datetime-local pickers dispatch blur/change in a different order.
+  start?.addEventListener("blur", validateRentalTimes);
+  end?.addEventListener("blur", validateRentalTimes);
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
