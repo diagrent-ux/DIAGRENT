@@ -1,3 +1,4 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
@@ -39,7 +40,7 @@ Deno.serve(async (req) => {
     const returnMinutes = returnHour * 60 + returnMinute;
     if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !street || !houseNumber || !city || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
     if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || street.length > 160 || houseNumber.length > 20 || apartmentNumber.length > 20 || city.length > 100 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
-    const weekdayNumber = (date) => {
+    const weekdayNumber = (date: Date): number => {
       const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", weekday: "short" }).format(date);
       return ({ Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 })[weekday] || 0;
     };
@@ -50,10 +51,10 @@ Deno.serve(async (req) => {
       .in("day_of_week", [pickupDay, returnDay]);
     if (hoursError) throw hoursError;
     const hoursByDay = new Map((hoursRows || []).map(row => [Number(row.day_of_week), row]));
-    const validateAgainstHours = (date, minutes, day, label) => {
+    const validateAgainstHours = (_date: Date, minutes: number, day: number, label: string): string => {
       const hours = hoursByDay.get(day);
       if (!hours || !hours.is_open) return "W wybranym dniu nie przyjmujemy odbiorów ani zwrotów (" + label + ").";
-      const toMinutes = value => { const [hour, minute] = String(value).slice(0,5).split(":").map(Number); return hour*60+minute; };
+      const toMinutes = (value: string): number => { const [hour, minute] = String(value).slice(0,5).split(":").map(Number); return hour*60+minute; };
       if (!Number.isFinite(minutes) || minutes < toMinutes(hours.opens_at) || minutes > toMinutes(hours.closes_at)) {
         return "Godzina " + label + " musi mieścić się w przedziale " + String(hours.opens_at).slice(0,5) + "–" + String(hours.closes_at).slice(0,5) + ".";
       }
