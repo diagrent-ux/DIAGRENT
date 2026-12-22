@@ -37,6 +37,8 @@ Deno.serve(async (req) => {
     const returnHour = Number(returnTimeParts.find(part => part.type === "hour")?.value);
     const returnMinute = Number(returnTimeParts.find(part => part.type === "minute")?.value);
     const returnMinutes = returnHour * 60 + returnMinute;
+    if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !street || !houseNumber || !city || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
+    if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || street.length > 160 || houseNumber.length > 20 || apartmentNumber.length > 20 || city.length > 100 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
     const weekdayNumber = (date) => {
       const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", weekday: "short" }).format(date);
       return ({ Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 })[weekday] || 0;
@@ -61,10 +63,6 @@ Deno.serve(async (req) => {
     if (pickupHoursError) return json({ error: pickupHoursError }, 400);
     const returnHoursError = validateAgainstHours(endAt, returnMinutes, returnDay, "zwrotu");
     if (returnHoursError) return json({ error: returnHoursError }, 400);
-    if (!productId || !firstName || !lastName || !phone || !validEmail(email) || !street || !houseNumber || !city || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || !captchaToken || !validSubmissionKey) return json({ error: "Uzupełnij poprawnie wszystkie wymagane pola." }, 400);
-    if (firstName.length > 100 || lastName.length > 100 || phone.length > 40 || street.length > 160 || houseNumber.length > 20 || apartmentNumber.length > 20 || city.length > 100 || notes.length > 2000) return json({ error: "Nieprawidłowa długość danych." }, 400);
-    const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
-
     // A retry with the same key returns the already-created inquiry without
     // inserting a second row or sending another notification email.
     const { data: existingInquiry, error: existingError } = await supabase
