@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import JSZip from "npm:jszip@3.10.1";
+import { sendEmail, type EmailAttachment } from "../_shared/http.ts";
 
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (data: unknown, status=200) => new Response(JSON.stringify(data), {status, headers:{...corsHeaders,"Content-Type":"application/json"}});
@@ -75,12 +76,9 @@ Deno.serve(async(req)=>{
       const packed=await currentZip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:4}});
       archives.push({name:"diagrent-storage-"+String(archives.length+1).padStart(2,"0")+".zip",bytes:packed,files:currentFiles});
     }
-    const endpoint=env("GOOGLE_APPS_SCRIPT_URL");
-    const mailSecret=env("DIAGRENT_MAIL_SECRET");
-    const sendMail=async(subject:string,html:string,attachments:any[])=>{
-      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:mailSecret,to:"diagrent@gmail.com",subject,html,attachments}),redirect:"follow"});
-      if(!response.ok) throw new Error("Mailer HTTP "+response.status);
-      const result=await response.json(); if(result?.success!==true) throw new Error("Mailer rejected backup email");
+    const backupRunKey = String(backup.created_at).replace(/[^A-Za-z0-9._-]/g, "-");
+    const sendMail=async(subject:string,html:string,attachments:EmailAttachment[],idempotencyKey:string)=>{
+      await sendEmail("diagrent@gmail.com",subject,html,{attachments,idempotencyKey});
     };
     if(jsonBytes.length>15*1024*1024) throw new Error("Plik JSON przekracza bezpieczny limit 15 MB; nie wysłano kopii.");
     // Send storage parts first. The JSON email is the completion marker and is sent only
@@ -89,11 +87,11 @@ Deno.serve(async(req)=>{
       const part=archives[i];
       await sendMail("DIAGRENT – pliki "+(i+1)+"/"+archives.length,`<h2>Archiwum plików DIAGRENT</h2><p>Część ${i+1} z ${archives.length}. Zawiera ${part.files} plików.</p><p>To część ${i+1}/${archives.length} kopii DIAGRENT. Kompletność potwierdza osobny e-mail z kopią bazy JSON.</p>`,[
         {name:part.name,mimeType:"application/zip",base64:b64(part.bytes)}
-      ]);
+      ],"diagrent-backup-"+backupRunKey+"-zip-"+(i+1));
     }
     await sendMail("DIAGRENT – kopia bazy danych (KONIEC KOPII)",`<h2>Kopia DIAGRENT zakończona</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Eksport JSON zawiera ${Object.keys(backup.tables).length} tabel aplikacji. Wysłano również ${archives.length} archiwów ZIP zawierających ${fileCount} plików z bucketów product-images, service-attachments i rental-documents.</p><p>Jeśli nie otrzymałeś wszystkich wiadomości z częściami ZIP, kopia plików jest niekompletna.</p>`,[
       {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)}
-    ]);
+    ],"diagrent-backup-"+backupRunKey+"-json");
     return json({success:true,manual,format_version:2,table_counts:Object.fromEntries(Object.entries(backup.tables).map(([name,rows]:[string,any])=>[name,rows.length])),records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,archive_parts:archives.length});
   }catch(e){console.error("scheduled-backup",e);return json({error:e instanceof Error?e.message:"Backup failed"},500);}
 });
