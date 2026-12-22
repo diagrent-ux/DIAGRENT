@@ -241,6 +241,23 @@ footer a:hover{color:#fff}
 
 
 
+
+/* Czytelniejsze, wyjustowane opisy produktów */
+.product-description-text{
+  font-size:15px!important;
+  line-height:1.72!important;
+  text-align:justify!important;
+  text-justify:inter-word;
+  hyphens:auto;
+  -webkit-hyphens:auto;
+}
+@media(min-width:1200px){
+  .product-description-text{font-size:15.5px!important;line-height:1.75!important}
+}
+@media(max-width:640px){
+  .product-description-text{font-size:14.5px!important;line-height:1.68!important}
+}
+
 /* Usunięcie oznaczonych tekstów i pustych odstępów */
 #propozycja-sprzetu .intro .eyebrow{display:none!important}
 #propozycja-sprzetu .intro{margin:0 0 14px!important;padding:0!important}
