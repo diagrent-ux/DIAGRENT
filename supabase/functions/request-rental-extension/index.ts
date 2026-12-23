@@ -22,19 +22,14 @@ function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-function calculateTotal(
-  days: number,
+function calculateAdditionalPrice(
+  currentDays: number,
+  newDays: number,
   dailyPrice: number,
-  couponDiscountPercent: number | null,
   product: ProductPricing,
 ): number {
-  const undiscounted = roundMoney(days * dailyPrice);
-  if (couponDiscountPercent && couponDiscountPercent > 0) {
-    return roundMoney(undiscounted - roundMoney(undiscounted * couponDiscountPercent / 100));
-  }
-
   let total = 0;
-  for (let day = 1; day <= days; day++) {
+  for (let day = currentDays + 1; day <= newDays; day++) {
     const discount = day === 1 ? 0
       : day === 2 ? Number(product.day2_discount_percent ?? 10)
       : day === 3 ? Number(product.day3_discount_percent ?? 20)
@@ -202,9 +197,9 @@ Deno.serve(async (req) => {
     const currentDays = Number(rental.rental_days);
     // Keep the already agreed rental price intact. Charge only the extra billed days,
     // using the same declining daily discounts as the normal rental price list.
-    const extraPrice = calculateTotal(newDays, Number(rental.daily_price), null, product) -
-      calculateTotal(currentDays, Number(rental.daily_price), null, product);
-    const additionalPrice = roundMoney(Math.max(0, extraPrice));
+    const additionalPrice = calculateAdditionalPrice(
+      currentDays, newDays, Number(rental.daily_price), product,
+    );
     const proposedTotal = roundMoney(Number(rental.total_price) + additionalPrice);
 
     const { data: createdRequest, error: insertError } = await admin
