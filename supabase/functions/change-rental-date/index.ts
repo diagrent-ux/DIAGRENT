@@ -31,6 +31,10 @@ Deno.serve(async (req) => {
       return json({success:true,email_sent:false,email_error:error instanceof Error?error.message:"Błąd wysyłki e-maila"});
     }
   } catch(error) {
-    return json({error:error instanceof Error?error.message:"Nie udało się zmienić terminu."},500);
+    const detail = error instanceof Error ? error.message : "";
+    if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT") || detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
+      return json({error:"Nie można ustawić tego terminu. Dzień odbioru i dzień zwrotu są blokowane w całości, a wybrany okres koliduje z innym wynajmem lub blokadą."},409);
+    }
+    return json({error:detail || "Nie udało się zmienić terminu."},500);
   }
 });
