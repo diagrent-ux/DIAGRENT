@@ -5,6 +5,7 @@ import {
   inspectRentalEmailAttachment,
   type RentalEmailAttachment,
   prepareRentalEmailBody,
+  resolveRentalPickupPlace,
 } from "./rental-emails.ts";
 
 function attachment(name: string): RentalEmailAttachment {
@@ -55,6 +56,39 @@ Deno.test("documents email lists five mandatory documents when no manual is atta
   }
   if (html.includes("Instrukcja obsługi producenta")) {
     throw new Error("The email must not claim that a product manual was attached.");
+  }
+});
+
+Deno.test("selected pickup location address overrides a stale saved snapshot", () => {
+  const resolved = resolveRentalPickupPlace(
+    { pickup_location_id: "selected-location-id", pickup_place: "OLD ADDRESS" },
+    { name: "Słocin", address: "Słocin 105, 62-065 Grodzisk Wielkopolski" },
+  );
+  if (resolved !== "Słocin 105, 62-065 Grodzisk Wielkopolski") {
+    throw new Error("The selected pickup location address must be authoritative.");
+  }
+});
+
+Deno.test("selected pickup location without an address is rejected instead of using stale data", () => {
+  let thrown = false;
+  try {
+    resolveRentalPickupPlace(
+      { pickup_location_id: "selected-location-id", pickup_place: "OLD ADDRESS" },
+      null,
+    );
+  } catch (error) {
+    thrown = error instanceof Error && error.message.includes("Wybrana lokalizacja odbioru");
+  }
+  if (!thrown) throw new Error("Missing selected-location data must fail closed.");
+});
+
+Deno.test("custom pickup place is preserved when no location is selected", () => {
+  const resolved = resolveRentalPickupPlace(
+    { pickup_location_id: null, pickup_place: "Adres ustalony indywidualnie" },
+    null,
+  );
+  if (resolved !== "Adres ustalony indywidualnie") {
+    throw new Error("A custom pickup place must remain supported.");
   }
 });
 
