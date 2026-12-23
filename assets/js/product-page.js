@@ -203,12 +203,11 @@
     let unavailableToday = false;
     try {
       const today = todayInWarsaw();
-      const { data: blockedDays, error: availabilityError } = await db.rpc("get_public_rental_blocked_days", {
+      const { data: manuallyBlocked, error: availabilityError } = await db.rpc("has_manual_product_availability_block", {
         p_product_id: product.id,
-        p_from: today,
-        p_until: today
+        p_day: today
       });
-      unavailableToday = !availabilityError && Array.isArray(blockedDays) && blockedDays.length > 0;
+      unavailableToday = !availabilityError && manuallyBlocked === true;
     } catch (_) {
       // Availability status is informative; never prevent the product page from loading.
     }
