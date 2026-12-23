@@ -215,7 +215,11 @@
     }).catch(error => {
       setCaptchaDiagnostic(id, "api-load-failed", { error: String(error?.message || error), apiAvailable: Boolean(window.turnstile), scriptFound: Boolean(document.querySelector("script[src*=challenges.cloudflare.com/turnstile]")) });
       console.error("DIAGRENT Turnstile initialization failed", error);
-      message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę i spróbuj ponownie.", true);
+      // Suggestion CAPTCHA is retried invisibly by its recovery routine.
+      // Do not show a stale "refresh the page" error while that retry runs.
+      if (id !== "suggestion-turnstile") {
+        message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę i spróbuj ponownie.", true);
+      }
       return false;
     });
   }
@@ -257,7 +261,10 @@
     return Boolean(await captchaReady[id]);
   }
 
-  async function acquireSuggestionCaptchaToken(timeoutMs = 12000) {
+  let suggestionCaptchaAcquirePromise = null;
+  function acquireSuggestionCaptchaToken(timeoutMs = 12000) {
+    if (suggestionCaptchaAcquirePromise) return suggestionCaptchaAcquirePromise;
+    const task = (async () => {
     const id = "suggestion-turnstile";
     let ready = Boolean(await captchaReady[id]);
     if (!ready || !window.turnstile || captchaWidgets[id] === undefined) {
@@ -285,6 +292,12 @@
     if (!ready) return "";
     token = await requestCaptchaToken(id, timeoutMs);
     return token || "";
+    })();
+    suggestionCaptchaAcquirePromise = task;
+    task.finally(() => {
+      if (suggestionCaptchaAcquirePromise === task) suggestionCaptchaAcquirePromise = null;
+    });
+    return task;
   }
 
   function warmSuggestionCaptcha() {
