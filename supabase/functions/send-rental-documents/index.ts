@@ -78,6 +78,17 @@ Deno.serve(async (req) => {
     const { data: lessor, error: lessorError } = await admin.from("lessor_settings")
       .select("full_name,postal_address,email,phone").eq("id", 1).maybeSingle();
     if (lessorError) throw lessorError;
+    const { data: pickupLocation, error: pickupLocationError } = rental.pickup_location_id
+      ? await admin.from("pickup_locations").select("name,address").eq("id", rental.pickup_location_id).maybeSingle()
+      : { data: null, error: null };
+    if (pickupLocationError) throw pickupLocationError;
+    const assignedPickupPlace = pickupLocation?.address
+      ? [pickupLocation.name, pickupLocation.address].filter(Boolean).join(" — ")
+      : String(rental.pickup_place || "Miejsce odbioru zostanie ustalone indywidualnie.");
+    const documentData = {
+      ...(data.document_data && typeof data.document_data === "object" ? data.document_data : {}),
+      place: assignedPickupPlace,
+    };
     if (!lessor?.full_name || !lessor?.postal_address || !lessor?.email || !lessor?.phone) {
       return reply({
         success: false,
@@ -186,7 +197,7 @@ Deno.serve(async (req) => {
     const attachments = await buildRentalDocumentEmailAttachments(
       rental,
       lessor,
-      data.document_data,
+      documentData,
       false,
     );
     if (attachments.length !== 5) {
