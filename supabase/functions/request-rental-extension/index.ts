@@ -200,9 +200,12 @@ Deno.serve(async (req) => {
 
     const newDays = rentalCalendarDays(new Date(rental.start_at), requestedEndAt);
     const currentDays = Number(rental.rental_days);
-    const couponPercent = rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent);
-    const proposedTotal = calculateTotal(newDays, Number(rental.daily_price), couponPercent, product);
-    const additionalPrice = roundMoney(Math.max(0, proposedTotal - Number(rental.total_price)));
+    // Keep the already agreed rental price intact. Charge only the extra billed days,
+    // using the same declining daily discounts as the normal rental price list.
+    const extraPrice = calculateTotal(newDays, Number(rental.daily_price), null, product) -
+      calculateTotal(currentDays, Number(rental.daily_price), null, product);
+    const additionalPrice = roundMoney(Math.max(0, extraPrice));
+    const proposedTotal = roundMoney(Number(rental.total_price) + additionalPrice);
 
     const { data: createdRequest, error: insertError } = await admin
       .from("rental_extension_requests")
