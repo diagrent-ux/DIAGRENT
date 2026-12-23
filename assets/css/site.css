@@ -641,7 +641,7 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
 /* Publiczny status bieżącej niedostępności produktu. */
 .product-unavailable-status{
   margin:8px 0 0;
-  color:#e57373!important;
+  color:#c62828!important;
   font-size:16px;
   font-weight:800;
   line-height:1.25;
@@ -650,7 +650,7 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
 .product-card-visual .product-card-image{margin:0}
 .product-unavailable-status--card{
   margin:9px 0 0;
-  color:#e57373!important;
+  color:#c62828!important;
   font-size:16px;
   font-weight:800;
   line-height:1.2;
