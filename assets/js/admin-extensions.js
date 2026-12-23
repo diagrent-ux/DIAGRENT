@@ -80,7 +80,7 @@
     const ids = [...new Set(requests.map((item) => item.rental_id).filter(Boolean))];
     if (ids.length) {
       const { data: rentalRows, error: rentalError } = await db.from("rental_inquiries")
-        .select("id,first_name,last_name,email,phone,start_at,end_at,total_price,status,has_contract_pdf,products(name)")
+        .select("id,first_name,last_name,email,phone,start_at,end_at,total_price,status,products(name)")
         .in("id", ids);
       if (rentalError) throw rentalError;
       for (const row of rentalRows || []) rentals.set(String(row.id), row);
@@ -100,7 +100,7 @@
       const rental = rentals.get(String(request.rental_id));
       const customer = rental ? [rental.first_name, rental.last_name].filter(Boolean).join(" ") : "Nie znaleziono klienta";
       const product = rental?.products?.name || "Sprzęt DIAGRENT";
-      const stale = !rental || rental.status !== "confirmed" || new Date(rental.end_at) >= new Date(request.requested_end_at);
+      const stale = !rental || rental.status !== "confirmed" || new Date(rental.end_at).getTime() !== new Date(request.base_end_at).getTime() || Math.abs(Number(rental.total_price) - Number(request.base_total_price)) > 0.01;
       return '<article class="ext-request" data-request-card="' + esc(request.id) + '">' +
         '<h3>' + esc(customer) + ' · ' + esc(product) + '</h3>' +
         '<p>' + esc(rental?.email || "") + (rental?.phone ? " · " + esc(rental.phone) : "") + '</p>' +
