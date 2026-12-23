@@ -524,6 +524,16 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="actions"><button class="btn" type="button" id="vacation-add">Zapisz blokadę urlopową</button><button class="btn secondary" type="button" id="vacation-reload">Odśwież listę</button></div>
 <div class="tablewrap"><table><thead><tr><th>Od</th><th>Do</th><th>Akcje</th></tr></thead><tbody id="vacation-rows"><tr><td colspan="3">Wczytywanie…</td></tr></tbody></table></div>
 <p class="muted" id="vacation-status" role="status">Blokady urlopowe obejmują całą ofertę i są sprawdzane również podczas wysyłania formularza.</p>
+<div class="field" style="max-width:360px;margin-top:16px">
+ <label for="vacation-notice-days">Wyświetlaj informację o urlopie z wyprzedzeniem</label>
+ <div style="display:flex;align-items:center;gap:10px">
+  <input id="vacation-notice-days" type="number" min="0" max="90" step="1" value="7" style="max-width:120px">
+  <span class="muted">dni przed rozpoczęciem</span>
+ </div>
+ <small class="muted">Po zakończeniu urlopu pasek znika automatycznie. Wpisz 0, aby pokazywać go dopiero od pierwszego dnia urlopu.</small>
+ <div class="actions"><button class="btn" type="button" id="vacation-notice-save">Zapisz wyprzedzenie</button></div>
+ <p class="muted" id="vacation-notice-status" role="status"></p>
+</div>
 </div>
 </div>
 <div class="settings-subpane" id="settings-pane-company" role="tabpanel" aria-labelledby="settings-tab-company" data-settings-pane="company">
@@ -1720,4 +1730,5 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 <script src="../assets/js/admin-extensions.js?v=20261223-1"></script>
 <script src="../assets/js/admin-rental-extension.js?v=20261223-1"></script>
 <script src="../assets/js/admin-resources.js?v=20261223-4"></script>
+<script src="../assets/js/admin-vacation-notice.js?v=20261223-1"></script>
 </body></html>
