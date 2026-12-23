@@ -11,8 +11,16 @@
         const firstRentButton = target.querySelector("[data-select-product]");
         if (firstRentButton) {
           firstRentButton.id = "first-product-rent";
-          firstRentButton.scrollIntoView({ behavior: "smooth", block: "center" });
           firstRentButton.focus({ preventScroll: true });
+          if (window.matchMedia("(max-width: 700px)").matches) {
+            const visibleHeight = window.visualViewport?.height || window.innerHeight;
+            const bottomGap = 18;
+            const buttonBottom = firstRentButton.getBoundingClientRect().bottom;
+            const scrollDistance = buttonBottom - (visibleHeight - bottomGap);
+            window.scrollBy({ top: scrollDistance, behavior: "smooth" });
+          } else {
+            firstRentButton.scrollIntoView({ behavior: "smooth", block: "end" });
+          }
         } else {
           target.scrollIntoView({ behavior: "smooth", block: "start" });
         }
