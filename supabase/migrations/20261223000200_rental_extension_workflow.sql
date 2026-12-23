@@ -13,7 +13,7 @@ create table if not exists public.rental_extension_requests (
   base_rental_days integer not null check (base_rental_days >= 1),
   base_total_price numeric(12,2) not null check (base_total_price >= 0),
   requested_end_at timestamptz not null,
-  additional_days integer not null check (additional_days >= 1),
+  additional_days integer not null check (additional_days >= 0),
   proposed_total_price numeric(12,2) not null check (proposed_total_price >= 0),
   additional_price numeric(12,2) not null check (additional_price >= 0),
   customer_note text,
@@ -162,7 +162,8 @@ begin
 
   if coalesce(v_rental.coupon_discount_percent, 0) > 0 then
     -- A coupon replaces tiered daily discounts and remains applied to the full extended period.
-    v_total := round((v_days * v_rental.daily_price) * (1 - v_rental.coupon_discount_percent / 100.0), 2);
+    v_undiscounted := round(v_days * v_rental.daily_price, 2);
+    v_total := round(v_undiscounted - round(v_undiscounted * v_rental.coupon_discount_percent / 100.0, 2), 2);
   else
     for v_day in 1..v_days loop
       v_discount := case
@@ -193,7 +194,7 @@ begin
       admin_note = v_note,
       reviewed_at = now(),
       applied_at = now(),
-      additional_days = greatest(1, v_days - v_rental.rental_days),
+      additional_days = greatest(0, v_days - v_rental.rental_days),
       proposed_total_price = v_total,
       additional_price = greatest(0, v_total - v_previous_total)
   where id = p_request_id and status = 'pending';
