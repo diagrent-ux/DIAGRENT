@@ -1160,8 +1160,12 @@
     try {
       let token = await requestCaptchaToken("suggestion-turnstile", 12000);
       if (!token && !suggestionCaptchaVisible) {
-        const challengeReady = await showSuggestionCaptchaChallenge();
-        if (challengeReady) token = await requestCaptchaToken("suggestion-turnstile");
+        await showSuggestionCaptchaChallenge();
+      }
+      // If the invisible check failed during warm-up, wait for the visible
+      // fallback checkbox rather than immediately failing the customer's submit.
+      if (!token && suggestionCaptchaVisible) {
+        token = await requestCaptchaToken("suggestion-turnstile");
       }
       if (!token) {
         const failure = captchaFailures["suggestion-turnstile"] || {};
