@@ -725,8 +725,20 @@
       const date = fromKey(key);
       return date ? rentalWeeklyHours.get(date.getDay() || 7) || null : null;
     };
+    const businessClockFormatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+    const businessNow = () => {
+      const currentParts = businessClockFormatter.formatToParts(new Date());
+      const part = type => currentParts.find(item => item.type === type)?.value || "00";
+      return {
+        date: part("year") + "-" + part("month") + "-" + part("day"),
+        minutes: Number(part("hour")) * 60 + Number(part("minute"))
+      };
+    };
     const minKey = () => {
-      const today = keyOf(new Date()), pickup = kind === "return" ? parts(start) : null;
+      const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
       return pickup && pickup.date > today ? pickup.date : today;
     };
     const slotsFor = key => {
@@ -734,8 +746,12 @@
       if (!rentalWeeklyHoursLoaded || !cfg?.is_open) return [];
       const from = timeToMinutes(cfg.opens_at), until = timeToMinutes(cfg.closes_at);
       if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
-      const pickup = kind === "return" ? parts(start) : null, result = [];
+      const pickup = kind === "return" ? parts(start) : null;
+      const now = businessNow();
+      const result = [];
       for (let n = from; n <= until; n += 30) {
+        // On the current business day, do not offer times that have already passed.
+        if (key === now.date && n <= now.minutes) continue;
         if (pickup && (key < pickup.date || (key === pickup.date && n <= timeToMinutes(pickup.time)))) continue;
         result.push(pad(Math.floor(n / 60)) + ":" + pad(n % 60));
       }
@@ -763,7 +779,7 @@
       for (let i = 0; i < offset; i++) {
         const blank = document.createElement("span"); blank.className = "rental-calendar-day-spacer"; daysEl.appendChild(blank);
       }
-      const today = keyOf(new Date()), pickup = kind === "return" ? parts(start) : null;
+      const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
       for (let d = 1; d <= count; d++) {
         const date = new Date(year, month, d, 12), key = keyOf(date), cfg = configFor(key);
         const closed = rentalWeeklyHoursLoaded && (!cfg || !cfg.is_open);
@@ -815,7 +831,7 @@
       oldFocus = document.activeElement; oldOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       const current = parts(input), pickup = kind === "return" ? parts(start) : null;
-      pickedDate = current?.date || pickup?.date || keyOf(new Date());
+      pickedDate = current?.date || pickup?.date || businessNow().date;
       const date = fromKey(pickedDate); year = date.getFullYear(); month = date.getMonth();
       pickedTime = current && slotsFor(current.date).includes(current.time) ? current.time : "";
       render(); overlay.hidden = false; trigger.setAttribute("aria-expanded", "true"); dialog.focus();
