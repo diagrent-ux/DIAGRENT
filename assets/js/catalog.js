@@ -32,27 +32,19 @@
     if (event.persisted) hideInquiry();
   });
 
-  const categories = ["Sprzęt pomiarowy i diagnostyczny","Elektronarzędzia","Sprzęt budowlany","Sprzęt czyszczący","Sprzęt ogrodowy","Agregaty i urządzenia techniczne"];
-  const categoryFor = value => {
-    const raw = String(value || "").trim();
-    if (categories.includes(raw)) return raw;
-    if (/kamera|termowiz|miernik|detektor|dalmierz|wilgotno/i.test(raw)) return categories[0];
-    if (/wiert|szlifier|pił|młotowiert/i.test(raw)) return categories[1];
-    if (/budow|zagęsz|mieszark|rusztow|przecinark/i.test(raw)) return categories[2];
-    if (/czysz|odkurz|myjk|szorow|osuszacz/i.test(raw)) return categories[3];
-    if (/ogród|kosiark|podkasz|wertyk|żywopłot/i.test(raw)) return categories[4];
-    if (/agregat|kompres|nagrzew/i.test(raw)) return categories[5];
-    return raw || "Pozostały sprzęt";
-  };
+  let categories = [];
   async function render() {
-    const { data, error } = await db.from("products")
-      .select("id,name,category,description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note")
-      .eq("active", true).order("created_at", { ascending: true });
+    const [{ data, error }, categoryResult] = await Promise.all([
+      db.from("products").select("id,name,category,description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,image_path,availability_note").eq("active", true).order("created_at", { ascending: true }),
+      db.from("product_categories").select("name,sort_order").order("sort_order").order("name")
+    ]);
     if (error) {
       target.innerHTML = '<p class="notice">Nie udało się teraz pobrać oferty. Spróbuj ponownie później lub skontaktuj się telefonicznie.</p>';
       return;
     }
-    const normalized = (data || []).map(product => ({ ...product, displayCategory: categoryFor(product.category) }));
+    categories = !categoryResult.error && Array.isArray(categoryResult.data) ? categoryResult.data.map(item => item.name) : [];
+    const normalized = (data || []).map(product => ({ ...product, displayCategory: String(product.category || "").trim() || "Pozostały sprzęt" }));
+    if (!categories.length) categories = Array.from(new Set(normalized.map(product => product.displayCategory))).sort((a,b) => a.localeCompare(b, "pl"));
     const filter = document.getElementById("catalog-filters");
     const countFor = category => category === "all" ? normalized.length : normalized.filter(product => product.displayCategory === category).length;
     const buttonFor = (category, label) => '<button type="button" class="category-filter' + (category === "all" ? ' is-active' : '') + '" data-category="' + esc(category) + '" aria-pressed="' + (category === "all" ? 'true' : 'false') + '"><span>' + esc(label) + '</span><span class="category-count">' + countFor(category) + '</span></button>';
