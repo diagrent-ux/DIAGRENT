@@ -79,7 +79,7 @@
   }
 
   function stateLabel(state) {
-    if (state === "current") return '<span class="pill" style="background:#fff0ed;color:#a33b2c">Niedostępny obecnie</span>';
+    if (state === "current") return '<span class="pill" style="background:#fff0ed;color:#c62828;font-weight:800">Produkt niedostępny</span>';
     if (state === "upcoming") return '<span class="pill" style="background:#fff4df;color:#8a5a16">Zaplanowana blokada</span>';
     return '<span class="pill" style="background:#edf1f5;color:#687386">Zakończona</span>';
   }
@@ -114,7 +114,7 @@
     if (!body) return;
 
     if (!products.length) {
-      body.innerHTML = '<tr><td colspan="5">Brak produktów w bazie.</td></tr>';
+      body.innerHTML = '<tr><td colspan="4">Brak produktów w bazie.</td></tr>';
       return;
     }
 
@@ -125,21 +125,21 @@
         .sort((a, b) => warsawDate(a.starts_at).localeCompare(warsawDate(b.starts_at)));
       const current = relevant.find(block => block.state === "current");
       const next = current || relevant.find(block => block.state === "upcoming");
-      let status;
-      if (current) status = stateLabel("current");
-      else if (next) status = '<span class="pill" style="background:#fff4df;color:#8a5a16">Zaplanowana blokada</span>';
-      else status = '<span class="pill" style="background:#edf7ef;color:#27633b">Brak blokady serwisowej</span>';
+      const status = current
+        ? '<br><span class="resource-unavailable-label">● Produkt niedostępny</span>'
+        : next
+          ? '<br><span class="resource-upcoming-label">Zaplanowana niedostępność</span>'
+          : '';
 
       const period = next
-        ? displayDate(next.starts_at) + " – " + displayDate(next.ends_at) + '<br><small>' + esc(next.reason || "Niedostępność") + '</small>'
+        ? displayDate(next.starts_at) + " – " + displayDate(next.ends_at)
         : "Brak zaplanowanej niedostępności";
 
       return '<tr>' +
-        '<td><b>' + esc(product.name) + '</b>' + (product.active ? '' : '<br><small class="muted">Produkt ukryty w katalogu</small>') + '</td>' +
+        '<td><b>' + esc(product.name) + '</b>' + status + (product.active ? '' : '<br><small class="muted">Produkt ukryty w katalogu</small>') + '</td>' +
         '<td>' + esc(product.serial_number || "—") + '</td>' +
-        '<td>' + status + '</td>' +
         '<td>' + period + '</td>' +
-        '<td><button class="btn small secondary" type="button" data-resource-select="' + esc(product.id) + '">Dodaj niedostępność</button></td>' +
+        '<td><button class="btn small secondary" type="button" data-resource-select="' + esc(product.id) + '">Ustaw niedostępność</button></td>' +
         '</tr>';
     }).join("");
 
@@ -148,8 +148,6 @@
         $("resource-block-product").value = button.dataset.resourceSelect;
         $("resource-block-from").value = today;
         $("resource-block-to").value = today;
-        $("resource-block-reason").value = "Naprawa / serwis";
-        $("resource-block-note").value = "";
         $("resource-block-product").scrollIntoView({ behavior: "smooth", block: "center" });
         $("resource-block-product").focus();
       });
@@ -169,7 +167,7 @@
     });
 
     if (!sorted.length) {
-      body.innerHTML = '<tr><td colspan="6">Brak okresów niedostępności.</td></tr>';
+      body.innerHTML = '<tr><td colspan="5">Brak okresów niedostępności.</td></tr>';
       return;
     }
 
@@ -186,7 +184,6 @@
         '<td><b>' + esc(name) + '</b></td>' +
         '<td>' + displayDate(block.starts_at) + '</td>' +
         '<td>' + displayDate(block.ends_at) + '</td>' +
-        '<td>' + esc(block.reason || "—") + '</td>' +
         '<td>' + stateLabel(state) + '</td>' +
         '<td>' + action + '</td>' +
         '</tr>';
@@ -221,8 +218,8 @@
     loading = true;
     const productsBody = $("resource-products-table");
     const blocksBody = $("resource-blocks-table");
-    if (productsBody) productsBody.innerHTML = '<tr><td colspan="5">Wczytywanie zasobów…</td></tr>';
-    if (blocksBody) blocksBody.innerHTML = '<tr><td colspan="6">Wczytywanie blokad…</td></tr>';
+    if (productsBody) productsBody.innerHTML = '<tr><td colspan="4">Wczytywanie zasobów…</td></tr>';
+    if (blocksBody) blocksBody.innerHTML = '<tr><td colspan="5">Wczytywanie blokad…</td></tr>';
 
     try {
       const [productResult, blockResult] = await Promise.all([
@@ -237,8 +234,8 @@
       statusText("Dane zasobów zostały odświeżone.");
     } catch (error) {
       const message = error?.message || "Nie udało się pobrać danych zasobów.";
-      if (productsBody) productsBody.innerHTML = '<tr><td colspan="5">' + esc(message) + '</td></tr>';
-      if (blocksBody) blocksBody.innerHTML = '<tr><td colspan="6">' + esc(message) + '</td></tr>';
+      if (productsBody) productsBody.innerHTML = '<tr><td colspan="4">' + esc(message) + '</td></tr>';
+      if (blocksBody) blocksBody.innerHTML = '<tr><td colspan="5">' + esc(message) + '</td></tr>';
       statusText(message, true);
     } finally {
       loading = false;
@@ -250,8 +247,6 @@
     const productId = $("resource-block-product").value;
     const from = $("resource-block-from").value;
     const until = $("resource-block-to").value;
-    const reason = $("resource-block-reason").value;
-    const note = $("resource-block-note").value.trim();
 
     if (!productId || !from || !until) {
       statusText("Wybierz produkt oraz obie daty.", true);
@@ -272,12 +267,11 @@
       // evaluates these timestamps by Warsaw calendar date and blocks both days.
       const startsAt = warsawTimeISO(from, "12:00");
       const endsAt = warsawTimeISO(until, "12:00");
-      const reasonText = reason + (note ? " — " + note : "");
       const { error } = await db.from("availability_blocks").insert({
         product_id: productId,
         starts_at: startsAt,
         ends_at: endsAt,
-        reason: reasonText
+        reason: "Produkt niedostępny"
       });
 
       if (error) {
@@ -287,7 +281,6 @@
         throw error;
       }
 
-      $("resource-block-note").value = "";
       $("resource-block-from").value = from;
       $("resource-block-to").value = until;
       await loadResources();
