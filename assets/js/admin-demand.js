@@ -83,6 +83,7 @@
     const el = $('demand-status');
     el.className = 'notice demand-status' + (kind ? ' ' + kind : '');
     el.textContent = message;
+    el.hidden = !message;
   }
 
   function validateHistory() {
@@ -468,17 +469,7 @@
     renderIdle(usage);
     renderAdvice(usage, range, data.completed.length);
 
-    const seasonsReliable = monthsInRange >= 12 && data.completed.length >= 24;
-    let message = 'Zakres: ' + formatDate(range.from) + ' – ' + formatDate(range.to) +
-      '. Analiza obejmuje ' + data.completed.length + ' zakończonych wynajmów.';
-    if (invalidCount) message += ' Pominięto ' + invalidCount + ' rekordów z niespójnymi datami lub statusem przed końcem wynajmu.';
-    if (!seasonsReliable) {
-      message += ' Sezonowość jest na razie orientacyjna — do wiarygodnego porównania potrzeba co najmniej 12 miesięcy i około 24 zakończonych wynajmów.';
-    }
-    if (data.conflicts.length) {
-      message += ' Wykryto ' + data.conflicts.length + ' odrzuconych zapytań, których termin pokrywał się z innym wynajmem tego samego sprzętu; to sygnał do weryfikacji, nie automatyczny dowód utraconej sprzedaży.';
-    }
-    setStatus(message, seasonsReliable ? '' : 'pending');
+    setStatus('', '');
   }
 
   $('demand-refresh').addEventListener('click', () => loadData(true));
