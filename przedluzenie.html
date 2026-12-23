@@ -13,8 +13,12 @@
   <style>
     :root{--ext-ink:#292929;--ext-muted:#716b64;--ext-line:#e8e1d8;--ext-paper:#f7f4ef;--ext-accent:#e8792d}
     body{margin:0;background:var(--ext-paper);color:var(--ext-ink);font-family:'DM Sans',Arial,sans-serif}
-    .ext-header{background:#292929;color:white;padding:22px 18px}.ext-header-inner{max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .ext-logo{font:800 24px Manrope,Arial,sans-serif;letter-spacing:1.5px;color:white;text-decoration:none}.ext-logo span{color:#f28b35}
+    .ext-header{position:sticky;top:0;z-index:20;background:#fffdf9f5;color:#292929;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #e8e1d8;padding:0 18px}
+    .ext-header-inner{max-width:1180px;min-height:78px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:22px}
+    .ext-logo{display:inline-flex;align-items:center;text-decoration:none;min-width:0}
+    .ext-logo img{display:block;width:260px;max-width:68vw;height:auto}
+    .ext-back{color:#e47725;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap}
+    .ext-back:hover{color:#ad642d}
     .ext-wrap{width:min(760px,calc(100% - 28px));margin:30px auto 50px}
     .ext-card{background:white;border:1px solid var(--ext-line);border-radius:17px;padding:26px;box-shadow:0 12px 36px #34291d10}
     .ext-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.4px;color:#a06a43;text-transform:uppercase}
@@ -48,11 +52,11 @@
     .ext-button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:13px 18px;background:var(--ext-accent);color:#fff;font-weight:800;font-size:15px;cursor:pointer;width:100%}.ext-button:disabled{opacity:.55;cursor:not-allowed}
     .ext-back{color:#f6b27f;text-decoration:none;font-size:13px;font-weight:700}
     .hidden{display:none!important}
-    @media(max-width:560px){.ext-wrap{margin:16px auto 30px}.ext-card{padding:18px}.ext-compare-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.ext-compare-card{padding:10px!important}.ext-compare-row b{font-size:12px!important}.ext-header{padding:16px}.ext-logo{font-size:21px}}
+    @media(max-width:640px){.ext-header-inner{min-height:68px}.ext-logo img{width:218px;max-width:62vw}.ext-wrap{margin:16px auto 30px}.ext-card{padding:18px}.ext-compare-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.ext-compare-card{padding:10px!important}.ext-compare-row b{font-size:12px!important}}
   </style>
 </head>
 <body>
-  <header class="ext-header"><div class="ext-header-inner"><a class="ext-logo" href="/">DIA<span>G</span>RENT</a><a class="ext-back" href="/">Strona główna</a></div></header>
+  <header class="ext-header"><div class="ext-header-inner"><a class="ext-logo" href="/" aria-label="DIAGRENT — strona główna"><img src="assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><a class="ext-back" href="/">Strona główna</a></div></header>
   <main class="ext-wrap">
     <section class="ext-card">
       <div class="ext-eyebrow">Obsługa wynajmu / DIAGRENT</div>
