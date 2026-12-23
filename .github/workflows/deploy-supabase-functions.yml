@@ -108,3 +108,4 @@ jobs:
           supabase functions deploy validate-coupon --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy request-rental-extension --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy review-rental-extension --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy admin-extend-rental --project-ref "erggabxyyzpkhbwzjwcs" --yes
