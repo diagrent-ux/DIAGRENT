@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
         (apartmentNumber ? '/' + escapeHtml(apartmentNumber) : '') + ', ' + escapeHtml(city) + '</p>' +
       '<p><b>Termin:</b> ' + escapeHtml(startAt.toLocaleString("pl-PL")) + ' – ' +
         escapeHtml(endAt.toLocaleString("pl-PL")) + '</p>' +
-      '<p><b>Liczba dób:</b> ' + rentalDays + '</p>' +
+      '<p><b>Liczba dni:</b> ' + rentalDays + '</p>' +
       '<p><b>Cena:</b> ' + totalPrice.toFixed(2) + ' zł</p>' +
       '<p><b>Kaucja:</b> ' + Number(product.deposit).toFixed(2) + ' zł</p>' +
       '<p><b>Dodatkowe informacje:</b> ' + escapeHtml(notes || "Brak").replace(/\n/g, "<br>") + '</p>');
