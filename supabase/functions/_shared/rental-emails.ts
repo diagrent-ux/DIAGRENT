@@ -304,6 +304,15 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const productName = (rental.products as { name?: string } | null)?.name || "Sprzęt DIAGRENT";
   const fmt = (value: string) => new Date(value).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw" });
   const money = (value: unknown) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
+  let assignedPickupPlace = String(rental.pickup_place || "").trim();
+  if (rental.pickup_location_id) {
+    const { data: pickupLocation, error: pickupLocationError } = await admin
+      .from("pickup_locations").select("name,address").eq("id", rental.pickup_location_id).maybeSingle();
+    if (pickupLocationError) throw new Error("Nie udało się odczytać lokalizacji odbioru: " + describeEmailError(pickupLocationError));
+    if (pickupLocation?.address) {
+      assignedPickupPlace = [pickupLocation.name, pickupLocation.address].filter(Boolean).join(" — ");
+    }
+  }
   const vars: Record<string, string> = {
     customer_name: [rental.first_name, rental.last_name].filter(Boolean).join(" "),
     product_name: productName,
@@ -313,7 +322,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     deposit: money(rental.deposit),
     company_phone: String(lessor?.phone || "536 277 162"),
     company_email: String(lessor?.email || "diagrent@gmail.com"),
-    pickup_place: String(rental.pickup_place || lessor?.default_pickup_place || lessor?.postal_address || "Adres odbioru zostanie ustalony indywidualnie."),
+    pickup_place: assignedPickupPlace || "Miejsce odbioru zostanie ustalone indywidualnie.",
     review_url: String(emailSettings?.review_url || ""),
   };
   const render = (source: string) => source.replace(/{{\s*([a-z_]+)\s*}}/gi, (_m, key) => escapeHtml(vars[String(key).toLowerCase()] ?? ""));
