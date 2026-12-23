@@ -294,9 +294,10 @@
     return token || "";
     })();
     suggestionCaptchaAcquirePromise = task;
-    task.finally(() => {
-      if (suggestionCaptchaAcquirePromise === task) suggestionCaptchaAcquirePromise = null;
-    });
+    task.then(
+      () => { if (suggestionCaptchaAcquirePromise === task) suggestionCaptchaAcquirePromise = null; },
+      () => { if (suggestionCaptchaAcquirePromise === task) suggestionCaptchaAcquirePromise = null; }
+    );
     return task;
   }
 
