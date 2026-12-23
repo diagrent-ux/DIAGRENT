@@ -776,13 +776,7 @@
     };
     const minKey = () => {
       const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
-      if (pickup) {
-        const pickupDate = fromKey(pickup.date);
-        pickupDate.setDate(pickupDate.getDate() + 1);
-        const nextDay = keyOf(pickupDate);
-        return nextDay > today ? nextDay : today;
-      }
-      return today;
+      return pickup && pickup.date > today ? pickup.date : today;
     };
     const slotsFor = key => {
       const cfg = configFor(key);
