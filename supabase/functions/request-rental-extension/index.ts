@@ -130,6 +130,8 @@ Deno.serve(async (req) => {
     const basePayload = {
       success: true,
       rental: {
+        id: rental.id,
+        product_id: rental.product_id,
         product_name: product.name,
         start_at: rental.start_at,
         end_at: rental.end_at,
