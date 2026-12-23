@@ -5,20 +5,60 @@
   const token = String(params.get("token") || "").trim();
   // Remove the bearer link from the address bar and browser history immediately.
   if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+
   let rental = null;
   let latestRequest = null;
   let pending = false;
+  let db = null;
+  let weeklyHours = new Map();
+  let weeklyHoursLoaded = false;
+  let weeklyHoursError = null;
+  let calendarPicker = null;
+
   const money = (value) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
   const dateTime = (value) => {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("pl-PL", { timeZone: "Europe/Warsaw" });
+    return Number.isNaN(date.getTime())
+      ? "—"
+      : date.toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" });
+  };
+  const dateTimeCompact = (value) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? "—"
+      : date.toLocaleString("pl-PL", {
+          timeZone: "Europe/Warsaw",
+          weekday: "short",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
   };
   const toLocalInput = (value) => {
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return "";
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   };
+  const localKey = (date) => {
+    const pad = (value) => String(value).padStart(2, "0");
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  };
+  const parseInputParts = (value) => {
+    const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value || "");
+    return match ? { date: match[1], time: match[2], minutes: Number(match[2]) * 60 + Number(match[3]) } : null;
+  };
   const rentalDays = (start, end) => Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
+  const dayLabel = (days) => {
+    const value = Number(days);
+    const lastTwo = value % 100;
+    const last = value % 10;
+    if (lastTwo >= 12 && lastTwo <= 14) return value + " dób";
+    if (last === 1) return value + " doba";
+    if (last >= 2 && last <= 4) return value + " doby";
+    return value + " dób";
+  };
   const calculateAdditionalPrice = (currentDays, newDays) => {
     let total = 0;
     for (let day = currentDays + 1; day <= newDays; day++) {
@@ -30,55 +70,25 @@
     }
     return Math.round((total + Number.EPSILON) * 100) / 100;
   };
+
+  function getDb() {
+    if (db) return db;
+    if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) {
+      throw new Error("Nie udało się połączyć z systemem DIAGRENT. Odśwież stronę.");
+    }
+    db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
+    return db;
+  }
+
   function status(message, kind = "wait") {
     const el = $("ext-status");
     el.className = "ext-alert " + kind;
     el.textContent = message;
   }
-  function showPreviousRequest() {
-    const el = $("ext-last-result");
-    if (!latestRequest || latestRequest.status === "pending") return;
-    el.classList.remove("hidden");
-    if (latestRequest.status === "rejected") {
-      el.className = "ext-alert error";
-      el.textContent = "Poprzednia prośba nie została zatwierdzona. Możesz wysłać nową prośbę z innym terminem.";
-    } else if (latestRequest.status === "approved") {
-      el.className = "ext-alert success";
-      el.textContent = "Ostatnia prośba o przedłużenie została zatwierdzona.";
-    }
-  }
-  function updateEstimate() {
-    if (!rental) return;
-    const end = new Date($("ext-end").value || "");
-    const currentEnd = new Date(rental.end_at);
-    if (!Number.isFinite(end.getTime()) || end <= currentEnd) {
-      $("ext-additional-price").textContent = "—";
-      $("ext-price-detail").textContent = "Nowy termin musi być późniejszy niż obecny termin zwrotu.";
-      $("ext-submit").disabled = true;
-      return;
-    }
-    const extraDays = rentalDays(currentEnd, end);
-    if (extraDays > 90) {
-      $("ext-additional-price").textContent = "—";
-      $("ext-price-detail").textContent = "Online możesz poprosić o przedłużenie maksymalnie o 90 dób.";
-      $("ext-submit").disabled = true;
-      return;
-    }
-    const newDays = rentalDays(new Date(rental.start_at), end);
-    const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
-    const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
-    $("ext-additional-price").textContent = money(extra);
-    $("ext-price-detail").textContent = "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
-      ". Dopłata obejmuje wyłącznie dodatkowe doby; dotychczasowa cena pozostaje bez zmian. Dodatkowy okres: " +
-      extraDays + (extraDays === 1 ? " doba." : " doby.");
-    $("ext-submit").disabled = pending;
-  }
+
   async function invoke(body) {
-    if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) {
-      throw new Error("Nie udało się połączyć z systemem DIAGRENT. Odśwież stronę.");
-    }
-    const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
-    const { data, error } = await db.functions.invoke("request-rental-extension", { body });
+    const client = getDb();
+    const { data, error } = await client.functions.invoke("request-rental-extension", { body });
     if (error) {
       const context = error.context;
       if (context && typeof context.json === "function") {
@@ -94,29 +104,399 @@
     if (data?.error) throw new Error(data.error);
     return data;
   }
+
+  async function loadWeeklyHours() {
+    weeklyHoursLoaded = false;
+    weeklyHoursError = null;
+    const { data, error } = await getDb()
+      .from("rental_weekly_hours")
+      .select("day_of_week,is_open,opens_at,closes_at");
+    if (error) throw error;
+    const nextHours = new Map((data || []).map((row) => [Number(row.day_of_week), {
+      is_open: Boolean(row.is_open),
+      opens_at: String(row.opens_at || "10:00").slice(0, 5),
+      closes_at: String(row.closes_at || "21:00").slice(0, 5),
+    }]));
+    if ([1, 2, 3, 4, 5, 6, 7].some((day) => !nextHours.has(day))) {
+      throw new Error("Harmonogram nie zawiera ustawień dla wszystkich siedmiu dni tygodnia.");
+    }
+    weeklyHours = nextHours;
+    weeklyHoursLoaded = true;
+    calendarPicker?.refresh();
+  }
+
+  function businessNow() {
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Warsaw",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    const parts = formatter.formatToParts(new Date());
+    const part = (type) => parts.find((item) => item.type === type)?.value || "00";
+    return {
+      date: part("year") + "-" + part("month") + "-" + part("day"),
+      minutes: Number(part("hour")) * 60 + Number(part("minute")),
+    };
+  }
+
+  function createRentalCalendarPicker(input) {
+    if (!input || input.dataset.calendarPickerReady === "true") return null;
+    const field = input.closest(".ext-field");
+    if (!field) return null;
+    const fieldLabel = field.querySelector("span");
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.id = "ext-end-calendar-trigger";
+    trigger.className = "rental-calendar-trigger";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-label", "Wybierz nową datę i godzinę zwrotu");
+    trigger.setAttribute("aria-required", "true");
+    trigger.innerHTML =
+      '<span class="rental-calendar-trigger-main"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01"></path></svg><span data-calendar-trigger-value>Wybierz datę i godzinę</span></span>' +
+      '<svg class="rental-calendar-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
+    input.required = false;
+    input.removeAttribute("required");
+    input.classList.add("rental-calendar-source");
+    input.setAttribute("aria-hidden", "true");
+    input.setAttribute("tabindex", "-1");
+    input.dataset.calendarPickerReady = "true";
+    input.after(trigger);
+
+    const overlay = document.createElement("div");
+    overlay.className = "rental-calendar-overlay";
+    overlay.hidden = true;
+    overlay.innerHTML =
+      "<section class='rental-calendar-dialog' role='dialog' aria-modal='true' aria-labelledby='ext-end-calendar-title' tabindex='-1'>" +
+      "<header class='rental-calendar-header'><div><div class='rental-calendar-eyebrow'>DIAGRENT / PRZEDŁUŻENIE</div><h3 id='ext-end-calendar-title'>Wybierz nowy termin zwrotu</h3><p>Wybierz dostępny dzień, a następnie godzinę zwrotu.</p></div><button type='button' class='rental-calendar-close' data-close aria-label='Zamknij kalendarz'>×</button></header>" +
+      "<div class='rental-calendar-monthbar'><button type='button' class='rental-calendar-nav' data-prev aria-label='Poprzedni miesiąc'>‹</button><strong data-month></strong><button type='button' class='rental-calendar-nav' data-next aria-label='Następny miesiąc'>›</button></div>" +
+      "<div class='rental-calendar-weekdays' aria-hidden='true'><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>" +
+      "<div class='rental-calendar-days' data-days></div>" +
+      "<div class='rental-calendar-time-area'><div class='rental-calendar-time-heading'><strong>Godzina zwrotu</strong></div><div class='rental-calendar-slots' data-slots><p class='rental-calendar-empty'>Najpierw wybierz dzień.</p></div></div>" +
+      "<div class='rental-calendar-footer'><div class='rental-calendar-summary' data-summary>Nie wybrano terminu</div><button type='button' class='rental-calendar-confirm' data-confirm disabled>Potwierdź termin</button></div></section>";
+    document.body.appendChild(overlay);
+
+    const q = (selector) => overlay.querySelector(selector);
+    const dialog = q(".rental-calendar-dialog");
+    const monthEl = q("[data-month]");
+    const daysEl = q("[data-days]");
+    const slotsEl = q("[data-slots]");
+    const summaryEl = q("[data-summary]");
+    const confirmEl = q("[data-confirm]");
+    const prevEl = q("[data-prev]");
+    const nextEl = q("[data-next]");
+    const triggerValue = trigger.querySelector("[data-calendar-trigger-value]");
+    const dateFormatter = new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "long", year: "numeric" });
+    const pad = (value) => String(value).padStart(2, "0");
+    const fromKey = (key) => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+      return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12) : null;
+    };
+    const timeToMinutes = (value) => {
+      const [hour, minute] = String(value || "").split(":").map(Number);
+      return hour * 60 + minute;
+    };
+    const baseParts = () => parseInputParts(toLocalInput(rental.end_at));
+    const minKey = () => {
+      const today = businessNow().date;
+      const base = baseParts()?.date || today;
+      return base > today ? base : today;
+    };
+    const configFor = (key) => {
+      const date = fromKey(key);
+      return date ? weeklyHours.get(date.getDay() || 7) || null : null;
+    };
+    const slotsFor = (key) => {
+      const config = configFor(key);
+      if (!weeklyHoursLoaded || !config?.is_open) return [];
+      const from = timeToMinutes(config.opens_at);
+      const until = timeToMinutes(config.closes_at);
+      if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
+      const now = businessNow();
+      const base = baseParts();
+      const minimum = key === base?.date ? base.minutes : -1;
+      const currentDayMinimum = key === now.date ? now.minutes : -1;
+      const result = [];
+      for (let minute = from; minute <= until; minute += 30) {
+        if (minute <= minimum || minute <= currentDayMinimum) continue;
+        result.push(pad(Math.floor(minute / 60)) + ":" + pad(minute % 60));
+      }
+      return result;
+    };
+    const updateTrigger = () => {
+      const current = parseInputParts(input.value);
+      if (!current) {
+        triggerValue.textContent = "Wybierz datę i godzinę";
+        trigger.classList.remove("has-value");
+      } else {
+        triggerValue.textContent = new Intl.DateTimeFormat("pl-PL", {
+          weekday: "short", day: "2-digit", month: "short", year: "numeric",
+        }).format(fromKey(current.date)) + " · " + current.time;
+        trigger.classList.add("has-value");
+      }
+    };
+    let year = new Date().getFullYear();
+    let month = new Date().getMonth();
+    let pickedDate = "";
+    let pickedTime = "";
+    let oldFocus = null;
+    let oldOverflow = "";
+
+    function render() {
+      const first = new Date(year, month, 1, 12);
+      const monthKey = localKey(first);
+      prevEl.disabled = monthKey <= minKey().slice(0, 7) + "-01";
+      const title = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" }).format(first);
+      monthEl.textContent = title.charAt(0).toLocaleUpperCase("pl-PL") + title.slice(1);
+      daysEl.replaceChildren();
+      const offset = (first.getDay() + 6) % 7;
+      const count = new Date(year, month + 1, 0).getDate();
+      for (let i = 0; i < offset; i++) {
+        const blank = document.createElement("span");
+        blank.className = "rental-calendar-day-spacer";
+        daysEl.appendChild(blank);
+      }
+      const today = businessNow().date;
+      for (let day = 1; day <= count; day++) {
+        const date = new Date(year, month, day, 12);
+        const key = localKey(date);
+        const config = configFor(key);
+        const closed = weeklyHoursLoaded && (!config || !config.is_open);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "rental-calendar-day";
+        button.textContent = String(day);
+        button.setAttribute("aria-label", dateFormatter.format(date));
+        button.setAttribute("aria-pressed", String(key === pickedDate));
+        if (key === today) button.classList.add("is-today");
+        if (key === pickedDate) button.classList.add("is-selected");
+        if (closed) button.classList.add("is-closed");
+        button.disabled = !weeklyHoursLoaded || closed || key < minKey() || slotsFor(key).length === 0;
+        button.addEventListener("click", () => {
+          pickedDate = key;
+          if (!slotsFor(key).includes(pickedTime)) pickedTime = "";
+          render();
+        });
+        daysEl.appendChild(button);
+      }
+      const remainder = (offset + count) % 7;
+      if (remainder) {
+        for (let i = remainder; i < 7; i++) {
+          const blank = document.createElement("span");
+          blank.className = "rental-calendar-day-spacer";
+          daysEl.appendChild(blank);
+        }
+      }
+      slotsEl.replaceChildren();
+      let hint = "";
+      if (!weeklyHoursLoaded) {
+        hint = weeklyHoursError
+          ? "Nie udało się pobrać harmonogramu godzin. Odśwież stronę i spróbuj ponownie."
+          : "Wczytywanie godzin obsługi…";
+      } else if (!pickedDate) {
+        hint = "Najpierw wybierz dzień w kalendarzu.";
+      } else if (!configFor(pickedDate)?.is_open) {
+        hint = "W tym dniu DIAGRENT jest zamknięty.";
+      }
+      const times = pickedDate ? slotsFor(pickedDate) : [];
+      if (hint || !times.length) {
+        const message = document.createElement("p");
+        message.className = "rental-calendar-empty";
+        message.textContent = hint || "Brak dostępnych godzin dla wybranego dnia.";
+        slotsEl.appendChild(message);
+      } else {
+        for (const time of times) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "rental-calendar-slot";
+          button.textContent = time;
+          button.setAttribute("aria-pressed", String(time === pickedTime));
+          if (time === pickedTime) button.classList.add("is-selected");
+          button.addEventListener("click", () => {
+            pickedTime = time;
+            render();
+          });
+          slotsEl.appendChild(button);
+        }
+      }
+      const date = fromKey(pickedDate);
+      const canConfirm = Boolean(date && pickedTime && slotsFor(pickedDate).includes(pickedTime));
+      summaryEl.textContent = canConfirm ? dateFormatter.format(date) + " · " + pickedTime : "Wybierz dzień i godzinę";
+      confirmEl.disabled = !canConfirm;
+    }
+
+    function close() {
+      overlay.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+      document.body.style.overflow = oldOverflow;
+      if (oldFocus?.isConnected) oldFocus.focus();
+    }
+    function firstDefaultSlot() {
+      const base = baseParts();
+      if (!base) return null;
+      const target = new Date(base.date + "T" + base.time);
+      target.setDate(target.getDate() + 1);
+      const targetDate = localKey(target);
+      const targetMinutes = target.getHours() * 60 + target.getMinutes();
+      const start = fromKey(targetDate);
+      for (let offset = 0; offset < 45; offset++) {
+        const day = new Date(start);
+        day.setDate(day.getDate() + offset);
+        const key = localKey(day);
+        const slots = slotsFor(key);
+        const chosen = offset === 0 ? slots.find((time) => timeToMinutes(time) >= targetMinutes) : slots[0];
+        if (chosen) return key + "T" + chosen;
+      }
+      return "";
+    }
+    function open() {
+      oldFocus = document.activeElement;
+      oldOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const current = parseInputParts(input.value);
+      pickedDate = current?.date || minKey();
+      const parsed = fromKey(pickedDate);
+      year = parsed.getFullYear();
+      month = parsed.getMonth();
+      pickedTime = current && slotsFor(current.date).includes(current.time) ? current.time : "";
+      if (!pickedTime) pickedTime = slotsFor(pickedDate)[0] || "";
+      render();
+      overlay.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      dialog.focus();
+    }
+
+    trigger.addEventListener("click", open);
+    overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
+    q("[data-close]").addEventListener("click", close);
+    prevEl.addEventListener("click", () => {
+      month--;
+      if (month < 0) { month = 11; year--; }
+      render();
+    });
+    nextEl.addEventListener("click", () => {
+      month++;
+      if (month > 11) { month = 0; year++; }
+      render();
+    });
+    confirmEl.addEventListener("click", () => {
+      if (!pickedDate || !pickedTime || !slotsFor(pickedDate).includes(pickedTime)) return;
+      input.value = pickedDate + "T" + pickedTime;
+      updateTrigger();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      close();
+    });
+    overlay.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+    input.addEventListener("change", updateTrigger);
+    updateTrigger();
+    return {
+      refresh: render,
+      setDefault() {
+        const value = firstDefaultSlot();
+        if (value) {
+          input.value = value;
+          updateTrigger();
+        }
+      },
+      hasAllowedValue() {
+        const current = parseInputParts(input.value);
+        return Boolean(current && slotsFor(current.date).includes(current.time));
+      },
+    };
+  }
+
+  function updateComparison(endDate = null, newTotal = null, newDays = null) {
+    if (!rental) return;
+    $("ext-before-start").textContent = dateTimeCompact(rental.start_at);
+    $("ext-before-end").textContent = dateTimeCompact(rental.end_at);
+    $("ext-before-days").textContent = dayLabel(Number(rental.rental_days));
+    $("ext-before-total").textContent = money(rental.total_price);
+    $("ext-after-start").textContent = dateTimeCompact(rental.start_at);
+    if (!endDate || !Number.isFinite(endDate.getTime())) {
+      $("ext-after-end").textContent = "Wybierz termin";
+      $("ext-after-days").textContent = "—";
+      $("ext-after-total").textContent = "—";
+      return;
+    }
+    $("ext-after-end").textContent = dateTimeCompact(endDate);
+    $("ext-after-days").textContent = dayLabel(newDays);
+    $("ext-after-total").textContent = money(newTotal);
+  }
+
+  function showPreviousRequest() {
+    const el = $("ext-last-result");
+    if (!latestRequest || latestRequest.status === "pending") return;
+    el.classList.remove("hidden");
+    if (latestRequest.status === "rejected") {
+      el.className = "ext-alert error";
+      el.textContent = "Poprzednia prośba nie została zatwierdzona. Możesz wysłać nową prośbę z innym terminem.";
+    } else if (latestRequest.status === "approved") {
+      el.className = "ext-alert success";
+      el.textContent = "Ostatnia prośba o przedłużenie została zatwierdzona.";
+    }
+  }
+
+  function updateEstimate() {
+    if (!rental) return;
+    const end = new Date($("ext-end").value || "");
+    const currentEnd = new Date(rental.end_at);
+    if (!Number.isFinite(end.getTime()) || end <= currentEnd) {
+      $("ext-additional-price").textContent = "—";
+      $("ext-price-detail").textContent = "Nowy termin musi być późniejszy niż obecny termin zwrotu.";
+      $("ext-submit").disabled = true;
+      updateComparison();
+      return;
+    }
+    const extraDays = rentalDays(currentEnd, end);
+    if (extraDays > 90) {
+      $("ext-additional-price").textContent = "—";
+      $("ext-price-detail").textContent = "Online możesz poprosić o przedłużenie maksymalnie o 90 dób.";
+      $("ext-submit").disabled = true;
+      updateComparison();
+      return;
+    }
+    const newDays = rentalDays(new Date(rental.start_at), end);
+    const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
+    const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
+    $("ext-additional-price").textContent = money(extra);
+    $("ext-price-detail").textContent = "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
+      ". Dopłata obejmuje wyłącznie dodatkowe doby; dotychczasowa cena pozostaje bez zmian. Dodatkowy okres: " +
+      dayLabel(extraDays) + ".";
+    $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
+    updateComparison(end, newTotal, newDays);
+  }
+
   async function load() {
     if (!token) {
       status("Link do przedłużenia jest nieprawidłowy lub wygasł. Skontaktuj się z DIAGRENT.", "error");
       return;
     }
     try {
-      const data = await invoke({ action: "load", token });
+      const [data] = await Promise.all([
+        invoke({ action: "load", token }),
+        loadWeeklyHours(),
+      ]);
       rental = data.rental;
       latestRequest = data.latest_request;
       pending = Boolean(data.pending);
       $("ext-product").textContent = rental.product_name || "Sprzęt DIAGRENT";
-      $("ext-current-end").textContent = dateTime(rental.end_at);
-      $("ext-current-price").textContent = money(rental.total_price);
-      $("ext-current-days").textContent = rental.rental_days + (Number(rental.rental_days) === 1 ? " doba" : " dób");
-      const minDate = toLocalInput(rental.end_at);
-      $("ext-end").min = minDate;
-      const defaultEnd = new Date(new Date(rental.end_at).getTime() + 86400000);
-      $("ext-end").value = toLocalInput(defaultEnd);
       $("ext-content").classList.remove("hidden");
       $("ext-status").classList.add("hidden");
+      calendarPicker = createRentalCalendarPicker($("ext-end"));
+      calendarPicker?.setDefault();
       if (pending) {
         $("ext-pending").classList.remove("hidden");
         $("ext-form").classList.add("hidden");
+        $("ext-pending").textContent = "Twoja prośba oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz e-mail po jej rozpatrzeniu.";
+        const end = new Date(latestRequest.requested_end_at);
+        updateComparison(end, Number(latestRequest.proposed_total_price), rentalDays(new Date(rental.start_at), end));
+        $("ext-additional-price").textContent = money(latestRequest.additional_price);
+        $("ext-price-detail").textContent = "Dopłata wskazana w oczekującej prośbie.";
       } else {
         showPreviousRequest();
         updateEstimate();
@@ -127,12 +507,13 @@
   }
 
   $("ext-end").addEventListener("input", updateEstimate);
+  $("ext-end").addEventListener("change", updateEstimate);
   $("ext-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!rental || pending) return;
     const end = new Date($("ext-end").value || "");
-    if (!Number.isFinite(end.getTime()) || end <= new Date(rental.end_at)) {
-      status("Wybierz prawidłowy termin późniejszy niż obecny.", "error");
+    if (!Number.isFinite(end.getTime()) || end <= new Date(rental.end_at) || !calendarPicker?.hasAllowedValue()) {
+      status("Wybierz dostępny termin późniejszy niż obecny termin zwrotu.", "error");
       return;
     }
     const button = $("ext-submit");
