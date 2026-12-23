@@ -266,7 +266,7 @@ td,th{border-bottom:1px solid #eee8e0}
 <body>
 <header class="head"><div class="headin"><a class="logo" href="../index.html">DIA<span>G</span>RENT <small style="font-size:13px;font-weight:500">/ PANEL</small></a><div><button id="logout" class="btn secondary hidden" type="button">Wyloguj</button></div></div></header>
 <main class="wrap">
-<section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div><div id="login-diagnostic" class="notice" style="margin-top:12px;font-size:13px">Diagnostyka: uruchamianie panelu…</div></section>
+<section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div></section>
 <section id="dashboard" class="hidden"><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
 <nav class="nav" aria-label="Nawigacja panelu">
 <button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button><button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button><button data-tab="calendar"><span class="nav-icon">▦</span>Kalendarz i blokady</button>
@@ -425,21 +425,10 @@ td,th{border-bottom:1px solid #eee8e0}
 
 </section></main>
 <script>
-(function(){
- const out=()=>document.getElementById('login-diagnostic');
- const report=(msg)=>{const el=out();if(el){el.textContent='Diagnostyka: '+msg;el.style.display='block';}};
- window.addEventListener('error',e=>report('BŁĄD JS: '+(e.message||'nieznany')+' | '+(e.filename||'')+':'+(e.lineno||'')));
- window.addEventListener('unhandledrejection',e=>report('BŁĄD ASYNC: '+(e.reason?.message||String(e.reason||'nieznany'))));
- document.addEventListener('submit',e=>{if(e.target?.id==='login-form')report('kliknięto Zaloguj — formularz działa, oczekiwanie na odpowiedź…');},true);
- window.__diagrentLoginDiag=report;
- report('strona i diagnostyka załadowane; oczekiwanie na inicjalizację Supabase…');
-})();
-</script>
-<script>
 (async()=>{
 const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hidden',!on), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), date=s=>s?new Date(s).toLocaleString('pl-PL'):'—', money=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
-if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);window.__diagrentLoginDiag?.('BRAK KONFIGURACJI SUPABASE / biblioteki');return;} window.__diagrentLoginDiag?.('Supabase skonfigurowany; podpinanie logowania…');
-const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);window.diagrentSupabase=db; window.__diagrentLoginDiag?.('klient Supabase utworzony; inicjalizacja panelu…');
+if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);return;} 
+const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);window.diagrentSupabase=db; 
 function notice(msg,ok=true){const el=$('message');el.textContent=msg;el.className=ok?'success':'error';show(el,true);el.setAttribute('role',ok?'status':'alert');}
 function fileStatus(id,message,state='info'){
  const el=$(id);if(!el)return;
@@ -1474,7 +1463,7 @@ async function openRentalArchive(inquiryId){
  }
 window.saveRentalPdf=saveRentalPdf;
 async function refreshAll(){try{await Promise.all([refreshStats(),loadRentals(),loadClients(),loadServiceInquiries(),loadProducts(),loadCoupons(),loadCatalogServices(),loadBlocks(),loadCalendar(),loadDnRecords()]);}catch(e){notice('Nie udało się pobrać wszystkich danych: '+(e.message||e),false);}}
-$('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('login-button');b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{window.__diagrentLoginDiag?.('wysyłam żądanie logowania do Supabase…');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;window.__diagrentLoginDiag?.('Supabase zalogował; sprawdzam uprawnienia administratora…');await enter(data.user);window.__diagrentLoginDiag?.('logowanie i kontrola uprawnień zakończone; panel otwarty.');}catch(e){window.__diagrentLoginDiag?.('BŁĄD LOGOWANIA: '+(e.message||String(e)));$('login-error').textContent=e.message||'Nie udało się zalogować.';show($('login-error'),true);}finally{b.disabled=false;b.textContent='Zaloguj się';}});
+$('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('login-button');b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enter(data.user);}catch(e){$('login-error').textContent=e.message||'Nie udało się zalogować.';show($('login-error'),true);}finally{b.disabled=false;b.textContent='Zaloguj się';}});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('password-form').addEventListener('submit',async e=>{e.preventDefault();const p=$('new-password').value,q=$('confirm-password').value;if(p.length<10){notice('Hasło musi mieć co najmniej 10 znaków.',false);return;}if(p!==q){notice('Podane hasła nie są identyczne.',false);return;}try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;$('password-form').reset();notice('Hasło administratora zostało zmienione.');}catch(err){notice(err.message||'Nie udało się zmienić hasła.',false);}});
 $('retention-refresh')?.addEventListener('click',loadRetentionPreview);
