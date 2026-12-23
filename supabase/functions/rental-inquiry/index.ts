@@ -146,15 +146,11 @@ Deno.serve(async (req) => {
       }
     }
     totalPrice = Number(totalPrice.toFixed(2));
-    const [pickupLocationResult, lessorSettingsResult] = await Promise.all([
-      supabase.from("pickup_locations").select("id,address").eq("is_default", true).eq("active", true).maybeSingle(),
-      supabase.from("lessor_settings").select("default_pickup_place").eq("id", 1).maybeSingle()
-    ]);
-    const { data: defaultPickupLocation, error: pickupLocationError } = pickupLocationResult;
-    const { data: lessorSettings, error: lessorSettingsError } = lessorSettingsResult;
+    const { data: defaultPickupLocation, error: pickupLocationError } = await supabase
+      .from("pickup_locations").select("id,address")
+      .eq("is_default", true).eq("active", true).maybeSingle();
     if (pickupLocationError) throw pickupLocationError;
-    if (lessorSettingsError) throw lessorSettingsError;
-    const pickupPlace = String(defaultPickupLocation?.address || lessorSettings?.default_pickup_place || "Miejsce odbioru zostanie ustalone indywidualnie.");
+    const pickupPlace = String(defaultPickupLocation?.address || "Miejsce odbioru zostanie ustalone indywidualnie.");
     let couponDiscountPercent: number | null = null;
     let couponDiscountAmount = 0;
     let couponClaimed = false;
