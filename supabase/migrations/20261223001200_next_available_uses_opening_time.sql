@@ -103,7 +103,7 @@ begin
     end if;
     -- Whole calendar days are blocked; restart after the last blocked day.
     -- The weekly-hours loop then selects the next open day's actual opening time.
-    v_candidate_local := (v_conflict_end_day + 1)::timestamp without time zone + interval '10 hours';
+    v_candidate_local := (v_conflict_end_day + 1)::timestamp without time zone;
     v_candidate := v_candidate_local at time zone 'Europe/Warsaw';
   end loop;
   return jsonb_build_object('available', false, 'next_available_from', null, 'unavailable_from', v_unavailable_from, 'unavailable_until', v_unavailable_until);
