@@ -561,10 +561,10 @@
       blockedUntilDate.setMonth(blockedUntilDate.getMonth() + 18);
       const blockedUntil = localKey(blockedUntilDate);
       const { data: blockedRows, error: blockedError } = await getDb().rpc("get_public_rental_blocked_days", {
-        p_product_id: rental.product_id || data.rental.product_id,
+        p_product_id: rental.product_id,
         p_from: blockedFrom,
         p_until: blockedUntil,
-        p_exclude_inquiry_id: data.rental.id || null,
+        p_exclude_inquiry_id: rental.id,
       });
       if (blockedError) throw blockedError;
       blockedRentalDays = new Set((blockedRows || []).map((row) => String(row.blocked_day).slice(0, 10)));
