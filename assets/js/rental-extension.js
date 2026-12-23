@@ -86,11 +86,16 @@
   };
   const calculateAdditionalPrice = (currentDays, newDays) => {
     let total = 0;
+    const couponPercent = Number(rental.coupon_discount_percent || 0);
     for (let day = currentDays + 1; day <= newDays; day++) {
-      const discount = day === 1 ? 0
-        : day === 2 ? Number(rental.day2_discount_percent ?? 10)
-        : day === 3 ? Number(rental.day3_discount_percent ?? 20)
-        : Number(rental.day4plus_discount_percent ?? 30);
+      // A promo code replaces the long-rental discount for added days;
+      // discounts are not stacked.
+      const discount = couponPercent > 0
+        ? couponPercent
+        : day === 1 ? 0
+          : day === 2 ? Number(rental.day2_discount_percent ?? 10)
+          : day === 3 ? Number(rental.day3_discount_percent ?? 20)
+          : Number(rental.day4plus_discount_percent ?? 30);
       total += Number(rental.daily_price) * (1 - discount / 100);
     }
     return Math.round((total + Number.EPSILON) * 100) / 100;
@@ -517,10 +522,16 @@
     const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
     const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
     setText("ext-additional-price", money(extra));
-    const addedRentalDays = Math.max(0, newDays - Number(rental.rental_days));
-    const extensionDiscount = Math.max(0, Number(rental.daily_price) * addedRentalDays - extra);
-    setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
-      ". Oszczędzasz " + money(extensionDiscount) + " dzięki rabatowi za dłuższy najem.");
+    const couponPercent = Number(rental.coupon_discount_percent || 0);
+    if (couponPercent > 0) {
+      setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
+        ". Uwzględniono rabat promocyjny " + couponPercent + "% na dodatkowy okres.");
+    } else {
+      const addedRentalDays = Math.max(0, newDays - Number(rental.rental_days));
+      const extensionDiscount = Math.max(0, Number(rental.daily_price) * addedRentalDays - extra);
+      setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
+        ". Oszczędzasz " + money(extensionDiscount) + " dzięki rabatowi za dłuższy najem.");
+    }
     if ($("ext-submit")) $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
     updateComparison(end, newTotal, newDays);
   }
