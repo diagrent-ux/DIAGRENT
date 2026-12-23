@@ -167,7 +167,7 @@
 
         "before-interactive-callback": () => {
           setCaptchaDiagnostic(id, "interaction-required");
-          if (interactionOnly) message(messageId, "Dokończ krótką weryfikację Cloudflare, aby zastosować kod.", false);
+          if (interactionOnly) message(messageId, id === "suggestion-turnstile" ? "Dokończ krótką weryfikację Cloudflare, aby wysłać propozycję." : "Dokończ krótką weryfikację Cloudflare, aby zastosować kod.", false);
         },
         "after-interactive-callback": () => setCaptchaDiagnostic(id, "interaction-finished"),
         "timeout-callback": () => {
@@ -327,7 +327,7 @@
   if (suggestionForm) {
     // Match the rental form: request an invisible Turnstile token immediately
     // after page initialization, long before the visitor submits the suggestion.
-    setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", true);
+    setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", false, true);
     warmSuggestionCaptcha();
   }
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message", true);
