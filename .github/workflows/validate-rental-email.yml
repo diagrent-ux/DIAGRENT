@@ -81,9 +81,9 @@ jobs:
             supabase/functions/_shared/rental-documents-pdf.ts \
             supabase/functions/_shared/rental-documents-pdf.test.ts \
             supabase/functions/_shared/rental-emails.test.ts \
-            supabase/functions/_shared/rental-duration.ts \\
-            supabase/functions/request-rental-extension/index.ts \\
-            supabase/functions/review-rental-extension/index.ts \\
+            supabase/functions/_shared/rental-duration.ts \
+            supabase/functions/request-rental-extension/index.ts \
+            supabase/functions/review-rental-extension/index.ts \
             supabase/functions/contact-message/index.ts \
             supabase/functions/equipment-suggestion/index.ts \
             supabase/functions/service-inquiry/index.ts \
