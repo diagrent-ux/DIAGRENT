@@ -1075,14 +1075,39 @@ async function editRentalCustomerDetails(x,btn){
  }catch(e){notice('Nie udało się zapisać danych klienta: '+(e?.message||e),false);}
  finally{if(btn){btn.disabled=false;btn.textContent=oldLabel;}}
 }
+function rentalDocumentStatus(win,message){
+ try{const target=win?.document?.getElementById('rental-document-progress');if(target)target.textContent=message;}
+ catch(error){console.warn('DIAGRENT — nie udało się zaktualizować statusu dokumentu:',error);}
+}
+function showRentalPdfLink(win,signedUrl,documentType){
+ try{
+  const doc=win?.document;if(!doc?.body)return;
+  let panel=doc.getElementById('rental-pdf-saved');
+  if(!panel){
+   panel=doc.createElement('div');panel.id='rental-pdf-saved';
+   panel.style.cssText='position:relative;z-index:10;margin:12px auto;padding:12px 16px;max-width:900px;background:#fff7ed;border:1px solid #edc58e;border-radius:9px;font:14px Arial,sans-serif;color:#333;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+   doc.body.insertBefore(panel,doc.body.firstChild);
+  }
+  panel.replaceChildren();
+  const label=doc.createElement('span');
+  label.textContent=documentType==='contract'?'PDF umowy zapisano w archiwum DIAGRENT.':'PDF protokołu zapisano w archiwum DIAGRENT.';
+  const link=doc.createElement('a');link.href=signedUrl;link.target='_blank';link.rel='noopener';link.textContent='Otwórz zapisany PDF';
+  link.style.cssText='display:inline-block;padding:9px 13px;background:#e8792d;color:white;border-radius:6px;text-decoration:none;font-weight:700';
+  panel.append(label,link);
+ }catch(error){console.warn('DIAGRENT — nie udało się dodać linku do zapisanego PDF:',error);}
+}
 async function openSavedRentalPdf(inquiryId,documentType,win){
  const {data:document,error}=await db.from('rental_documents').select('storage_path').eq('inquiry_id',inquiryId).eq('document_type',documentType).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error)throw error;
  if(!document?.storage_path)return false;
  const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(document.storage_path,300);
  if(linkError){console.warn('DIAGRENT — nie udało się otworzyć zapisanego PDF; dokument zostanie wygenerowany ponownie:',linkError);return false;}
- win.location.replace(link.signedUrl);
- notice(documentType==='contract'?'Otworzono zapisany PDF umowy.':'Otworzono zapisany PDF protokołu.');
+ const title=documentType==='contract'?'Zapisana umowa DIAGRENT':'Zapisany protokół DIAGRENT';
+ const safeUrl=String(link.signedUrl).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ win.document.open();
+ win.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{margin:0;font:14px Arial,sans-serif;color:#292929;background:#f5f2ee}.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:#fff;box-shadow:0 2px 8px #0001}.toolbar a{background:#e8792d;color:#fff;text-decoration:none;padding:10px 14px;border-radius:7px;font-weight:bold}iframe{display:block;width:100%;height:calc(100vh - 62px);border:0;background:#ddd}</style></head><body><div class="toolbar"><b>'+title+'</b><a href="'+safeUrl+'" target="_blank" rel="noopener">Otwórz PDF w nowej karcie</a></div><iframe title="'+title+'" src="'+safeUrl+'"></iframe></body></html>');
+ win.document.close();
+ notice(documentType==='contract'?'Otworzono podgląd zapisanej umowy.':'Otworzono podgląd zapisanego protokołu.');
  return true;
 }
 const rentalDocumentEmailInFlight = new Set();
@@ -1126,16 +1151,20 @@ async function sendRentalDocumentsAfterContract(inquiryId){
 async function printRentalContract(x,productName,forceRegenerate=false){
  if(!x)return;
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
- win.document.write('<!doctype html><title>Przygotowywanie umowy…</title><p>Przygotowywanie dokumentu…</p>');
+ win.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Przygotowywanie umowy…</title><body style="font:15px Arial;padding:24px;color:#292929"><p id="rental-document-progress">Przygotowywanie dokumentu…</p></body></html>');
  try{
+  rentalDocumentStatus(win,'Sprawdzanie archiwum dokumentów…');
   if(!forceRegenerate&&await openSavedRentalPdf(x.id,'contract',win))return;
+  rentalDocumentStatus(win,'Pobieranie numeru umowy…');
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
+  rentalDocumentStatus(win,'Pobieranie danych wynajmującego i produktu…');
   const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
   if(le)throw le;
   if(!lessor?.full_name||!lessor?.postal_address)throw new Error('Uzupełnij i zapisz dane wynajmującego w zakładce Ustawienia.');
   const {data:product,error:pe}=await db.from('products').select('name,daily_price,deposit').eq('id',x.product_id).maybeSingle();
   if(pe)throw pe;
+  rentalDocumentStatus(win,'Pobieranie danych klienta i lokalizacji odbioru…');
   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
   const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
   let customerDetails=null;
@@ -1478,7 +1507,7 @@ async function saveRentalPdf(meta,element){
    if(raceError||!raceWinner?.storage_path)throw uploadError;
    const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(raceWinner.storage_path,300);
    if(linkError)console.warn('DIAGRENT — zapisany PDF nie otrzymał linku podglądu:',linkError);
-   else if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
+   else if(meta.windowRef&&!meta.windowRef.closed)showRentalPdfLink(meta.windowRef,link.signedUrl,meta.documentType);
    if(meta.documentType==='contract'&&!meta.forceRegenerate)await sendRentalDocumentsAfterContract(meta.inquiryId);
    try{await loadRentals();}catch(refreshError){console.warn('DIAGRENT — PDF zapisany, ale nie udało się odświeżyć listy wynajmów:',refreshError);}
    return;
@@ -1490,7 +1519,7 @@ async function saveRentalPdf(meta,element){
   if(dbError)throw dbError;
   const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(path,300);
   if(linkError)console.warn('DIAGRENT — zapisany PDF nie otrzymał linku podglądu:',linkError);
-  else if(meta.windowRef&&!meta.windowRef.closed)meta.windowRef.location.replace(link.signedUrl);
+  else if(meta.windowRef&&!meta.windowRef.closed)showRentalPdfLink(meta.windowRef,link.signedUrl,meta.documentType);
   if(btn){btn.textContent='Zapisano w archiwum';btn.disabled=true;}
   notice(linkError?'PDF zapisano w archiwum DIAGRENT, ale nie udało się otworzyć podglądu: '+linkError.message:'Dokument PDF zapisano w prywatnym archiwum DIAGRENT.');
   if(meta.documentType==='contract'&&!meta.forceRegenerate)await sendRentalDocumentsAfterContract(meta.inquiryId);
