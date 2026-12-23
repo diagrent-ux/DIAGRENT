@@ -264,6 +264,29 @@ export function appendManualInformationToDocumentsParagraph(
   });
 }
 
+/**
+ * Resolve pickup address from the selected location. The saved text snapshot
+ * is used only for custom places with no location ID.
+ */
+export function resolveRentalPickupPlace(
+  rental: { pickup_location_id?: unknown; pickup_place?: unknown },
+  pickupLocation?: { address?: unknown; name?: unknown } | null,
+): string {
+  if (rental.pickup_location_id) {
+    const address = typeof pickupLocation?.address === "string"
+      ? pickupLocation.address.trim()
+      : "";
+    if (!address) {
+      throw new Error(
+        "Wybrana lokalizacja odbioru nie ma dostępnego adresu. Wybierz lokalizację ponownie przed wysłaniem wiadomości.",
+      );
+    }
+    return address;
+  }
+  return String(rental.pickup_place || "").trim() ||
+    "Miejsce odbioru zostanie ustalone indywidualnie.";
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
@@ -316,14 +339,33 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   const productName = (rental.products as { name?: string } | null)?.name || "Sprzęt DIAGRENT";
   const fmt = (value: string) => new Date(value).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw" });
   const money = (value: unknown) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
-  let assignedPickupPlace = String(rental.pickup_place || "").trim();
-  if (rental.pickup_location_id) {
-    const { data: pickupLocation, error: pickupLocationError } = await admin
-      .from("pickup_locations").select("address").eq("id", rental.pickup_location_id).maybeSingle();
-    if (pickupLocationError) throw new Error("Nie udało się odczytać lokalizacji odbioru: " + describeEmailError(pickupLocationError));
-    if (pickupLocation?.address) {
-      assignedPickupPlace = String(pickupLocation.address).trim();
+  const pickupAddressUsedByTemplate = /{{\s*pickup_place\s*}}/i.test(template.html_body);
+  let assignedPickupPlace = "";
+  let pickupLocation: { id?: string; name?: string; address?: string } | null = null;
+  if (pickupAddressUsedByTemplate) {
+    if (rental.pickup_location_id) {
+      const { data, error: pickupLocationError } = await admin
+        .from("pickup_locations")
+        .select("id,name,address")
+        .eq("id", rental.pickup_location_id)
+        .maybeSingle();
+      if (pickupLocationError) {
+        throw new Error("Nie udało się odczytać wybranej lokalizacji odbioru: " + describeEmailError(pickupLocationError));
+      }
+      pickupLocation = data;
     }
+    assignedPickupPlace = resolveRentalPickupPlace(rental, pickupLocation);
+    console.info(JSON.stringify({
+      event: "RENTAL_EMAIL_PICKUP_ADDRESS_RESOLVED",
+      rental_id: rentalId,
+      template_code: code,
+      pickup_location_id: rental.pickup_location_id || null,
+      pickup_location_name: pickupLocation?.name || null,
+      address_source: rental.pickup_location_id ? "pickup_locations" : "rental_inquiries.pickup_place",
+      stored_snapshot_matches_location: rental.pickup_location_id
+        ? String(rental.pickup_place || "").trim() === String(pickupLocation?.address || "").trim()
+        : null,
+    }));
   }
   const vars: Record<string, string> = {
     customer_name: [rental.first_name, rental.last_name].filter(Boolean).join(" "),

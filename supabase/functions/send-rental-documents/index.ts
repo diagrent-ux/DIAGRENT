@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { inspectRentalEmailAttachment, sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
+import { inspectRentalEmailAttachment, sendRentalTemplateEmail, resolveRentalPickupPlace } from "../_shared/rental-emails.ts";
 import { buildRentalDocumentEmailAttachments } from "../_shared/rental-documents-pdf.ts";
 
 const configuredSiteOrigin = (Deno.env.get("SITE_ORIGIN") ?? "").trim().replace(/\/$/, "");
@@ -79,12 +79,10 @@ Deno.serve(async (req) => {
       .select("full_name,postal_address,email,phone").eq("id", 1).maybeSingle();
     if (lessorError) throw lessorError;
     const { data: pickupLocation, error: pickupLocationError } = rental.pickup_location_id
-      ? await admin.from("pickup_locations").select("address").eq("id", rental.pickup_location_id).maybeSingle()
+      ? await admin.from("pickup_locations").select("id,name,address").eq("id", rental.pickup_location_id).maybeSingle()
       : { data: null, error: null };
     if (pickupLocationError) throw pickupLocationError;
-    const assignedPickupPlace = pickupLocation?.address
-      ? String(pickupLocation.address).trim()
-      : String(rental.pickup_place || "Miejsce odbioru zostanie ustalone indywidualnie.");
+    const assignedPickupPlace = resolveRentalPickupPlace(rental, pickupLocation);
     const documentData = {
       ...(data.document_data && typeof data.document_data === "object" ? data.document_data : {}),
       place: assignedPickupPlace,
