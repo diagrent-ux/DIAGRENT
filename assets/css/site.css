@@ -600,3 +600,19 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
   margin-top:auto!important;
   flex-shrink:0;
 }
+
+
+/* Karty produktów: ceny i kaucje zaczynają się na wspólnej wysokości. */
+.product-card-main{
+  flex:1 1 auto;
+  min-height:0;
+}
+.product-card-prices{
+  flex-shrink:0;
+  align-items:flex-start;
+}
+.product-card-prices>div{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+}
