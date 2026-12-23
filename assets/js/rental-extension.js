@@ -49,6 +49,31 @@
     const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value || "");
     return match ? { date: match[1], time: match[2], minutes: Number(match[2]) * 60 + Number(match[3]) } : null;
   };
+  const warsawParts = (instant) => {
+    const date = new Date(instant);
+    if (!Number.isFinite(date.getTime())) return null;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Warsaw",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(date);
+    const part = (type) => parts.find((item) => item.type === type)?.value || "";
+    const year = part("year"), month = part("month"), day = part("day");
+    const hour = part("hour"), minute = part("minute");
+    if (![year, month, day, hour, minute].every(Boolean)) return null;
+    return {
+      date: year + "-" + month + "-" + day,
+      time: hour + ":" + minute,
+      minutes: Number(hour) * 60 + Number(minute),
+    };
+  };
+  const addDaysToKey = (key, days) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+    if (!match) return "";
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
+    const pad = (value) => String(value).padStart(2, "0");
+    return date.getUTCFullYear() + "-" + pad(date.getUTCMonth() + 1) + "-" + pad(date.getUTCDate());
+  };
   const rentalDays = (start, end) => Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
   const dayLabel = (days) => {
     const value = Number(days);
@@ -200,7 +225,7 @@
       const [hour, minute] = String(value || "").split(":").map(Number);
       return hour * 60 + minute;
     };
-    const baseParts = () => parseInputParts(toLocalInput(rental.end_at));
+    const baseParts = () => warsawParts(rental.end_at);
     const minKey = () => {
       const today = businessNow().date;
       const base = baseParts()?.date || today;
@@ -220,12 +245,19 @@
       const base = baseParts();
       const minimum = key === base?.date ? base.minutes : -1;
       const currentDayMinimum = key === now.date ? now.minutes : -1;
-      const result = [];
+      const candidates = new Set();
       for (let minute = from; minute <= until; minute += 30) {
         if (minute <= minimum || minute <= currentDayMinimum) continue;
-        result.push(pad(Math.floor(minute / 60)) + ":" + pad(minute % 60));
+        candidates.add(minute);
       }
-      return result;
+      // Preserve the original return hour on later days, even when it is not
+      // aligned to the standard 30-minute slots (e.g. 13:28).
+      if (base && key > base.date && base.minutes >= from && base.minutes <= until &&
+          !(key === now.date && base.minutes <= now.minutes)) {
+        candidates.add(base.minutes);
+      }
+      return Array.from(candidates).sort((a, b) => a - b)
+        .map((minute) => pad(Math.floor(minute / 60)) + ":" + pad(minute % 60));
     };
     const updateTrigger = () => {
       const current = parseInputParts(input.value);
@@ -233,9 +265,15 @@
         triggerValue.textContent = "Wybierz datę i godzinę";
         trigger.classList.remove("has-value");
       } else {
+        const selectedDate = fromKey(current.date);
+        if (!selectedDate) {
+          triggerValue.textContent = "Wybierz datę i godzinę";
+          trigger.classList.remove("has-value");
+          return;
+        }
         triggerValue.textContent = new Intl.DateTimeFormat("pl-PL", {
           weekday: "short", day: "2-digit", month: "short", year: "numeric",
-        }).format(fromKey(current.date)) + " · " + current.time;
+        }).format(selectedDate) + " · " + current.time;
         trigger.classList.add("has-value");
       }
     };
@@ -337,19 +375,17 @@
     }
     function firstDefaultSlot() {
       const base = baseParts();
-      if (!base) return null;
-      const target = new Date(base.date + "T" + base.time);
-      target.setDate(target.getDate() + 1);
-      const targetDate = localKey(target);
-      const targetMinutes = target.getHours() * 60 + target.getMinutes();
-      const start = fromKey(targetDate);
-      for (let offset = 0; offset < 45; offset++) {
-        const day = new Date(start);
-        day.setDate(day.getDate() + offset);
-        const key = localKey(day);
+      if (!base) return "";
+      // First preference: the next calendar day after the original return date,
+      // at exactly the same local business time.
+      for (let offset = 1; offset <= 45; offset++) {
+        const key = addDaysToKey(base.date, offset);
         const slots = slotsFor(key);
-        const chosen = offset === 0 ? slots.find((time) => timeToMinutes(time) >= targetMinutes) : slots[0];
-        if (chosen) return key + "T" + chosen;
+        if (!slots.length) continue;
+        const sameTime = slots.find((time) => timeToMinutes(time) === base.minutes);
+        if (sameTime) return key + "T" + sameTime;
+        const laterTime = slots.find((time) => timeToMinutes(time) >= base.minutes);
+        return key + "T" + (laterTime || slots[0]);
       }
       return "";
     }
@@ -485,6 +521,9 @@
       latestRequest = data.latest_request;
       pending = Boolean(data.pending);
       $("ext-product").textContent = rental.product_name || "Sprzęt DIAGRENT";
+      $("ext-current-end").textContent = dateTime(rental.end_at);
+      $("ext-current-price").textContent = money(rental.total_price);
+      $("ext-current-days").textContent = dayLabel(Number(rental.rental_days));
       $("ext-content").classList.remove("hidden");
       $("ext-status").classList.add("hidden");
       calendarPicker = createRentalCalendarPicker($("ext-end"));
