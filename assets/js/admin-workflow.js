@@ -137,8 +137,10 @@ async function loadWorkflowPickupLocations(){
 }
 function pickupEditorHtml(x){
  const locations=window.__diagrentPickupLocations||[];
- const options=locations.map(l=>'<option value="'+esc(l.id)+'" '+(String(l.id)===String(x.pickup_location_id||'')?'selected':'')+'>'+esc(l.name)+(l.is_default?' (domyślna)':'')+'</option>').join('');
- return '<div class="wf-pickup"><label>Miejsce odbioru<select id="wf-pickup-select"><option value="">Własne / ustalane indywidualnie</option>'+options+'</select></label><label>Adres zapisany dla tego wynajmu<input id="wf-pickup-place" maxlength="500" value="'+esc(x.pickup_place||'')+'" placeholder="Wpisz miejsce odbioru"></label><button class="btn secondary" data-action="save-pickup-location" data-id="'+esc(x.id)+'">Zapisz miejsce odbioru</button></div>';
+ const selectedLocation=locations.find(l=>String(l.id)===String(x.pickup_location_id||''));
+ const currentPlace=selectedLocation?.address||x.pickup_place||'';
+ const options=locations.map(l=>'<option value="'+esc(l.id)+'" data-address="'+esc(l.address)+'" '+(String(l.id)===String(x.pickup_location_id||'')?'selected':'')+'>'+esc(l.name)+(l.is_default?' (domyślna)':'')+'</option>').join('');
+ return '<div class="wf-pickup"><label>Miejsce odbioru<select id="wf-pickup-select"><option value="">Własne / ustalane indywidualnie</option>'+options+'</select></label><label>Adres zapisany dla tego wynajmu<input id="wf-pickup-place" maxlength="500" value="'+esc(currentPlace)+'" placeholder="Wybierz lokalizację lub wpisz własne miejsce"></label><button class="btn secondary" data-action="save-pickup-location" data-id="'+esc(x.id)+'">Zapisz miejsce odbioru</button></div>';
 }
 let manualProductsCache=[];
 function localDateTimeValue(value){
@@ -156,7 +158,7 @@ async function loadManualOrderOptions(){
   manualProductsCache=productsResult.data||[];
   $('wf-manual-product').innerHTML='<option value="">— wybierz produkt —</option>'+manualProductsCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
   const def=locations.find(x=>x.is_default);
-  $('wf-manual-pickup').innerHTML='<option value="">Domyślna lokalizacja'+(def?' — '+esc(def.name):' / ustalana indywidualnie')+'</option>'+locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+(x.is_default?' (domyślna)':'')+'</option>').join('');
+  $('wf-manual-pickup').innerHTML='<option value="">Domyślna lokalizacja'+(def?' — '+esc(def.name):' / ustalana indywidualnie')+'</option>'+locations.map(x=>'<option value="'+esc(x.id)+'" data-address="'+esc(x.address)+'">'+esc(x.name)+(x.is_default?' (domyślna)':'')+'</option>').join('');
   if(def)$('wf-manual-pickup').value=def.id;
   const start=new Date(Date.now()+3600000),end=new Date(start.getTime()+86400000);
   $('wf-manual-start').value=localDateTimeValue(start);$('wf-manual-end').value=localDateTimeValue(end);
@@ -232,14 +234,17 @@ async function action(e){
  const run=(selector)=>{const target=findButton(selector,id);if(!target){alert('Nie znaleziono akcji w panelu. Odśwież dane i spróbuj ponownie.');return false;}target.click();return true;};
  switch(b.dataset.action){
  case 'save-pickup-location':{
-  const locationId=$('wf-pickup-select')?.value||null,place=$('wf-pickup-place')?.value.trim()||'';
-  if(!place){alert('Podaj miejsce odbioru lub wybierz lokalizację.');break;}
+  const locationId=$('wf-pickup-select')?.value||null;
+  const selectedLocation=(window.__diagrentPickupLocations||[]).find(l=>String(l.id)===String(locationId||''));
+  const place=selectedLocation?.address||$('wf-pickup-place')?.value.trim()||'';
+  if(locationId&&!selectedLocation){alert('Nie udało się odnaleźć wybranej lokalizacji. Odśwież Centrum obsługi i spróbuj ponownie.');break;}
+  if(!place){alert('Wybierz lokalizację albo wpisz własne miejsce odbioru.');break;}
   b.disabled=true;b.textContent='Zapisywanie…';
   try{
    const {error}=await window.diagrentSupabase.from('rental_inquiries').update({pickup_location_id:locationId,pickup_place:place}).eq('id',id);
    if(error)throw error;
    x.pickup_location_id=locationId;x.pickup_place=place;
-   alert('Zapisano miejsce odbioru dla tego wynajmu.');
+   alert('Zapisano miejsce odbioru dla tego wynajmu. Dokumenty będą pobierały adres z przypisanej lokalizacji.');
    render();
   }catch(err){alert('Nie udało się zmienić lokalizacji: '+(err.message||err));b.disabled=false;b.textContent='Zapisz miejsce odbioru';}
   break;
@@ -261,5 +266,18 @@ async function action(e){
  }
  setTimeout(render,800);
 }
+document.addEventListener('change',event=>{
+ if(event.target?.id==='wf-pickup-select'){
+  const option=event.target.selectedOptions?.[0];
+  const input=$('wf-pickup-place');
+  if(input)input.value=option?.dataset.address||'';
+ }
+ if(event.target?.id==='wf-manual-pickup'){
+  const option=event.target.selectedOptions?.[0];
+  const input=$('wf-manual-pickup-place');
+  if(input&&event.target.value)input.value=option?.dataset.address||'';
+  else if(input)input.value='';
+ }
+});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
