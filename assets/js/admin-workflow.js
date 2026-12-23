@@ -343,21 +343,15 @@ async function saveWorkflowPayment(x,button){
  if(button){button.disabled=true;button.textContent='Zapisywanie…';}
  paymentFeedback={id:String(x.id),text:'Zapisywanie rozliczenia w bazie…',kind:'warning'};
  try{
-  const recordedAt=new Date().toISOString();
-  const {data:saved,error}=await window.diagrentSupabase
-   .from('rental_inquiries')
-   .update({
-    payment_method:method,
-    payment_amount:amount,
-    payment_date:paymentDate,
-    customer_type:customerType,
-    payment_recorded_at:recordedAt
-   })
-   .eq('id',x.id)
-   .select('id,payment_method,payment_amount,payment_date,payment_recorded_at,customer_type')
-   .single();
+  const {data:saved,error}=await window.diagrentSupabase.rpc('save_rental_payment',{
+   p_inquiry_id:x.id,
+   p_payment_method:method,
+   p_payment_amount:amount,
+   p_payment_date:paymentDate,
+   p_customer_type:customerType
+  });
   if(error)throw error;
-  if(!saved?.payment_recorded_at||saved.id!==x.id)throw new Error('Baza nie potwierdziła zapisu rozliczenia. Odśwież dane i spróbuj ponownie.');
+  if(!saved?.payment_recorded_at||String(saved.id)!==String(x.id))throw new Error('Baza nie potwierdziła zapisu rozliczenia. Odśwież dane i spróbuj ponownie.');
   Object.assign(x,saved);
   const cached=rows().find(item=>String(item.id)===String(x.id));
   if(cached)Object.assign(cached,saved);
