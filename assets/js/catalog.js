@@ -92,11 +92,13 @@
       const image = imageUrl
         ? '<img class="product-card-image" src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">'
         : '<div class="product-placeholder product-card-image">🔧</div>';
+      const imageColumn = '<div class="product-card-visual">' + image +
+        (product.unavailableToday ? '<p class="product-unavailable-status product-unavailable-status--card" role="status">Produkt niedostępny</p>' : '') +
+        '</div>';
       return '<article class="card product-card" data-product-id="' + esc(product.id) + '">' +
-        '<div class="product-card-main">' + image + '<div class="product-card-content">' +
+        '<div class="product-card-main">' + imageColumn + '<div class="product-card-content">' +
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 class="product-card-title"><a href="' + esc(productPageUrl(product)) + '" aria-label="Zobacz szczegóły: ' + esc(product.name) + '">' + esc(product.name) + '</a></h2>' +
-        (product.unavailableToday ? '<p class="product-unavailable-status" role="status">● Produkt niedostępny</p>' : '') +
         (product.description ? '<p class="product-description-text">' + esc(product.description) + '</p>' : '') +
         '</div></div>' +
         '<div class="product-card-prices">' +
