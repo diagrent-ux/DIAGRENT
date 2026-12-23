@@ -668,6 +668,43 @@
   // Some Android datetime-local pickers dispatch blur/change in a different order.
   start?.addEventListener("blur", validateRentalTimes);
   end?.addEventListener("blur", validateRentalTimes);
+  let rentalBlockedDays = new Set();
+  let rentalBlockedProductId = null;
+  let rentalBlockedDaysLoading = false;
+  async function loadRentalBlockedDays(productId) {
+    const id = String(productId || "");
+    if (!id) {
+      rentalBlockedDays = new Set();
+      rentalBlockedProductId = null;
+      rentalCalendarPickers.forEach(picker => picker.refresh());
+      return;
+    }
+    if (rentalBlockedProductId === id && rentalBlockedDaysLoading) return;
+    rentalBlockedProductId = id;
+    rentalBlockedDaysLoading = true;
+    rentalBlockedDays = new Set();
+    rentalCalendarPickers.forEach(picker => picker.refresh());
+    try {
+      const from = businessNow().date;
+      const untilDate = new Date(from + "T12:00:00");
+      untilDate.setMonth(untilDate.getMonth() + 18);
+      const until = untilDate.getFullYear() + "-" + String(untilDate.getMonth() + 1).padStart(2, "0") + "-" + String(untilDate.getDate()).padStart(2, "0");
+      const { data, error } = await db.rpc("get_public_rental_blocked_days", {
+        p_product_id: id, p_from: from, p_until: until, p_exclude_inquiry_id: null
+      });
+      if (error) throw error;
+      if (String(selectedProduct()?.id || "") !== id) return;
+      rentalBlockedDays = new Set((data || []).map(row => String(row.blocked_day).slice(0, 10)));
+    } catch (error) {
+      console.error("DIAGRENT blocked rental days could not be loaded", error);
+      // The server-side availability check and database trigger remain authoritative.
+    } finally {
+      if (String(selectedProduct()?.id || "") === id) {
+        rentalBlockedDaysLoading = false;
+        rentalCalendarPickers.forEach(picker => picker.refresh());
+      }
+    }
+  }
   function createRentalCalendarPicker(input, kind, label) {
     if (!input || input.dataset.calendarPickerReady === "true") return null;
     const field = input.closest(".field");
@@ -739,13 +776,20 @@
     };
     const minKey = () => {
       const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
-      return pickup && pickup.date > today ? pickup.date : today;
+      if (pickup) {
+        const pickupDate = fromKey(pickup.date);
+        pickupDate.setDate(pickupDate.getDate() + 1);
+        const nextDay = keyOf(pickupDate);
+        return nextDay > today ? nextDay : today;
+      }
+      return today;
     };
     const slotsFor = key => {
       const cfg = configFor(key);
       if (!rentalWeeklyHoursLoaded || !cfg?.is_open) return [];
       const from = timeToMinutes(cfg.opens_at), until = timeToMinutes(cfg.closes_at);
       if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
+      if (rentalBlockedDaysLoading || rentalBlockedDays.has(key)) return [];
       const pickup = kind === "return" ? parts(start) : null;
       const now = businessNow();
       const result = [];
@@ -782,7 +826,8 @@
       const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
       for (let d = 1; d <= count; d++) {
         const date = new Date(year, month, d, 12), key = keyOf(date), cfg = configFor(key);
-        const closed = rentalWeeklyHoursLoaded && (!cfg || !cfg.is_open);
+        const blocked = rentalBlockedDaysLoading || rentalBlockedDays.has(key);
+        const closed = (rentalWeeklyHoursLoaded && (!cfg || !cfg.is_open)) || blocked;
         const button = document.createElement("button");
         button.type = "button"; button.className = "rental-calendar-day"; button.textContent = String(d);
         button.setAttribute("aria-label", dateFormatter.format(date));
@@ -790,7 +835,7 @@
         if (key === today) button.classList.add("is-today");
         if (key === pickedDate) button.classList.add("is-selected");
         if (closed) button.classList.add("is-closed");
-        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || Boolean(pickup && key < pickup.date);
+        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || Boolean(pickup && key <= pickup.date);
         button.addEventListener("click", () => { pickedDate = key; if (!slotsFor(key).includes(pickedTime)) pickedTime = ""; render(); });
         daysEl.appendChild(button);
       }
@@ -859,6 +904,7 @@
   const returnCalendar = createRentalCalendarPicker(end, "return", "Zwrotu");
   if (pickupCalendar) rentalCalendarPickers.push(pickupCalendar);
   if (returnCalendar) rentalCalendarPickers.push(returnCalendar);
+  if (selectedProduct()?.id) loadRentalBlockedDays(selectedProduct().id);
   const couponInput = document.getElementById("rental-coupon-code");
   const couponButton = document.getElementById("apply-rental-coupon");
   const couponStatus = document.getElementById("rental-coupon-message");
@@ -927,6 +973,7 @@
       catalogSelectedProduct = null;
     }
     calculate();
+    loadRentalBlockedDays(pendingRentalProductId);
     checkRentalAvailability(true);
   });
 
