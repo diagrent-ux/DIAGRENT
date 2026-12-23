@@ -260,7 +260,7 @@
     target.innerHTML =
       '<div class="product-detail-heading">' + categoryHtml +
         '<h1>' + escapeHtml(product.name) + '</h1>' +
-        (unavailableToday ? '<p class="product-unavailable-status" role="status">● Produkt niedostępny</p>' : '') +
+        (unavailableToday ? '<p class="product-unavailable-status" role="status">Produkt niedostępny</p>' : '') +
         '<p>Wynajem sprzętu w Grodzisku Wielkopolskim i okolicach.</p>' +
       '</div>' +
       '<div class="product-detail-grid">' +
