@@ -429,7 +429,8 @@ td,th{border-bottom:1px solid #eee8e0}
 const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hidden',!on), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), date=s=>s?new Date(s).toLocaleString('pl-PL'):'—', money=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
 if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);return;} 
 const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);window.diagrentSupabase=db; 
-let noticeTimer=null;\nfunction notice(msg,ok=true){const el=$('message');if(noticeTimer)clearTimeout(noticeTimer);el.textContent=msg;el.className=ok?'success':'error';show(el,true);el.setAttribute('role',ok?'status':'alert');noticeTimer=setTimeout(()=>{show(el,false);noticeTimer=null;},5000);}
+let noticeTimer=null;
+function notice(msg,ok=true){const el=$('message');if(noticeTimer)clearTimeout(noticeTimer);el.textContent=msg;el.className=ok?'success':'error';show(el,true);el.setAttribute('role',ok?'status':'alert');noticeTimer=setTimeout(()=>{show(el,false);noticeTimer=null;},5000);}
 function fileStatus(id,message,state='info'){
  const el=$(id);if(!el)return;
  el.textContent=message;
