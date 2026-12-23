@@ -194,6 +194,12 @@
     window.addEventListener("diagrent:rentals-refreshed", () => loadRequests().catch(() => {}));
     return true;
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { if (!init()) window.setTimeout(init, 500); });
-  else if (!init()) window.setTimeout(init, 500);
+  let bootAttempts = 0;
+  function boot() {
+    if (init()) return;
+    bootAttempts += 1;
+    if (bootAttempts < 30) window.setTimeout(boot, 500);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
