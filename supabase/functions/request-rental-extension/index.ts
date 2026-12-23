@@ -27,13 +27,18 @@ function calculateAdditionalPrice(
   newDays: number,
   dailyPrice: number,
   product: ProductPricing,
+  couponDiscountPercent: number | null,
 ): number {
   let total = 0;
   for (let day = currentDays + 1; day <= newDays; day++) {
-    const discount = day === 1 ? 0
-      : day === 2 ? Number(product.day2_discount_percent ?? 10)
-      : day === 3 ? Number(product.day3_discount_percent ?? 20)
-      : Number(product.day4plus_discount_percent ?? 30);
+    // When the original booking has a promo code, apply that full coupon
+    // to added days and do not stack the long-rental tier discount.
+    const discount = couponDiscountPercent && couponDiscountPercent > 0
+      ? couponDiscountPercent
+      : day === 1 ? 0
+        : day === 2 ? Number(product.day2_discount_percent ?? 10)
+        : day === 3 ? Number(product.day3_discount_percent ?? 20)
+        : Number(product.day4plus_discount_percent ?? 30);
     total += dailyPrice * (1 - discount / 100);
   }
   return roundMoney(total);
@@ -206,7 +211,11 @@ Deno.serve(async (req) => {
     // Keep the already agreed rental price intact. Charge only the extra billed days,
     // using the same declining daily discounts as the normal rental price list.
     const additionalPrice = calculateAdditionalPrice(
-      currentDays, newDays, Number(rental.daily_price), product,
+      currentDays,
+      newDays,
+      Number(rental.daily_price),
+      product,
+      rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent),
     );
     const proposedTotal = roundMoney(Number(rental.total_price) + additionalPrice);
 
