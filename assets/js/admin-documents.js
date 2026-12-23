@@ -38,9 +38,9 @@ async function loadRental(){
  let pickupPlace=String(x.pickup_place||'').trim();
  if(x.pickup_location_id){
   try{
-   const {data,error}=await window.diagrentSupabase.from('pickup_locations').select('name,address').eq('id',x.pickup_location_id).maybeSingle();
+   const {data,error}=await window.diagrentSupabase.from('pickup_locations').select('address').eq('id',x.pickup_location_id).maybeSingle();
    if(error)throw error;
-   if(data)pickupPlace=[data.name,data.address].filter(Boolean).join(' — ');
+   if(data?.address)pickupPlace=String(data.address).trim();
   }catch(error){
    console.warn('DIAGRENT — nie udało się odczytać przypisanej lokalizacji odbioru:',error);
    $('doc-status').textContent='Nie udało się odczytać aktualnego adresu lokalizacji. Użyto adresu zapisanego przy wynajmie.';
@@ -129,7 +129,7 @@ function generate(){
 function emailDraft(){
  const email=v('doc-customer-email');if(!email){$('doc-status').textContent='Wpisz adres e-mail klienta.';return;}
  const d=readData(),subject='Dokumenty dotyczące wynajmu sprzętu DIAGRENT';
- const body='Dzień dobry,\n\nprzekazuję dokumenty informacyjne dotyczące wynajmu sprzętu DIAGRENT. W załączeniu należy umieścić zapisany pakiet PDF (regulamin, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia, formularz reklamacyjny oraz zgłoszenie awarii lub uszkodzenia). Instrukcja producenta jest dołączana osobno, jeżeli została przypisana do produktu.\n\nSprzęt: '+(d.product||'—')+'\nTermin: '+dt(d.start)+' – '+dt(d.end)+'\nCzynsz: '+money(d.price)+'\nKaucja: '+money(d.deposit)+'\nMiejsce odbioru i zwrotu: Grodzisk Wielkopolski; dokładny adres przekażemy indywidualnie.\n\nUmowa najmu i protokół wydania/zwrotu zostaną przygotowane do podpisu przy wydaniu sprzętu. Prosimy o zapoznanie się z załączonymi informacjami przed odbiorem.\n\nDIAGRENT\n'+(d.email||'')+'\n'+(d.phone||'')+'\n\nTa wiadomość robocza nie dodaje plików automatycznie — przed wysłaniem dołącz wskazany pakiet PDF.';
+ const body='Dzień dobry,\n\nprzekazuję dokumenty informacyjne dotyczące wynajmu sprzętu DIAGRENT. W załączeniu należy umieścić zapisany pakiet PDF (regulamin, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia, formularz reklamacyjny oraz zgłoszenie awarii lub uszkodzenia). Instrukcja producenta jest dołączana osobno, jeżeli została przypisana do produktu.\n\nSprzęt: '+(d.product||'—')+'\nTermin: '+dt(d.start)+' – '+dt(d.end)+'\nCzynsz: '+money(d.price)+'\nKaucja: '+money(d.deposit)+'\nMiejsce odbioru i zwrotu: '+(d.place||'Adres zostanie ustalony indywidualnie')+'.\n\nUmowa najmu i protokół wydania/zwrotu zostaną przygotowane do podpisu przy wydaniu sprzętu. Prosimy o zapoznanie się z załączonymi informacjami przed odbiorem.\n\nDIAGRENT\n'+(d.email||'')+'\n'+(d.phone||'')+'\n\nTa wiadomość robocza nie dodaje plików automatycznie — przed wysłaniem dołącz wskazany pakiet PDF.';
  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
 }
 function openForRental(id){fillRentals(false);const select=$('doc-rental-select');if(!select)return;select.value=String(id);loadRental();document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-documents'));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='workflow'));$('doc-status').textContent='Dane wybranego wynajmu zostały wczytane. Uzupełnij brakujące informacje i przygotuj pakiet.';}

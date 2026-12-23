@@ -42,11 +42,11 @@ Deno.serve(async (req) => {
             const productName=(inquiry.products as {name:string}|null)?.name??"Sprzęt DIAGRENT";
             const {data:lessor}=await admin.from("lessor_settings").select("postal_address,phone,email").eq("id",1).maybeSingle();
             const {data:pickupLocation,error:pickupLocationError}=inquiry.pickup_location_id
-              ? await admin.from("pickup_locations").select("name,address").eq("id",inquiry.pickup_location_id).maybeSingle()
+              ? await admin.from("pickup_locations").select("address").eq("id",inquiry.pickup_location_id).maybeSingle()
               : {data:null,error:null};
             if(pickupLocationError)throw pickupLocationError;
             const pickupPlace=pickupLocation?.address
-              ? [pickupLocation.name,pickupLocation.address].filter(Boolean).join(" — ")
+              ? String(pickupLocation.address).trim()
               : String(inquiry.pickup_place||"Adres odbioru zostanie ustalony indywidualnie.");
             const customerStreetNumber=[inquiry.house_number,inquiry.apartment_number].filter(Boolean).join("/");
             const customerAddress=[inquiry.street,customerStreetNumber].filter(Boolean).join(" ")+(inquiry.city?", "+inquiry.city:"");

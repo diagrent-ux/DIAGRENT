@@ -1284,11 +1284,11 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   const dailyRate=Number(x.daily_price??product?.daily_price??0);
   const lateReturnDailyFee=dailyRate*2;
   const {data:pickupLocation,error:pickupLocationError}=x.pickup_location_id
-   ? await db.from('pickup_locations').select('name,address').eq('id',x.pickup_location_id).maybeSingle()
+   ? await db.from('pickup_locations').select('address').eq('id',x.pickup_location_id).maybeSingle()
    : {data:null,error:null};
   if(pickupLocationError)throw pickupLocationError;
   const pickupPlace=pickupLocation
-   ? String(pickupLocation.name+' — '+pickupLocation.address).trim()
+   ? String(pickupLocation.address||'').trim()
    : String(x.pickup_place||'').trim()||'Miejsce ustalane indywidualnie';
   
   const deposit=Number(product?.deposit??x.deposit??0);
@@ -1327,7 +1327,7 @@ async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false
    db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id}),
    db.from('products').select('name,daily_price,deposit').eq('id',x.product_id).maybeSingle(),
    x.pickup_location_id
-    ? db.from('pickup_locations').select('name,address').eq('id',x.pickup_location_id).maybeSingle()
+    ? db.from('pickup_locations').select('address').eq('id',x.pickup_location_id).maybeSingle()
     : Promise.resolve({data:null,error:null})
   ]);
   if(protocolError)throw protocolError;
@@ -1347,7 +1347,7 @@ async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false
   const productTitle=product?.name||productName||'Sprzęt';
   const deposit=Number(product?.deposit??x.deposit??0);
   const field=(label,value='')=>'<div class="field"><small>'+label+'</small><b>'+esc(value||'')+'</b></div>';
-  const pickupPlace=pickupLocation?.address ? String((pickupLocation.name?pickupLocation.name+' — ':'')+pickupLocation.address) : String(x.pickup_place||'').trim()||'Miejsce ustalane indywidualnie';
+  const pickupPlace=pickupLocation?.address ? String(pickupLocation.address).trim() : String(x.pickup_place||'').trim()||'Miejsce ustalane indywidualnie';
   const htmlDoc='<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Protokół '+esc(protocolNumber)+'</title><style>'+
   '@page{size:A4;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:11px Arial;color:#222;line-height:1.35}#pdf-document{display:block;width:186mm;max-width:100%;margin:0 auto;background:#fff}.top{display:flex;justify-content:space-between;border-bottom:3px solid #ed922f;padding-bottom:8px}.top h1{margin:0;font-size:23px}.muted,small{color:#666}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.field{border-bottom:1px solid #aaa;padding:4px 0;min-height:28px}.field small{display:block;font-size:9px}.field b{font-size:11px}h2{font-size:14px;border-bottom:1px solid #999;padding-bottom:4px;margin:12px 0 7px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}.check{border:1px solid #bbb;padding:8px}.blank{height:25px;border-bottom:1px solid #aaa}.notes{height:42px;border:1px solid #aaa;margin:4px 0 8px}.signs{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px}.sign{border-top:1px solid #333;text-align:center;padding-top:5px;margin-top:22px;font-size:9px}.foot{border-top:1px solid #ccc;margin-top:12px;padding-top:6px;font-size:9px;color:#666}button{padding:10px 16px;background:#ed922f;color:white;border:0;border-radius:6px;font-weight:bold}@media print{button{display:none}}</style></head><body>'+
   '<main id="pdf-document"><div class="top"><div><h1>DIAGRENT</h1><span class="muted">Wynajem sprzętu · Grodzisk Wielkopolski</span></div><div style="text-align:right">PROTOKÓŁ WYDANIA I ZWROTU<br>Nr: '+esc(protocolNumber)+'<br>Umowa: '+esc(contractNumber)+'<br>'+esc(new Date().toLocaleString('pl-PL'))+'</div></div>'+

@@ -319,10 +319,10 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   let assignedPickupPlace = String(rental.pickup_place || "").trim();
   if (rental.pickup_location_id) {
     const { data: pickupLocation, error: pickupLocationError } = await admin
-      .from("pickup_locations").select("name,address").eq("id", rental.pickup_location_id).maybeSingle();
+      .from("pickup_locations").select("address").eq("id", rental.pickup_location_id).maybeSingle();
     if (pickupLocationError) throw new Error("Nie udało się odczytać lokalizacji odbioru: " + describeEmailError(pickupLocationError));
     if (pickupLocation?.address) {
-      assignedPickupPlace = [pickupLocation.name, pickupLocation.address].filter(Boolean).join(" — ");
+      assignedPickupPlace = String(pickupLocation.address).trim();
     }
   }
   const vars: Record<string, string> = {
