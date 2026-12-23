@@ -670,6 +670,11 @@
   end?.addEventListener("blur", validateRentalTimes);
   let rentalBlockedDays = new Set();
   let rentalBlockedProductId = null;
+  const rentalBusinessDate = () => {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const part = type => parts.find(item => item.type === type)?.value || "00";
+    return part("year") + "-" + part("month") + "-" + part("day");
+  };
   let rentalBlockedDaysLoading = false;
   async function loadRentalBlockedDays(productId) {
     const id = String(productId || "");
@@ -685,7 +690,7 @@
     rentalBlockedDays = new Set();
     rentalCalendarPickers.forEach(picker => picker.refresh());
     try {
-      const from = businessNow().date;
+      const from = rentalBusinessDate();
       const untilDate = new Date(from + "T12:00:00");
       untilDate.setMonth(untilDate.getMonth() + 18);
       const until = untilDate.getFullYear() + "-" + String(untilDate.getMonth() + 1).padStart(2, "0") + "-" + String(untilDate.getDate()).padStart(2, "0");
