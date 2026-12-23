@@ -43,7 +43,32 @@
       return;
     }
     categories = !categoryResult.error && Array.isArray(categoryResult.data) ? categoryResult.data.map(item => item.name) : [];
-    const normalized = (data || []).map(product => ({ ...product, displayCategory: String(product.category || "").trim() || "Pozostały sprzęt" }));
+    const todayParts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date()).reduce((result, part) => {
+      if (part.type !== "literal") result[part.type] = part.value;
+      return result;
+    }, {});
+    const todayWarsaw = todayParts.year + "-" + todayParts.month + "-" + todayParts.day;
+    const productsWithStatus = await Promise.all((data || []).map(async product => {
+      try {
+        const { data: blockedDays, error: availabilityError } = await db.rpc("get_public_rental_blocked_days", {
+          p_product_id: product.id,
+          p_from: todayWarsaw,
+          p_until: todayWarsaw
+        });
+        return {
+          ...product,
+          unavailableToday: !availabilityError && Array.isArray(blockedDays) && blockedDays.length > 0
+        };
+      } catch (_) {
+        return { ...product, unavailableToday: false };
+      }
+    }));
+    const normalized = productsWithStatus.map(product => ({
+      ...product,
+      displayCategory: String(product.category || "").trim() || "Pozostały sprzęt"
+    }));
     if (!categories.length) categories = Array.from(new Set(normalized.map(product => product.displayCategory))).sort((a,b) => a.localeCompare(b, "pl"));
     const filter = document.getElementById("catalog-filters");
     const countFor = category => category === "all" ? normalized.length : normalized.filter(product => product.displayCategory === category).length;
@@ -71,6 +96,7 @@
         '<div class="product-card-main">' + image + '<div class="product-card-content">' +
         '<span class="tag">' + esc(product.displayCategory) + '</span>' +
         '<h2 class="product-card-title"><a href="' + esc(productPageUrl(product)) + '" aria-label="Zobacz szczegóły: ' + esc(product.name) + '">' + esc(product.name) + '</a></h2>' +
+        (product.unavailableToday ? '<p class="product-unavailable-status" role="status">● Produkt niedostępny</p>' : '') +
         (product.description ? '<p class="product-description-text">' + esc(product.description) + '</p>' : '') +
         '</div></div>' +
         '<div class="product-card-prices">' +
