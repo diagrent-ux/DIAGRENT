@@ -101,6 +101,7 @@
         apiScript?.removeEventListener("load", check);
         apiScript?.removeEventListener("error", fail);
         window.removeEventListener("load", check);
+        if (error) turnstileReady = null;
         error ? reject(error) : resolve(window.turnstile);
       };
       const check = () => { if (window.turnstile) finish(); };
@@ -218,7 +219,55 @@
       return false;
     });
   }
-  async function requestCaptchaToken(id) {
+  let suggestionCaptchaVisible = false;
+  let suggestionCaptchaWarmupPromise = null;
+  async function showSuggestionCaptchaChallenge() {
+    if (!suggestionForm || suggestionCaptchaVisible) return Boolean(await captchaReady["suggestion-turnstile"]);
+    const id = "suggestion-turnstile";
+    try {
+      if (window.turnstile && captchaWidgets[id] !== undefined) {
+        window.turnstile.remove(captchaWidgets[id]);
+      }
+    } catch (error) {
+      console.warn("Could not replace invisible suggestion CAPTCHA widget:", error);
+    }
+    document.getElementById(id)?.remove();
+    delete captchaWidgets[id];
+    delete captchaReady[id];
+    delete captchaPending[id];
+    delete captchaWaiters[id];
+    captchaTokens[id] = "";
+    captchaIssuedAt[id] = 0;
+    captchaExecution[id] = "";
+    captchaFailures[id] = null;
+    suggestionCaptchaVisible = true;
+    setupCaptcha(suggestionForm, id, "suggestion-form-message", false, false, true);
+    const readyForChallenge = await captchaReady[id];
+    if (readyForChallenge) {
+      message("suggestion-form-message", "Zaznacz pole weryfikacji Cloudflare nad przyciskiem, a następnie wyślij propozycję.", false);
+    } else {
+      suggestionCaptchaVisible = false;
+      message("suggestion-form-message", "Nie udało się załadować zabezpieczenia Cloudflare. Odśwież stronę i spróbuj ponownie.", true);
+    }
+    return Boolean(readyForChallenge);
+  }
+  function warmSuggestionCaptcha() {
+    if (!suggestionForm || suggestionCaptchaWarmupPromise) return suggestionCaptchaWarmupPromise;
+    suggestionCaptchaWarmupPromise = (async () => {
+      const token = await requestCaptchaToken("suggestion-turnstile", 12000);
+      if (!token && !suggestionCaptchaVisible) {
+        await showSuggestionCaptchaChallenge();
+      }
+      return Boolean(token);
+    })().catch(error => {
+      console.warn("DIAGRENT suggestion CAPTCHA warm-up failed:", error);
+      if (!suggestionCaptchaVisible) return showSuggestionCaptchaChallenge();
+      return false;
+    });
+    return suggestionCaptchaWarmupPromise;
+  }
+
+  async function requestCaptchaToken(id, timeoutMs = 30000) {
     const fresh = captchaTokens[id] && Date.now() - (captchaIssuedAt[id] || 0) < RENTAL_CAPTCHA_TOKEN_TTL;
     if (fresh) return captchaTokens[id];
     if (captchaPending[id]) return captchaPending[id];
@@ -243,10 +292,19 @@
       delete captchaFailures[id];
       if (captchaExecution[id] === "render") {
         setCaptchaDiagnostic(id, "waiting-for-visible-verification", { widgetId: String(captchaWidgets[id]) });
-        message(id === "rental-turnstile" ? "rental-form-message" : "rental-coupon-message",
-          id === "rental-turnstile"
-            ? "Wykonaj dodatkową weryfikację nad przyciskiem „Wynajmij”, aby wysłać zapytanie."
-            : "Dokończ weryfikację, aby kontynuować.", false);
+        const visibleMessageId = ({
+          "rental-turnstile": "rental-form-message",
+          "suggestion-turnstile": "suggestion-form-message",
+          "service-turnstile": "service-form-message",
+          "contact-turnstile": "contact-form-message",
+          "coupon-turnstile": "rental-coupon-message"
+        })[id] || "rental-coupon-message";
+        const visibleMessageText = id === "rental-turnstile"
+          ? "Wykonaj krótką weryfikację nad przyciskiem „Wynajmij”, aby wysłać zapytanie."
+          : id === "suggestion-turnstile"
+            ? "Zaznacz pole Cloudflare nad przyciskiem, aby wysłać propozycję sprzętu."
+            : "Dokończ weryfikację, aby kontynuować.";
+        message(visibleMessageId, visibleMessageText, false);
         window.setTimeout(() => {
           if (captchaWaiters[id]) {
             captchaFailures[id] = { type: "timeout" };
@@ -278,7 +336,7 @@
           delete captchaPending[id];
           resolve("");
         }
-      }, 30000);
+      }, Math.max(1000, Number(timeoutMs) || 30000));
     });
     return captchaPending[id];
   }
@@ -287,7 +345,21 @@
     setupCaptcha(rentalForm, "rental-turnstile", "rental-form-message", !rentalStepUpRequired, false, rentalStepUpRequired);
   }
   if (serviceForm) setupCaptcha(serviceForm, "service-turnstile", "service-form-message", true);
-  if (suggestionForm) setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", true);
+  if (suggestionForm) {
+    setupCaptcha(suggestionForm, "suggestion-turnstile", "suggestion-form-message", true);
+    suggestionForm.addEventListener("focusin", warmSuggestionCaptcha, { once: true });
+    if ("IntersectionObserver" in window) {
+      const suggestionCaptchaObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          suggestionCaptchaObserver.disconnect();
+          warmSuggestionCaptcha();
+        }
+      }, { rootMargin: "250px 0px" });
+      suggestionCaptchaObserver.observe(suggestionForm);
+    } else {
+      warmSuggestionCaptcha();
+    }
+  }
   if (contactForm) setupCaptcha(contactForm, "contact-turnstile", "contact-form-message", true);
 
   let rentalSubmitting = false;
@@ -1077,24 +1149,62 @@
     } finally { button.disabled = false; button.textContent = "Wyślij wiadomość →"; }
   });
 
+  let suggestionSubmitting = false;
   suggestionForm?.addEventListener("submit", async event => {
     event.preventDefault();
+    if (suggestionSubmitting) return;
+    suggestionSubmitting = true;
     const button = suggestionForm.querySelector('button[type="submit"]');
     button.disabled = true; button.textContent = "Weryfikacja…";
-    const token = await requestCaptchaToken("suggestion-turnstile");
-    if (!token) { message("suggestion-form-message", "Nie udało się zweryfikować formularza. Spróbuj ponownie.", true); button.disabled = false; button.textContent = "Zaproponuj sprzęt →"; return; }
-    button.textContent = "Wysyłanie…";
-    const data = new FormData(suggestionForm);
-    const payload = { name: String(data.get("name") || "").trim(), email: String(data.get("email") || "").trim(), equipment: String(data.get("equipment") || "").trim(), details: String(data.get("details") || "").trim(), turnstile_token: token };
+    suggestionForm.setAttribute("aria-busy", "true");
     try {
+      let token = await requestCaptchaToken("suggestion-turnstile", 12000);
+      if (!token && !suggestionCaptchaVisible) {
+        await showSuggestionCaptchaChallenge();
+      }
+      // If the invisible check failed during warm-up, wait for the visible
+      // fallback checkbox rather than immediately failing the customer's submit.
+      if (!token && suggestionCaptchaVisible) {
+        token = await requestCaptchaToken("suggestion-turnstile");
+      }
+      if (!token) {
+        const failure = captchaFailures["suggestion-turnstile"] || {};
+        const detail = failure.code ? " (kod Cloudflare: " + failure.code + ")" : "";
+        throw new Error("Nie udało się zweryfikować formularza" + detail + ". Zaznacz pole Cloudflare nad przyciskiem i spróbuj ponownie.");
+      }
+      button.textContent = "Wysyłanie…";
+      const data = new FormData(suggestionForm);
+      const payload = { name: String(data.get("name") || "").trim(), email: String(data.get("email") || "").trim(), equipment: String(data.get("equipment") || "").trim(), details: String(data.get("details") || "").trim(), turnstile_token: token };
       const { data: result, error } = await db.functions.invoke("equipment-suggestion", { body: payload });
       if (error) throw error;
       message("suggestion-form-message", result?.message || "Dziękujemy za propozycję! Weźmiemy ją pod uwagę przy rozwijaniu oferty.");
-      suggestionForm.reset(); resetCaptcha("suggestion-turnstile");
-    } catch (err) {
-      message("suggestion-form-message", err?.message || "Nie udało się wysłać propozycji. Spróbuj ponownie.", true);
+      suggestionForm.reset();
       resetCaptcha("suggestion-turnstile");
-    } finally { button.disabled = false; button.textContent = "Zaproponuj sprzęt →"; }
+      suggestionCaptchaWarmupPromise = null;
+    } catch (err) {
+      let detail = err?.message || "Nie udało się wysłać propozycji. Spróbuj ponownie.";
+      try {
+        const response = err?.context;
+        if (response && typeof response.json === "function") {
+          const body = await response.clone().json();
+          if (body?.error) detail = body.error;
+          else if (body?.message) detail = body.message;
+        }
+      } catch (_) {}
+      if (String(detail).includes("Weryfikacja antyspamowa") && !suggestionCaptchaVisible) {
+        await showSuggestionCaptchaChallenge();
+        detail = "Wymagana jest krótka weryfikacja Cloudflare. Zaznacz pole nad przyciskiem i wyślij propozycję ponownie.";
+      }
+      const status = err?.context?.status ? " (HTTP " + err.context.status + ")" : "";
+      console.error("DIAGRENT equipment suggestion failed", err);
+      message("suggestion-form-message", detail + status, true);
+      resetCaptcha("suggestion-turnstile");
+      suggestionCaptchaWarmupPromise = null;
+    } finally {
+      suggestionSubmitting = false;
+      suggestionForm.removeAttribute("aria-busy");
+      button.disabled = false; button.textContent = "Zaproponuj sprzęt →";
+    }
   });
 
   serviceForm?.addEventListener("submit", async event => {
