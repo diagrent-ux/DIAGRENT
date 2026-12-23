@@ -1,5 +1,26 @@
 (() => {
   const target = document.getElementById("public-products");
+  let catalogRenderPromise = null;
+  const offerLink = document.querySelector('.hero-actions a[href="#first-product-rent"]');
+  if (offerLink && target) {
+    offerLink.addEventListener("click", async event => {
+      event.preventDefault();
+      offerLink.setAttribute("aria-busy", "true");
+      try {
+        if (catalogRenderPromise) await catalogRenderPromise;
+        const firstRentButton = target.querySelector("[data-select-product]");
+        if (firstRentButton) {
+          firstRentButton.id = "first-product-rent";
+          firstRentButton.scrollIntoView({ behavior: "smooth", block: "center" });
+          firstRentButton.focus({ preventScroll: true });
+        } else {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } finally {
+        offerLink.removeAttribute("aria-busy");
+      }
+    });
+  }
   if (!target || !window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) return;
   const db = window.supabase.createClient(window.DIAGRENT_SUPABASE_URL, window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
@@ -114,7 +135,7 @@
       target.innerHTML = '<p class="notice">Obecnie nie ma aktywnych produktów w katalogu. Skontaktuj się z nami, aby zapytać o ofertę.</p>';
       return;
     }
-    target.innerHTML = normalized.map(product => {
+    target.innerHTML = normalized.map((product, productIndex) => {
       const specs = splitInfoLines(product.rental_description || "")
         .map(line => {
           const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
@@ -141,7 +162,7 @@
         '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong>' + money(product.deposit) + '</strong></div></div>' +
         (product.availability_note ? '<p class="notice product-availability">' + esc(product.availability_note) + '</p>' : '') +
-        '<button class="btn product-card-button" type="button" data-select-product="' + esc(product.id) + '">Wynajmij →</button></article>';
+        '<button class="btn product-card-button" type="button" id="' + (productIndex === 0 ? "first-product-rent" : "") + '" data-select-product="' + esc(product.id) + '">Wynajmij →</button></article>';
     }).join("");
     const requestedProductId = new URLSearchParams(window.location.search).get("product_id");
     if (requestedProductId) {
@@ -257,5 +278,5 @@
       }
     }));
   }
-  render();
+  catalogRenderPromise = render();
 })();
