@@ -17,7 +17,7 @@ function fillRentals(autoSelectLatest=false){
  else if(autoSelectLatest&&rows.length)select.value=String(rows[0].id);
  if(select.value)loadRental();
 }
-function loadRental(){
+async function loadRental(){
  const id=v('doc-rental-select');
  const x=(window.__diagrentRentalCache||[]).find(r=>String(r.id)===id);
  if(!x)return;
@@ -35,8 +35,20 @@ function loadRental(){
  set('price',x.total_price);set('deposit',x.deposit);
  set('number','DR/'+new Date(x.created_at||Date.now()).getFullYear()+'/'+String(x.id).slice(0,8).toUpperCase());
  set('notes',x.notes||'');
- set('place',x.pickup_place||$('default-pickup-place')?.value||'');
- $('doc-status').textContent='Wczytano dane wynajmu. Uzupełnij brakujące dane klienta i stan wyposażenia.';
+ let pickupPlace=String(x.pickup_place||'').trim();
+ if(x.pickup_location_id){
+  try{
+   const {data,error}=await window.diagrentSupabase.from('pickup_locations').select('name,address').eq('id',x.pickup_location_id).maybeSingle();
+   if(error)throw error;
+   if(data)pickupPlace=[data.name,data.address].filter(Boolean).join(' — ');
+  }catch(error){
+   console.warn('DIAGRENT — nie udało się odczytać przypisanej lokalizacji odbioru:',error);
+   $('doc-status').textContent='Nie udało się odczytać aktualnego adresu lokalizacji. Użyto adresu zapisanego przy wynajmie.';
+  }
+ }
+ if(v('doc-rental-select')!==id)return;
+ set('place',pickupPlace||'Miejsce ustalane indywidualnie');
+ $('doc-status').textContent='Wczytano dane wynajmu i przypisaną lokalizację odbioru. Uzupełnij brakujące dane klienta i stan wyposażenia.';
 }
 function readData(){
  return {
