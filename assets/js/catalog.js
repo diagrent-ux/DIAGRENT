@@ -52,14 +52,13 @@
     const todayWarsaw = todayParts.year + "-" + todayParts.month + "-" + todayParts.day;
     const productsWithStatus = await Promise.all((data || []).map(async product => {
       try {
-        const { data: blockedDays, error: availabilityError } = await db.rpc("get_public_rental_blocked_days", {
+        const { data: manuallyBlocked, error: availabilityError } = await db.rpc("has_manual_product_availability_block", {
           p_product_id: product.id,
-          p_from: todayWarsaw,
-          p_until: todayWarsaw
+          p_day: todayWarsaw
         });
         return {
           ...product,
-          unavailableToday: !availabilityError && Array.isArray(blockedDays) && blockedDays.length > 0
+          unavailableToday: !availabilityError && manuallyBlocked === true
         };
       } catch (_) {
         return { ...product, unavailableToday: false };
