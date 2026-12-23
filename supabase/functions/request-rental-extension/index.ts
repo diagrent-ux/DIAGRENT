@@ -162,10 +162,18 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (hoursError) throw hoursError;
     if (!hours?.is_open) return json({ error: "W wybranym dniu DIAGRENT nie obsługuje zwrotów. Wybierz inny dzień." }, 400);
-    if (returnTime.minutes < timeToMinutes(hours.opens_at) || returnTime.minutes > timeToMinutes(hours.closes_at)) {
+    const openingMinutes = timeToMinutes(hours.opens_at);
+    const closingMinutes = timeToMinutes(hours.closes_at);
+    if (returnTime.minutes < openingMinutes || returnTime.minutes > closingMinutes) {
       return json({
         error: "Godzina zwrotu musi mieścić się w przedziale " +
           String(hours.opens_at).slice(0, 5) + "–" + String(hours.closes_at).slice(0, 5) + ".",
+      }, 400);
+    }
+    // Use the same 30-minute slots anchored at the opening time as the main rental form.
+    if ((returnTime.minutes - openingMinutes) % 30 !== 0) {
+      return json({
+        error: "Wybierz jedną z dostępnych godzin zwrotu, wyświetlonych w kalendarzu.",
       }, 400);
     }
 
