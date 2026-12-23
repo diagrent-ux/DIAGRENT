@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml, validEmail } from "../_shared/http.ts";
-import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
+import { sendRentalTemplateEmail, renderDiagrentEmail, resolveRentalPickupPlace } from "../_shared/rental-emails.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -42,12 +42,10 @@ Deno.serve(async (req) => {
             const productName=(inquiry.products as {name:string}|null)?.name??"Sprzęt DIAGRENT";
             const {data:lessor}=await admin.from("lessor_settings").select("postal_address,phone,email").eq("id",1).maybeSingle();
             const {data:pickupLocation,error:pickupLocationError}=inquiry.pickup_location_id
-              ? await admin.from("pickup_locations").select("address").eq("id",inquiry.pickup_location_id).maybeSingle()
+              ? await admin.from("pickup_locations").select("id,name,address").eq("id",inquiry.pickup_location_id).maybeSingle()
               : {data:null,error:null};
             if(pickupLocationError)throw pickupLocationError;
-            const pickupPlace=pickupLocation?.address
-              ? String(pickupLocation.address).trim()
-              : String(inquiry.pickup_place||"Adres odbioru zostanie ustalony indywidualnie.");
+            const pickupPlace=resolveRentalPickupPlace(inquiry,pickupLocation);
             const customerStreetNumber=[inquiry.house_number,inquiry.apartment_number].filter(Boolean).join("/");
             const customerAddress=[inquiry.street,customerStreetNumber].filter(Boolean).join(" ")+(inquiry.city?", "+inquiry.city:"");
             await sendEmail(inquiry.email,"Potwierdzenie wynajmu – DIAGRENT",renderDiagrentEmail("Wynajem został potwierdzony",`<p style="margin:0 0 14px">Dzień dobry ${escapeHtml(inquiry.first_name||"")},</p><p style="margin:0 0 16px">Potwierdzamy rezerwację sprzętu <b>${escapeHtml(productName)}</b>.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background:#fff8f1;border:1px solid #f1dfcf"><tr><td style="padding:15px 16px"><p style="margin:0 0 8px;font-size:12px;font-weight:bold;color:#8b6a51;text-transform:uppercase">Szczegóły wynajmu</p><p style="margin:0;font-size:14px;line-height:1.7"><b>Od:</b> ${escapeHtml(new Date(inquiry.start_at).toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"}))}<br><b>Do:</b> ${escapeHtml(new Date(inquiry.end_at).toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"}))}<br><b>Czynsz:</b> ${Number(inquiry.total_price).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})} zł<br><b>Kaucja:</b> ${Number(inquiry.deposit).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})} zł</p></td></tr></table>${customerAddress?`<p style="margin:16px 0 0"><b>Adres klienta:</b><br>${escapeHtml(customerAddress)}</p>`:""}<p style="margin:16px 0 0"><b>Adres odbioru:</b><br>${escapeHtml(pickupPlace)}</p>`,lessor?.phone||"536 277 162",lessor?.email||"diagrent@gmail.com"));
