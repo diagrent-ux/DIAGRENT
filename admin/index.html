@@ -575,7 +575,7 @@ const defaultRentalEmailTemplates={
 let rentalEmailTemplateCache={};
 function renderEmailTemplatePreview(){
  const code=$('email-template-code')?.value,subject=$('email-template-subject')?.value||'',html=$('email-template-html')?.value||'';
- const sample={customer_name:'Jan Kowalski',product_name:'Odkurzacz Karcher NT 30/1 Tact L',start_date:'20.12.2026, 10:00',end_date:'21.12.2026, 10:00',total_price:'180,00 zł',deposit:'300,00 zł',company_phone:'536 277 162',company_email:'diagrent@gmail.com',pickup_place:$('doc-lessor-address')?.value||$('default-pickup-place')?.value||'Pełny adres odbioru z ustawień wynajmującego',review_url:$('email-review-url')?.value||''};
+ const sample={customer_name:'Jan Kowalski',product_name:'Odkurzacz Karcher NT 30/1 Tact L',start_date:'20.12.2026, 10:00',end_date:'21.12.2026, 10:00',total_price:'180,00 zł',deposit:'300,00 zł',company_phone:'536 277 162',company_email:'diagrent@gmail.com',pickup_place:$('doc-place')?.value||'Miejsce ustalane indywidualnie',review_url:$('email-review-url')?.value||''};
  const render=x=>String(x).replace(/{{\s*([a-z_]+)\s*}}/gi,(_m,k)=>esc(sample[String(k).toLowerCase()]||''));
  let content=render(html);
  if(code==='completion'&&!sample.review_url)content=content.replace(/<a\b(?=[^>]*href=["']["'])[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/i,'<p style="margin:0;font-size:14px;color:#625b53">Aby podzielić się opinią, wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>');
