@@ -295,7 +295,8 @@ td,th{border-bottom:1px solid #eee8e0}
 <section id="pane-services" class="pane card"><div class="sectionhead"><h2>Zapytania o usługi</h2><button class="btn secondary" id="refresh-service-inquiries">Odśwież</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klient / kontakt</th><th>Nieruchomość</th><th>Termin / opis</th><th>Załączniki</th><th>Status</th></tr></thead><tbody id="service-inquiries-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-resources" class="pane card">
 <div class="sectionhead"><div><h2>Zarządzanie zasobami</h2><p class="muted">Oznacz produkt jako niedostępny na wybrane dni, np. z powodu naprawy, serwisu lub konserwacji.</p></div><button class="btn secondary" id="resource-refresh" type="button">Odśwież</button></div>
-<div class="stats" id="resource-summary" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0">
+<style id="resource-management-styles">#resource-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin:14px 0!important}@media(max-width:680px){#resource-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style>
+<div class="stats" id="resource-summary">
 <div class="stat">Wszystkie produkty<strong id="resource-total">—</strong></div>
 <div class="stat">Obecnie niedostępne<strong id="resource-unavailable">—</strong></div>
 <div class="stat">Zaplanowane blokady<strong id="resource-upcoming">—</strong></div>
@@ -1718,5 +1719,5 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 <script src="../assets/js/admin-demand.js?v=20261223-1"></script>
 <script src="../assets/js/admin-extensions.js?v=20261223-1"></script>
 <script src="../assets/js/admin-rental-extension.js?v=20261223-1"></script>
-<script src="../assets/js/admin-resources.js?v=20261223-1"></script>
+<script src="../assets/js/admin-resources.js?v=20261223-2"></script>
 </body></html>
