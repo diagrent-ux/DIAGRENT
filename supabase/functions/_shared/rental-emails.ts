@@ -1,6 +1,6 @@
 import { escapeHtml, sendEmail } from "./http.ts";
 
-type RentalEmailCode = "received" | "confirmation" | "documents" | "completion" | "rejection" | "date_changed" | "cancellation";
+type RentalEmailCode = "received" | "confirmation" | "documents" | "completion" | "rejection" | "date_changed" | "cancellation" | "extension_approved" | "extension_rejected";
 
 const emailTitles: Record<RentalEmailCode, string> = {
   received: "Otrzymaliśmy Twoje zapytanie",
@@ -10,6 +10,8 @@ const emailTitles: Record<RentalEmailCode, string> = {
   rejection: "Informacja o wynajmie",
   date_changed: "Zmieniliśmy termin wynajmu",
   cancellation: "Wynajem został anulowany",
+  extension_approved: "Przedłużenie wynajmu zostało potwierdzone",
+  extension_rejected: "Informacja o prośbie o przedłużenie wynajmu",
 };
 
 export function renderDiagrentEmail(title: string, content: string, companyPhone = "536 277 162", companyEmail = "diagrent@gmail.com"): string {
@@ -380,6 +382,32 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
         throw new Error("Nie udało się przygotować prawidłowego kodu rabatowego.");
       }
       operationalSupplement = buildRentalEmailSupplement(code, vars.review_url, couponCode);
+    }
+    if (code === "confirmation") {
+      const rawToken = crypto.getRandomValues(new Uint8Array(32));
+      const extensionToken = Array.from(rawToken, (value) => value.toString(16).padStart(2, "0")).join("");
+      const tokenDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(extensionToken));
+      const tokenHash = Array.from(new Uint8Array(tokenDigest), (value) => value.toString(16).padStart(2, "0")).join("");
+      const expiresAt = new Date(new Date(rental.end_at).getTime() + 48 * 60 * 60 * 1000);
+      if (!Number.isFinite(expiresAt.getTime())) throw new Error("Nieprawidłowy termin zwrotu dla linku przedłużenia.");
+      const { error: extensionLinkError } = await admin.from("rental_extension_links").upsert({
+        rental_id: rentalId,
+        token_hash: tokenHash,
+        expires_at: expiresAt.toISOString(),
+      }, { onConflict: "rental_id" });
+      if (extensionLinkError) throw new Error("Nie udało się przygotować bezpiecznego linku do przedłużenia: " + describeEmailError(extensionLinkError));
+
+      const configuredOrigin = String(Deno.env.get("SITE_ORIGIN") || "https://diagrent.pl").trim();
+      const extensionUrl = new URL("/przedluzenie.html", configuredOrigin);
+      if (extensionUrl.protocol !== "https:" && extensionUrl.hostname !== "localhost") {
+        throw new Error("Adres strony DIAGRENT dla linku przedłużenia musi używać HTTPS.");
+      }
+      extensionUrl.searchParams.set("token", extensionToken);
+      operationalSupplement += '<div style="margin:22px 0;padding:18px 16px;text-align:center;background:#fff8f1;border:1px solid #f1dfcf;border-radius:12px">' +
+        '<p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#292929">Potrzebujesz więcej czasu?</p>' +
+        '<p style="margin:0 0 15px;color:#625b53">Możesz złożyć online prośbę o późniejszy zwrot sprzętu. Sprawdzimy dostępność i potwierdzimy, czy przedłużenie jest możliwe. Samo wysłanie prośby nie zmienia terminu wynajmu.</p>' +
+        '<a href="' + escapeHtml(extensionUrl.toString()) + '" style="display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px">Poproś o przedłużenie wynajmu</a>' +
+        '</div>';
     }
     const html = renderDiagrentEmail(
       emailTitles[code],
