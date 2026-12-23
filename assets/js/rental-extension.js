@@ -47,7 +47,7 @@
   };
   const parseInputParts = (value) => {
     const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value || "");
-    return match ? { date: match[1], time: match[2], minutes: Number(match[2]) * 60 + Number(match[3]) } : null;
+    return match ? { date: match[1], time: match[2] + ":" + match[3], minutes: Number(match[2]) * 60 + Number(match[3]) } : null;
   };
   const warsawParts = (instant) => {
     const date = new Date(instant);
