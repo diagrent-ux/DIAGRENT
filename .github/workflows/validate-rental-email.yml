@@ -10,6 +10,9 @@ on:
       - "assets/js/admin-workflow.js"
       - "assets/js/admin-documents.js"
       - "assets/js/forms.js"
+      - "assets/js/admin-extensions.js"
+      - "assets/js/rental-extension.js"
+      - "przedluzenie.html"
       - "katalog.html"
       - ".github/workflows/validate-rental-email.yml"
       - ".github/workflows/deploy-supabase-functions.yml"
@@ -35,6 +38,8 @@ jobs:
           node --check assets/js/admin-workflow.js
           node --check assets/js/admin-documents.js
           node --check assets/js/forms.js
+          node --check assets/js/admin-extensions.js
+          node --check assets/js/rental-extension.js
           python3 - <<'PY'
           import pathlib
           import re
@@ -76,6 +81,9 @@ jobs:
             supabase/functions/_shared/rental-documents-pdf.ts \
             supabase/functions/_shared/rental-documents-pdf.test.ts \
             supabase/functions/_shared/rental-emails.test.ts \
+            supabase/functions/_shared/rental-duration.ts \
+            supabase/functions/request-rental-extension/index.ts \
+            supabase/functions/review-rental-extension/index.ts \
             supabase/functions/contact-message/index.ts \
             supabase/functions/equipment-suggestion/index.ts \
             supabase/functions/service-inquiry/index.ts \

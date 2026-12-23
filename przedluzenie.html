@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Przedłużenie wynajmu — DIAGRENT</title>
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase-config.js"></script>
+  <style>
+    :root{--ext-ink:#292929;--ext-muted:#716b64;--ext-line:#e8e1d8;--ext-paper:#f7f4ef;--ext-accent:#e8792d}
+    body{margin:0;background:var(--ext-paper);color:var(--ext-ink);font-family:'DM Sans',Arial,sans-serif}
+    .ext-header{background:#292929;color:white;padding:22px 18px}.ext-header-inner{max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .ext-logo{font:800 24px Manrope,Arial,sans-serif;letter-spacing:1.5px;color:white;text-decoration:none}.ext-logo span{color:#f28b35}
+    .ext-wrap{width:min(760px,calc(100% - 28px));margin:30px auto 50px}
+    .ext-card{background:white;border:1px solid var(--ext-line);border-radius:17px;padding:26px;box-shadow:0 12px 36px #34291d10}
+    .ext-eyebrow{font-size:11px;font-weight:900;letter-spacing:1.4px;color:#a06a43;text-transform:uppercase}
+    h1{font:800 clamp(25px,4vw,34px)/1.2 Manrope,Arial,sans-serif;margin:7px 0 8px;color:#292929}
+    .ext-muted{color:var(--ext-muted)}.ext-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:21px 0}
+    .ext-info>div{background:#f8f5f0;padding:13px;border-radius:10px;min-width:0}.ext-info small{display:block;color:var(--ext-muted);font-size:12px}.ext-info b{display:block;margin-top:3px;overflow-wrap:anywhere}
+    .ext-field{display:block;margin:16px 0}.ext-field span{display:block;font-weight:800;font-size:13px;margin-bottom:6px}
+    .ext-field input,.ext-field textarea{width:100%;box-sizing:border-box;border:1px solid #ded7cf;border-radius:9px;padding:12px 13px;font:inherit;background:white}
+    .ext-field input:focus,.ext-field textarea:focus{outline:none;border-color:var(--ext-accent);box-shadow:0 0 0 3px #e8792d22}
+    .ext-field textarea{min-height:84px;resize:vertical}
+    .ext-price{padding:16px;border:1px solid #f1d4bb;background:#fff8f1;border-radius:11px;margin:18px 0}
+    .ext-price strong{display:block;font:800 25px Manrope,Arial,sans-serif;margin:4px 0}
+    .ext-note{padding:13px 15px;border-radius:10px;background:#f6f3ee;color:#625b53;font-size:13px;line-height:1.55;margin:16px 0}
+    .ext-alert{padding:14px 16px;border-radius:10px;margin:16px 0;font-size:14px;line-height:1.5}.ext-alert.error{background:#fff0ed;color:#9e3327;border:1px solid #f1c8bf}.ext-alert.success{background:#edf7ef;color:#27633b;border:1px solid #cce4d1}.ext-alert.wait{background:#fff6e9;color:#805b00;border:1px solid #f1d8b8}
+    .ext-button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:13px 18px;background:var(--ext-accent);color:#fff;font-weight:800;font-size:15px;cursor:pointer;width:100%}.ext-button:disabled{opacity:.55;cursor:not-allowed}
+    .ext-back{color:#f6b27f;text-decoration:none;font-size:13px;font-weight:700}
+    .hidden{display:none!important}
+    @media(max-width:560px){.ext-wrap{margin:16px auto 30px}.ext-card{padding:18px}.ext-info{gap:7px}.ext-info>div{padding:10px}.ext-info b{font-size:13px}.ext-header{padding:16px}.ext-logo{font-size:21px}}
+  </style>
+</head>
+<body>
+  <header class="ext-header"><div class="ext-header-inner"><a class="ext-logo" href="/">DIA<span>G</span>RENT</a><a class="ext-back" href="/">Strona główna</a></div></header>
+  <main class="ext-wrap">
+    <section class="ext-card">
+      <div class="ext-eyebrow">Obsługa wynajmu / DIAGRENT</div>
+      <h1>Przedłużenie wynajmu</h1>
+      <p class="ext-muted">Potrzebujesz więcej czasu na korzystanie ze sprzętu? Wybierz nowy termin zwrotu, a my sprawdzimy, czy możemy go potwierdzić.</p>
+      <div id="ext-status" class="ext-alert wait">Wczytywanie danych wynajmu…</div>
+      <div id="ext-content" class="hidden">
+        <div class="ext-info">
+          <div><small>Wynajmowany sprzęt</small><b id="ext-product">—</b></div>
+          <div><small>Obecny termin zwrotu</small><b id="ext-current-end">—</b></div>
+          <div><small>Obecna cena wynajmu</small><b id="ext-current-price">—</b></div>
+          <div><small>Obecny okres</small><b id="ext-current-days">—</b></div>
+        </div>
+        <div id="ext-pending" class="ext-alert wait hidden">Twoja prośba o przedłużenie oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz wiadomość e-mail po jej rozpatrzeniu.</div>
+        <div id="ext-last-result" class="ext-alert hidden"></div>
+        <form id="ext-form">
+          <label class="ext-field"><span>Nowy termin zwrotu *</span><input id="ext-end" type="datetime-local" required></label>
+          <label class="ext-field"><span>Dodatkowe informacje (opcjonalnie)</span><textarea id="ext-note" maxlength="500" placeholder="Np. potrzebuję sprzętu jeszcze jeden dzień."></textarea></label>
+          <div class="ext-price">
+            <span class="ext-eyebrow">Szacowana dopłata</span>
+            <strong id="ext-additional-price">—</strong>
+            <span class="ext-muted" id="ext-price-detail">Wybierz nowy termin zwrotu.</span>
+          </div>
+          <div class="ext-note">To jest prośba o przedłużenie, a nie automatyczna zmiana rezerwacji. Sprawdzimy dostępność sprzętu i godziny zwrotu. Przedłużenie będzie obowiązywać dopiero po otrzymaniu od nas wiadomości z potwierdzeniem.</div>
+          <button id="ext-submit" class="ext-button" type="submit">Wyślij prośbę o przedłużenie</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="assets/js/rental-extension.js?v=20261223-1"></script>
+</body>
+</html>

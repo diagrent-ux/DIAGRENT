@@ -106,3 +106,5 @@ jobs:
           supabase functions deploy rapid-endpoint --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy retry-notifications --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy validate-coupon --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy request-rental-extension --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy review-rental-extension --project-ref "erggabxyyzpkhbwzjwcs" --yes

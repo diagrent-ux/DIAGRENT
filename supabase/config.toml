@@ -29,3 +29,9 @@ verify_jwt = false
 
 [functions.admin-create-manual-rental]
 verify_jwt = true
+
+[functions.request-rental-extension]
+verify_jwt = false
+
+[functions.review-rental-extension]
+verify_jwt = false
