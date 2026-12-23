@@ -279,7 +279,7 @@ td,th{border-bottom:1px solid #eee8e0}
 <nav class="nav" aria-label="Nawigacja panelu">
 <button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button><button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button><button data-tab="calendar"><span class="nav-icon">▦</span>Kalendarz i blokady</button>
 <button data-tab="products"><span class="nav-icon">▣</span>Produkty</button><button data-tab="catalog-services"><span class="nav-icon">✳</span>Usługi</button><button data-tab="coupons"><span class="nav-icon">％</span>Kody rabatowe</button>
-<button class="active" data-tab="dn-records"><span class="nav-icon"> zł </span>Ewidencja</button><button data-tab="analytics"><span class="nav-icon">▥</span>Statystyki</button>
+<button class="active" data-tab="dn-records"><span class="nav-icon"> zł </span>Ewidencja</button><button data-tab="analytics"><span class="nav-icon">▥</span>Statystyki</button><button data-tab="demand"><span class="nav-icon">↗</span>Analiza popytu</button>
 <button data-tab="settings"><span class="nav-icon">⚙</span>Ustawienia i kopia</button>
 </nav>
 <section id="pane-rentals" class="pane card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
@@ -325,6 +325,89 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="card"><h3>Lejek wynajmu</h3><div class="tablewrap"><table><tbody id="an-funnel"><tr><td>—</td></tr></tbody></table></div></div></div>
 <p class="muted">„Unikalne sesje” oznaczają unikalne sesje przeglądarki w danym zakresie, a nie zweryfikowane osoby. Odsłona produktu oznacza wyświetlenie jego karty w katalogu. Zdarzenia nie zawierają imion, e-maili ani numerów telefonów.</p>
 </section>
+
+<style id="demand-module-styles">
+#pane-demand .demand-filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#pane-demand .demand-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
+#pane-demand .demand-kpis .stat{min-width:0}
+#pane-demand .demand-kpis .stat strong{font-size:clamp(18px,2.2vw,27px);overflow-wrap:anywhere}
+#pane-demand .demand-grid{gap:14px;margin:14px 0}
+#pane-demand .demand-grid>.card{margin:0;min-width:0;padding:18px;border:1px solid #eee9e2;box-shadow:none}
+#pane-demand .demand-grid h3,#pane-demand>.card h3{margin-top:0}
+#pane-demand .demand-small{font-size:12px;line-height:1.45}
+#pane-demand .demand-status{margin:12px 0}
+#pane-demand .demand-status.pending{background:#fff7e8;border-color:#f1dfbd;color:#72511d}
+#pane-demand .demand-status.error{background:#fff0ed;border-color:#f1c8bf;color:#a33b2c}
+#pane-demand .demand-bar-row{display:grid;grid-template-columns:112px minmax(50px,1fr) 100px;gap:8px;align-items:center;margin:10px 0}
+#pane-demand .demand-bar-label{font-size:12px;font-weight:700}
+#pane-demand .demand-bar-track{height:9px;background:#f1ede7;border-radius:20px;overflow:hidden}
+#pane-demand .demand-bar-track span{display:block;height:100%;background:#e8792d;border-radius:20px;min-width:0}
+#pane-demand .demand-bar-row strong{text-align:right;font-size:12px;white-space:nowrap}
+#pane-demand .demand-bar-row small{grid-column:2/4;color:#77736d;font-size:11px;margin-top:-7px}
+#pane-demand .demand-month-chart{display:flex;align-items:flex-end;gap:7px;min-height:180px;padding:12px 2px 0;overflow-x:auto}
+#pane-demand .demand-month-column{flex:1 0 24px;min-width:24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:160px}
+#pane-demand .demand-month-column small{font-size:10px;color:#77736d;white-space:nowrap}
+#pane-demand .demand-month-value{font-size:10px;color:#625b53}
+#pane-demand .demand-month-track{height:120px;width:100%;display:flex;align-items:flex-end;background:#f6f2ec;border-radius:6px;overflow:hidden}
+#pane-demand .demand-month-track span{display:block;width:100%;min-height:2px;background:#e8792d;border-radius:6px 6px 0 0}
+#pane-demand .demand-idle-list{display:grid;gap:9px}
+#pane-demand .demand-idle-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee9e2}
+#pane-demand .demand-idle-item:last-child{border-bottom:0}
+#pane-demand .demand-idle-item small{display:block;color:#77736d;font-size:11px}
+#pane-demand .demand-idle-item strong{font-size:12px;text-align:right}
+#pane-demand .demand-advice-item{padding:12px;border:1px solid #eee9e2;border-radius:10px;margin:8px 0}
+#pane-demand .demand-advice-item.strong{background:#f0f7f0;border-color:#cfe4d1}
+#pane-demand .demand-advice-item.watch{background:#fff8eb;border-color:#f2dfb6}
+#pane-demand .demand-advice-item.neutral{background:#faf8f5}
+#pane-demand .demand-advice-item>div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#pane-demand .demand-advice-item p{margin:8px 0;font-size:12px}
+#pane-demand .demand-advice-item small{color:#77736d;font-size:11px}
+#pane-demand .demand-advice-pill{font-size:10px;font-weight:800;padding:4px 7px;border-radius:20px;background:#fff;border:1px solid #e6dfd6;white-space:nowrap}
+#pane-demand .demand-footnote{font-size:11px;line-height:1.5;margin:16px 0 0}
+#pane-demand table{min-width:760px}
+@media(max-width:900px){#pane-demand .demand-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+ #pane-demand .demand-filters{grid-template-columns:1fr}
+ #pane-demand .demand-grid{grid-template-columns:1fr}
+ #pane-demand .demand-bar-row{grid-template-columns:94px minmax(30px,1fr) 82px;gap:6px}
+ #pane-demand .demand-bar-label{font-size:11px}
+ #pane-demand .demand-bar-row strong{font-size:11px}
+ #pane-demand .demand-idle-item{align-items:flex-start;flex-direction:column;gap:4px}
+ #pane-demand .demand-idle-item strong{text-align:left}
+ #pane-demand .demand-advice-item>div{align-items:flex-start;flex-direction:column}
+}
+</style>
+
+
+<section id="pane-demand" class="pane card">
+  <div class="sectionhead">
+    <div><h2>Inteligentny kalendarz popytu</h2><p class="muted">Analiza historyczna wynajmów, obłożenia sprzętu i sygnałów, kiedy warto dokupić kolejny egzemplarz.</p></div>
+    <button class="btn secondary" id="demand-refresh" type="button">Odśwież analizę</button>
+  </div>
+  <div class="formrow demand-filters">
+    <div class="field"><label for="demand-product">Produkt</label><select id="demand-product"><option value="">Wszystkie produkty</option></select></div>
+    <div class="field"><label for="demand-from">Analiza od</label><input id="demand-from" type="date"></div>
+    <div class="field"><label for="demand-to">Analiza do</label><input id="demand-to" type="date"></div>
+  </div>
+  <div id="demand-status" class="notice demand-status" role="status">Otwórz tę zakładkę, aby pobrać analizę historyczną.</div>
+  <div id="demand-kpis" class="stats demand-kpis">
+    <div class="stat">Zakończone wynajmy<strong>—</strong></div>
+    <div class="stat">Wartość wynajmów<strong>—</strong></div>
+    <div class="stat">Wpłaty w ewidencji<strong>—</strong></div>
+    <div class="stat">Wykorzystanie sprzętu<strong>—</strong></div>
+  </div>
+  <div class="grid2 demand-grid">
+    <div class="card"><h3>Najbardziej dochodowe dni tygodnia</h3><p class="muted demand-small">Według dnia rozpoczęcia wynajmu. Wpłaty z ewidencji są pokazane osobno.</p><div id="demand-weekdays"><p class="muted">Brak danych.</p></div></div>
+    <div class="card"><h3>Miesięczny trend wynajmu</h3><p class="muted demand-small">Liczba zleceń i wartość wynajmów w kolejnych miesiącach.</p><div id="demand-monthly"><p class="muted">Brak danych.</p></div></div>
+  </div>
+  <div class="card"><h3>Najpopularniejsze miesiące dla produktów</h3><p class="muted demand-small">Porównanie produktów na podstawie zakończonych wynajmów.</p><div class="tablewrap" id="demand-product-months"><p class="muted">Brak danych.</p></div></div>
+  <div class="grid2 demand-grid">
+    <div class="card"><h3>Okresy największego niewykorzystania</h3><p class="muted demand-small">Dni bez wynajmu w analizowanym zakresie. Aktualne blokady są odejmowane od dni dostępności.</p><div id="demand-idle"><p class="muted">Brak danych.</p></div></div>
+    <div class="card"><h3>Wskazówki dotyczące zakupu</h3><p class="muted demand-small">Wskazówki są oparte na obłożeniu i zapytaniach kolidujących z już zajętymi terminami.</p><div id="demand-buy-advice"><p class="muted">Brak danych.</p></div></div>
+  </div>
+  <p class="muted demand-footnote">Metodologia: liczone są wyłącznie wynajmy ze statusem „zakończony”, których termin już minął. Wartość zamówień nie jest utożsamiana z otrzymaną wpłatą — wpłaty pochodzą z powiązanej ewidencji. Wykorzystanie zakłada jeden egzemplarz na kartę produktu. System nie traktuje każdego odrzucenia jako utraconej sprzedaży.</p>
+</section>
+
 <section id="pane-documents" class="pane card">
 <div class="sectionhead"><div><h2>Pakiet dokumentów dla klienta</h2><p class="muted">Dokumenty przygotujesz bezpośrednio z karty wybranego wynajmu w Centrum obsługi.</p></div><button class="btn secondary" type="button" id="doc-back-workflow">← Wróć do Centrum obsługi</button></div>
 <div class="notice"><b>Jak używać:</b> wybierz wynajem z listy albo uzupełnij dane ręcznie. Sprawdź dane stron, cenę, kaucję, termin i miejsce. Zaznacz dokumenty, które mają wejść do pakietu. Wydrukuj całość dwustronnie lub zapisz do PDF.</div>
@@ -1570,4 +1653,5 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 </script>
 <script src="../assets/js/admin-workflow.js?v=20261223-pickup-location1"></script>
 <script src="../assets/js/admin-documents.js?v=20261223-pickup-location1"></script>
+<script src="../assets/js/admin-demand.js?v=20261223-1"></script>
 </body></html>
