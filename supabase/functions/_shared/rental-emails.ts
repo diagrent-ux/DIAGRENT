@@ -174,28 +174,38 @@ export function inspectRentalEmailAttachment(
 export function buildRentalEmailSupplement(
   code: "completion",
   reviewUrl: string,
+  couponCode: string,
 ): string {
-  if (code === "completion") {
-    const cleanUrl = reviewUrl.trim();
-    if (!cleanUrl) {
-      return '<p style="margin:20px 0 0;padding:15px 16px;background:#fff8f1;border:1px solid #f1dfcf;border-radius:9px">' +
-        "Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem. Wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>";
-    }
-    let parsed: URL;
-    try {
-      parsed = new URL(cleanUrl);
-    } catch {
-      throw new Error("Zapisany link do opinii na Facebooku nie jest prawidłowym adresem URL.");
-    }
-    if (parsed.protocol !== "https:") {
-      throw new Error("Link do opinii na Facebooku musi używać HTTPS.");
-    }
-    return '<div style="margin:20px 0 0;padding:20px 16px;text-align:center;background:#fff8f1;border:1px solid #f1dfcf;border-radius:9px">' +
-      '<p style="margin:0 0 14px">Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem i pozwoli nam rozwijać DIAGRENT.</p>' +
-      '<a href="' + escapeHtml(parsed.toString()) + '" style="display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px">Wystaw opinię na Facebooku</a></div>';
+  const cleanCode = couponCode.trim().toUpperCase();
+  if (!/^[A-Z0-9-]{1,24}$/.test(cleanCode)) {
+    throw new Error("Wygenerowany kod rabatowy ma nieprawidłowy format.");
   }
+  const couponBlock = '<div style="margin:22px 0;padding:22px 18px;text-align:center;background:#fff8f1;border:1px solid #f1dfcf;border-radius:12px">' +
+    '<p style="margin:0 0 8px;color:#8b6a51;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Prezent na kolejny wynajem</p>' +
+    '<div style="font-size:27px;line-height:1.2;font-weight:800;color:#e8792d">10% RABATU</div>' +
+    '<p style="margin:13px 0 6px;font-size:12px;color:#625b53">Twój indywidualny kod rabatowy</p>' +
+    '<div style="display:inline-block;padding:10px 16px;border:1px dashed #e8792d;border-radius:8px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:800;letter-spacing:1.5px;color:#292929">' +
+    escapeHtml(cleanCode) + '</div>' +
+    '<p style="margin:13px 0 0;font-size:14px;line-height:1.6;color:#625b53">Wpisz kod przy składaniu kolejnego zapytania. Możesz wykorzystać go jeden raz na dowolny produkt z oferty DIAGRENT.</p>' +
+    '</div>';
 
-  return "";
+  const cleanUrl = reviewUrl.trim();
+  if (!cleanUrl) {
+    return couponBlock + '<p style="margin:20px 0 0;padding:15px 16px;background:#fff8f1;border:1px solid #f1dfcf;border-radius:9px">' +
+      "Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem. Wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>";
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch {
+    throw new Error("Zapisany link do opinii na Facebooku nie jest prawidłowym adresem URL.");
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error("Link do opinii na Facebooku musi używać HTTPS.");
+  }
+  return couponBlock + '<div style="margin:20px 0 0;padding:20px 16px;text-align:center;background:#fff8f1;border:1px solid #f1dfcf;border-radius:9px">' +
+    '<p style="margin:0 0 14px">Twoja opinia na Facebooku pomoże innym klientom wybrać sprawdzony wynajem i pozwoli nam rozwijać DIAGRENT.</p>' +
+    '<a href="' + escapeHtml(parsed.toString()) + '" style="display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px">Wystaw opinię na Facebooku</a></div>';
 }
 
 
@@ -345,15 +355,6 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/gi, "")
       .replace(/<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/gi, "");
   }
-  const operationalSupplement = code === "completion"
-    ? buildRentalEmailSupplement(code, vars.review_url)
-    : "";
-  const html = renderDiagrentEmail(
-    emailTitles[code],
-    render(bodyTemplate) + operationalSupplement,
-    vars.company_phone,
-    vars.company_email,
-  );
   const subject = render(template.subject).replace(/<[^>]*>/g, "").slice(0, 200);
   const { data: claim, error: claimError } = await admin.rpc("claim_rental_email", {
     p_rental_id: rentalId, p_event_key: eventKey, p_template_code: code, p_recipient: recipient, p_subject: subject,
@@ -366,6 +367,27 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   }
   const logId = reservation.log_id;
   try {
+    let operationalSupplement = "";
+    if (code === "completion") {
+      const { data: completionCouponCode, error: couponError } = await admin.rpc("ensure_rental_completion_coupon", {
+        p_rental_id: rentalId,
+      });
+      if (couponError) {
+        throw new Error("Nie udało się przygotować kodu rabatowego: " + describeEmailError(couponError));
+      }
+      const couponCode = String(completionCouponCode || "").trim().toUpperCase();
+      if (!/^[A-Z0-9-]{1,24}$/.test(couponCode)) {
+        throw new Error("Nie udało się przygotować prawidłowego kodu rabatowego.");
+      }
+      operationalSupplement = buildRentalEmailSupplement(code, vars.review_url, couponCode);
+    }
+    const html = renderDiagrentEmail(
+      emailTitles[code],
+      render(bodyTemplate) + operationalSupplement,
+      vars.company_phone,
+      vars.company_email,
+    );
+
     if (attachments?.length) {
       const attachmentMetadata = attachments.map((file) => ({
         name: file.name,
