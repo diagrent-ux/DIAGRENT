@@ -519,7 +519,7 @@
     setText("ext-additional-price", money(extra));
     const extensionDiscount = Math.max(0, Number(rental.daily_price) * extraDays - extra);
     setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
-      ". Dzięki dłuższemu okresowi najmu jest " + money(extensionDiscount) + " taniej.");
+      ". Oszczędzasz " + money(extensionDiscount) + " dzięki rabatowi za dłuższy najem.");
     if ($("ext-submit")) $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
     updateComparison(end, newTotal, newDays);
   }
