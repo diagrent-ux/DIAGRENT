@@ -284,9 +284,6 @@
 
     if (showStepUp) renderProductStepUp(product.id);
 
-    const breadcrumb = document.getElementById("product-breadcrumb-current");
-    if (breadcrumb) breadcrumb.textContent = product.name;
-
     const structuredData = {
       "@context": "https://schema.org",
       "@type": "Product",
