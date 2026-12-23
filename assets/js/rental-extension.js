@@ -295,9 +295,8 @@
           trigger.classList.remove("has-value");
           return;
         }
-        triggerValue.textContent = new Intl.DateTimeFormat("pl-PL", {
-          weekday: "short", day: "2-digit", month: "short", year: "numeric",
-        }).format(selectedDate) + " · " + current.time;
+        // Compact date keeps the complete HH:MM value visible on narrow phones.
+        triggerValue.textContent = current.date.split("-").reverse().join(".") + " · " + current.time;
         trigger.classList.add("has-value");
       }
     };
