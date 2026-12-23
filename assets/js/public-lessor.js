@@ -1,33 +1,53 @@
 (() => {
+  const hasValue = value => value !== null && value !== undefined && String(value).trim() !== "";
+
   const setText = (key, value) => {
+    // Zachowaj treść wpisaną bezpośrednio w HTML, gdy publiczne API nie udostępnia pola.
+    // Przykład: pickup_place nie jest już częścią public_lessor_details.
+    if (!hasValue(value)) return;
     document.querySelectorAll('[data-lessor-field="' + key + '"], [data-site-field="' + key + '"]').forEach(node => {
-      node.textContent = value || "Nie uzupełniono";
+      node.textContent = String(value).trim();
     });
   };
+
   const setEmail = value => {
+    const email = hasValue(value) ? String(value).trim() : "";
     document.querySelectorAll('[data-lessor-email-link], [data-site-email-link]').forEach(node => {
-      if (value) {
-        node.href = "mailto:" + value;
-        if (!node.hasAttribute("data-site-email-button")) node.textContent = value;
+      if (email) {
+        node.href = "mailto:" + email;
+        if (!node.hasAttribute("data-site-email-button")) node.textContent = email;
       } else {
         node.removeAttribute("href");
-        if (!node.hasAttribute("data-site-email-button")) node.textContent = "Nie uzupełniono";
+        if (node.hasAttribute("data-site-email-button")) {
+          node.hidden = true;
+        } else if (node.hasAttribute("data-site-email-text")) {
+          const line = node.closest(".contactline");
+          if (line) line.hidden = true;
+        }
       }
     });
   };
+
   const setPhone = value => {
+    const phone = hasValue(value) ? String(value).trim() : "";
     document.querySelectorAll("[data-site-phone-link], [data-site-whatsapp-link]").forEach(node => {
-      if (value) {
+      if (phone) {
         node.href = node.hasAttribute("data-site-whatsapp-link")
-          ? "https://wa.me/" + String(value).replace(/\D/g, "")
-          : "tel:" + String(value).replace(/[^\d+]/g, "");
-        if (!node.hasAttribute("data-site-whatsapp-link")) node.textContent = value;
+          ? "https://wa.me/" + phone.replace(/\D/g, "")
+          : "tel:" + phone.replace(/[^\d+]/g, "");
+        if (!node.hasAttribute("data-site-whatsapp-link")) node.textContent = phone;
       } else {
         node.removeAttribute("href");
-        if (!node.hasAttribute("data-site-whatsapp-link")) node.textContent = "Nie uzupełniono";
+        if (node.hasAttribute("data-site-whatsapp-link")) {
+          node.hidden = true;
+        } else {
+          const line = node.closest(".contactline");
+          if (line) line.hidden = true;
+        }
       }
     });
   };
+
   async function loadFacebookLink(db) {
     const links = document.querySelectorAll("[data-site-facebook-link]");
     if (!links.length) return;
@@ -45,6 +65,7 @@
       console.warn("DIAGRENT public Facebook link unavailable", error);
     }
   }
+
   async function load() {
     try {
       if (!window.supabase || !window.DIAGRENT_SUPABASE_URL || !window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY) throw new Error("Brak konfiguracji połączenia.");
@@ -68,6 +89,7 @@
       console.error("DIAGRENT public settings unavailable", error);
     }
   }
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load, { once: true });
   else load();
 })();
