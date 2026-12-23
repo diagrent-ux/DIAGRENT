@@ -293,7 +293,7 @@
       statusText(error.message || "Nie udało się zapisać niedostępności.", true);
     } finally {
       button.disabled = false;
-      button.textContent = "Zapisz niedostępność";
+      button.textContent = "Zablokuj wynajem";
     }
   }
 
