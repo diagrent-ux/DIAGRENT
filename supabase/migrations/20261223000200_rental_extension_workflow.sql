@@ -214,6 +214,16 @@ $$;
 revoke all on function public.review_rental_extension(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.review_rental_extension(uuid, text, text) to service_role;
 
+-- Allow the two transactional message types introduced by this workflow.
+alter table public.rental_email_templates
+  drop constraint if exists rental_email_templates_code_check;
+alter table public.rental_email_templates
+  add constraint rental_email_templates_code_check
+  check (code = any (array[
+    'received','confirmation','documents','completion','rejection',
+    'date_changed','cancellation','extension_approved','extension_rejected'
+  ]));
+
 -- Customer-facing outcome messages for the extension workflow.
 insert into public.rental_email_templates (code, name, subject, html_body)
 values
