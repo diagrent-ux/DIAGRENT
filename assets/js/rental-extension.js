@@ -526,7 +526,7 @@
     setText("ext-additional-price", money(extra));
     setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
       ". Dopłata obejmuje wyłącznie dodatkowe doby; dotychczasowa cena pozostaje bez zmian. Dodatkowy okres: " +
-      dayLabel(extraDays) + ".";
+      dayLabel(extraDays) + ".");
     if ($("ext-submit")) $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
     updateComparison(end, newTotal, newDays);
   }
