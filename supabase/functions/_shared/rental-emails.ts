@@ -264,6 +264,29 @@ export function appendManualInformationToDocumentsParagraph(
   });
 }
 
+/**
+ * Resolve pickup address from the selected location. The saved text snapshot
+ * is used only for custom places with no location ID.
+ */
+export function resolveRentalPickupPlace(
+  rental: { pickup_location_id?: unknown; pickup_place?: unknown },
+  pickupLocation?: { address?: unknown; name?: unknown } | null,
+): string {
+  if (rental.pickup_location_id) {
+    const address = typeof pickupLocation?.address === "string"
+      ? pickupLocation.address.trim()
+      : "";
+    if (!address) {
+      throw new Error(
+        "Wybrana lokalizacja odbioru nie ma dostępnego adresu. Wybierz lokalizację ponownie przed wysłaniem wiadomości.",
+      );
+    }
+    return address;
+  }
+  return String(rental.pickup_place || "").trim() ||
+    "Miejsce odbioru zostanie ustalone indywidualnie.";
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
