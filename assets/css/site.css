@@ -518,6 +518,23 @@
 .product-card-prices strong small{font-size:12px}
 .product-availability{margin:0 0 8px}
 .product-card-button{width:100%;margin-top:6px;min-height:44px}
+.product-card-button:disabled,
+.product-card-button.is-unavailable{
+  background:#d2d2d2!important;
+  border-color:#d2d2d2!important;
+  color:#686868!important;
+  box-shadow:none!important;
+  cursor:not-allowed!important;
+  opacity:1!important;
+  transform:none!important;
+  pointer-events:none!important;
+}
+.product-card-button:disabled:hover,
+.product-card-button.is-unavailable:hover{
+  background:#d2d2d2!important;
+  border-color:#d2d2d2!important;
+  color:#686868!important;
+}
 @media(max-width:640px){
   .product-card{padding:14px}
   .product-card-main{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start;gap:13px}
