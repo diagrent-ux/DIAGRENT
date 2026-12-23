@@ -524,9 +524,9 @@
     const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
     const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
     setText("ext-additional-price", money(extra));
+    const extensionDiscount = Math.max(0, Number(rental.daily_price) * extraDays - extra);
     setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
-      ". Dopłata obejmuje wyłącznie dodatkowe doby; dotychczasowa cena pozostaje bez zmian. Dodatkowy okres: " +
-      dayLabel(extraDays) + ".");
+      ". Dzięki dłuższemu okresowi najmu jest " + money(extensionDiscount) + " taniej.");
     if ($("ext-submit")) $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
     updateComparison(end, newTotal, newDays);
   }
