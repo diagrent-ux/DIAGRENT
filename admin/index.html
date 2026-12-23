@@ -1153,8 +1153,6 @@ async function printRentalContract(x,productName,forceRegenerate=false){
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
  win.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Przygotowywanie umowy…</title><body style="font:15px Arial;padding:24px;color:#292929"><p id="rental-document-progress">Przygotowywanie dokumentu…</p></body></html>');
  try{
-  rentalDocumentStatus(win,'Sprawdzanie archiwum dokumentów…');
-  if(!forceRegenerate&&await openSavedRentalPdf(x.id,'contract',win))return;
   rentalDocumentStatus(win,'Pobieranie numeru umowy…');
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
