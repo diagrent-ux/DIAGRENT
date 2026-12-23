@@ -32,6 +32,43 @@
     if (event.persisted) hideInquiry();
   });
 
+  const vacationBanner = document.getElementById("diagrent-vacation-banner");
+  const formatVacationDate = value => {
+    const [year, month, day] = String(value || "").slice(0, 10).split("-");
+    return day && month ? day + "." + month : "";
+  };
+  async function renderVacationBanner() {
+    if (!vacationBanner) return;
+    try {
+      const { data, error } = await db.rpc("get_public_diagrent_vacations");
+      if (error || !Array.isArray(data) || !data.length) {
+        vacationBanner.hidden = true;
+        vacationBanner.textContent = "";
+        return;
+      }
+      const periods = data.map(period => {
+        const from = formatVacationDate(period.starts_on);
+        const to = formatVacationDate(period.ends_on);
+        if (!from || !to) return "";
+        return from === to ? from : from + "–" + to;
+      }).filter(Boolean);
+      if (!periods.length) {
+        vacationBanner.hidden = true;
+        vacationBanner.textContent = "";
+        return;
+      }
+      vacationBanner.textContent = "DIAGRENT będzie nieczynny w dniach " + periods.join(", ") + ".";
+      vacationBanner.hidden = false;
+    } catch (_) {
+      vacationBanner.hidden = true;
+      vacationBanner.textContent = "";
+    }
+  }
+  renderVacationBanner();
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) renderVacationBanner();
+  });
+
   let categories = [];
   async function render() {
     const [{ data, error }, categoryResult] = await Promise.all([
