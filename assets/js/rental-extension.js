@@ -14,6 +14,7 @@
   let weeklyHoursLoaded = false;
   let weeklyHoursError = null;
   let calendarPicker = null;
+  let blockedRentalDays = new Set();
 
   const money = (value) => Number(value || 0).toLocaleString("pl-PL", { style: "currency", currency: "PLN" });
   const dateTime = (value) => {
@@ -258,7 +259,10 @@
     const minKey = () => {
       const today = businessNow().date;
       const base = baseParts()?.date || today;
-      return base > today ? base : today;
+      const baseDate = fromKey(base);
+      baseDate.setDate(baseDate.getDate() + 1);
+      const nextDay = localKey(baseDate);
+      return nextDay > today ? nextDay : today;
     };
     const configFor = (key) => {
       const date = fromKey(key);
@@ -266,7 +270,7 @@
     };
     const slotsFor = (key) => {
       const config = configFor(key);
-      if (!weeklyHoursLoaded || !config?.is_open) return [];
+      if (!weeklyHoursLoaded || !config?.is_open || blockedRentalDays.has(key)) return [];
       const from = timeToMinutes(config.opens_at);
       const until = timeToMinutes(config.closes_at);
       if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
@@ -325,7 +329,8 @@
         const date = new Date(year, month, day, 12);
         const key = localKey(date);
         const config = configFor(key);
-        const closed = weeklyHoursLoaded && (!config || !config.is_open);
+        const blocked = blockedRentalDays.has(key);
+        const closed = (weeklyHoursLoaded && (!config || !config.is_open)) || blocked;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "rental-calendar-day";
@@ -551,6 +556,18 @@
         loadWeeklyHours(),
       ]);
       rental = data.rental;
+      const blockedFrom = businessNow().date;
+      const blockedUntilDate = new Date(blockedFrom + "T12:00:00");
+      blockedUntilDate.setMonth(blockedUntilDate.getMonth() + 18);
+      const blockedUntil = localKey(blockedUntilDate);
+      const { data: blockedRows, error: blockedError } = await getDb().rpc("get_public_rental_blocked_days", {
+        p_product_id: rental.product_id || data.rental.product_id,
+        p_from: blockedFrom,
+        p_until: blockedUntil,
+        p_exclude_inquiry_id: data.rental.id || null,
+      });
+      if (blockedError) throw blockedError;
+      blockedRentalDays = new Set((blockedRows || []).map((row) => String(row.blocked_day).slice(0, 10)));
       latestRequest = data.latest_request;
       pending = Boolean(data.pending);
       setText("ext-product", rental.product_name || "Sprzęt DIAGRENT");
