@@ -93,7 +93,7 @@
         ? '<img class="product-card-image" src="' + esc(imageUrl) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">'
         : '<div class="product-placeholder product-card-image">🔧</div>';
       const imageColumn = '<div class="product-card-visual">' + image +
-        (product.unavailableToday ? '<p class="product-unavailable-status product-unavailable-status--card" role="status">Produkt niedostępny</p>' : '') +
+        (product.unavailableToday ? '<p class="product-unavailable-status product-unavailable-status--card" role="status">Produkt<br>niedostępny</p>' : '') +
         '</div>';
       return '<article class="card product-card" data-product-id="' + esc(product.id) + '">' +
         '<div class="product-card-main">' + imageColumn + '<div class="product-card-content">' +
