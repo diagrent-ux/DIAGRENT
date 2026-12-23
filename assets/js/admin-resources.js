@@ -294,7 +294,6 @@
       if (typeof window.diagrentRefreshAvailability === "function") {
         await window.diagrentRefreshAvailability();
       }
-      window.dispatchEvent(new CustomEvent("diagrent:availability-updated"));
       statusText("Produkt oznaczono jako niedostępny od " + from.split("-").reverse().join(".") +
         " do " + until.split("-").reverse().join(".") + ". Całe wskazane dni są zablokowane.");
     } catch (error) {
@@ -320,7 +319,6 @@
       if (typeof window.diagrentRefreshAvailability === "function") {
         await window.diagrentRefreshAvailability();
       }
-      window.dispatchEvent(new CustomEvent("diagrent:availability-updated"));
       statusText("Usunięto blokadę niedostępności.");
     } catch (error) {
       statusText(error.message || "Nie udało się usunąć blokady.", true);
@@ -344,6 +342,8 @@
 
   document.querySelector('[data-tab="resources"]')?.addEventListener("click", loadResources);
   window.addEventListener("diagrent:availability-updated", loadResources);
+
+  clearForm();
 
   db.auth.getSession().then(({ data, error }) => {
     if (!error && data?.session) loadResources();
