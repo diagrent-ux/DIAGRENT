@@ -167,7 +167,7 @@
         '<div class="adm-ext-head"><div><div class="adm-ext-eyebrow">DIAGRENT / CENTRUM OBSŁUGI</div><h3 id="adm-ext-title">Przedłużenie najmu</h3><p class="adm-ext-muted" id="adm-ext-subtitle"></p></div><button type="button" class="btn secondary" data-adm-ext-close>Zamknij</button></div>' +
         '<div class="adm-ext-current" id="adm-ext-current"></div>' +
         '<div class="adm-ext-main">' +
-          '<div class="adm-ext-panel"><div class="adm-ext-month"><button type="button" data-adm-ext-prev aria-label="Poprzedni miesiąc">‹</button><strong id="adm-ext-month"></strong><button type="button" data-adm-ext-next aria-label="Następny miesiąc">›</button></div><div class="adm-ext-weekdays"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div><div class="adm-ext-days" id="adm-ext-days"></div></div>' +
+          '<div class="adm-ext-panel"><div class="adm-ext-month"><button type="button" id="adm-ext-prev" data-adm-ext-prev aria-label="Poprzedni miesiąc">‹</button><strong id="adm-ext-month"></strong><button type="button" id="adm-ext-next" data-adm-ext-next aria-label="Następny miesiąc">›</button></div><div class="adm-ext-weekdays"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div><div class="adm-ext-days" id="adm-ext-days"></div></div>' +
           '<div class="adm-ext-panel"><b>Godzina zwrotu</b><div class="adm-ext-muted" id="adm-ext-day-label">Najpierw wybierz dzień.</div><div class="adm-ext-slots" id="adm-ext-slots"></div><div class="adm-ext-price"><span class="adm-ext-muted">Dopłata za przedłużenie</span><strong id="adm-ext-additional">—</strong><div class="adm-ext-muted" id="adm-ext-price-detail">Wybierz termin, aby obliczyć cenę.</div><div class="adm-ext-compare"><div><small>Dotychczasowa cena</small><b id="adm-ext-before">—</b></div><div><small>Nowa łączna cena</small><b id="adm-ext-after">—</b></div><div><small>Dotychczasowy okres</small><b id="adm-ext-before-end">—</b></div><div><small>Nowy okres</small><b id="adm-ext-after-end">—</b></div></div></div></div>' +
         '</div>' +
         '<textarea class="adm-ext-note" id="adm-ext-note" maxlength="1000" placeholder="Notatka administratora (opcjonalnie)"></textarea>' +
@@ -219,8 +219,9 @@
     const today = dateKey(new Date());
     const minMonth = minKey.slice(0, 7) + "-01";
     $("adm-ext-prev").disabled = currentMonthFirst() <= minMonth;
-    $("adm-ext-next").disabled = currentMonthFirst() > maxKey.slice(0, 7) + "-01" ||
-      addDays(currentMonthFirst(), 31).slice(0, 7) > maxKey.slice(0, 7);
+    const currentMonthIndex = year * 12 + month;
+    const maxMonthIndex = Number(maxKey.slice(0, 4)) * 12 + (Number(maxKey.slice(5, 7)) - 1);
+    $("adm-ext-next").disabled = currentMonthIndex >= maxMonthIndex;
     const daysEl = $("adm-ext-days");
     daysEl.replaceChildren();
     const offset = first.getUTCDay() === 0 ? 6 : first.getUTCDay() - 1;
