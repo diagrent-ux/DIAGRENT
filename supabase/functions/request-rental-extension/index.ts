@@ -186,25 +186,16 @@ Deno.serve(async (req) => {
 
     const requestedEndIso = requestedEndAt.toISOString();
     const currentEndIso = new Date(rental.end_at).toISOString();
-    const [rentalConflictResult, blockConflictResult] = await Promise.all([
-      admin.from("rental_inquiries").select("id")
-        .eq("product_id", rental.product_id)
-        .neq("id", rental.id)
-        .in("status", ["pending", "confirmed"])
-        .lt("start_at", requestedEndIso)
-        .gt("end_at", currentEndIso)
-        .limit(1),
-      admin.from("availability_blocks").select("id")
-        .or("product_id.is.null,product_id.eq." + rental.product_id)
-        .lt("starts_at", requestedEndIso)
-        .gt("ends_at", currentEndIso)
-        .limit(1),
-    ]);
-    if (rentalConflictResult.error) throw rentalConflictResult.error;
-    if (blockConflictResult.error) throw blockConflictResult.error;
-    if (rentalConflictResult.data?.length || blockConflictResult.data?.length) {
+    const { data: dayAvailable, error: dayAvailabilityError } = await admin.rpc("check_rental_day_availability", {
+      p_product_id: rental.product_id,
+      p_from: currentEndIso,
+      p_until: requestedEndIso,
+      p_exclude_inquiry_id: rental.id,
+    });
+    if (dayAvailabilityError) throw dayAvailabilityError;
+    if (dayAvailable !== true) {
       return json({
-        error: "Wybrany okres koliduje z innym wynajmem lub blokadą sprzętu. Wybierz wcześniejszy termin zwrotu.",
+        error: "Wybrany okres koliduje z innym wynajmem lub blokadą sprzętu. Pierwszy możliwy zwrot musi przypadać po całym zajętym dniu.",
       }, 409);
     }
 
