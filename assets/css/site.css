@@ -623,3 +623,12 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
   width:100%;
   max-width:none;
 }
+
+
+/* Strona główna: formularz propozycji sprzętu na pełną szerokość sekcji. */
+#propozycja-sprzetu #equipment-suggestion-form{
+  display:block;
+  width:100%;
+  max-width:none;
+  box-sizing:border-box;
+}
