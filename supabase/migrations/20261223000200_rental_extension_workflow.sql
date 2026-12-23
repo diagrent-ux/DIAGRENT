@@ -217,3 +217,24 @@ $$;
 
 revoke all on function public.review_rental_extension(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.review_rental_extension(uuid, text, text) to service_role;
+
+-- Customer-facing outcome messages for the extension workflow.
+insert into public.rental_email_templates (code, name, subject, html_body)
+values
+(
+  'extension_approved',
+  'Przedłużenie wynajmu zatwierdzone',
+  'Przedłużenie wynajmu zostało potwierdzone – DIAGRENT',
+  '<p>Dzień dobry {{customer_name}},</p><p>Potwierdzamy przedłużenie wynajmu sprzętu <b>{{product_name}}</b>.</p><p><b>Nowy termin zwrotu:</b> {{end_date}}<br><b>Łączna cena wynajmu:</b> {{total_price}}</p><p>Zmiana została zapisana w systemie DIAGRENT. W razie pytań skontaktuj się z nami:<br>Telefon: {{company_phone}}<br>Mail: {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'
+),
+(
+  'extension_rejected',
+  'Przedłużenie wynajmu niepotwierdzone',
+  'Informacja o prośbie o przedłużenie wynajmu – DIAGRENT',
+  '<p>Dzień dobry {{customer_name}},</p><p>Niestety nie możemy potwierdzić prośby o przedłużenie wynajmu sprzętu <b>{{product_name}}</b> do dnia {{end_date}}.</p><p>Dotychczasowy termin zwrotu pozostaje bez zmian. Skontaktuj się z nami, jeżeli chcesz omówić inne rozwiązanie:<br>Telefon: {{company_phone}}<br>Mail: {{company_email}}</p><p>Pozdrawiamy,<br>DIAGRENT</p>'
+)
+on conflict (code) do update set
+  name = excluded.name,
+  subject = excluded.subject,
+  html_body = excluded.html_body,
+  updated_at = now();
