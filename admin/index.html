@@ -532,6 +532,7 @@ td,th{border-bottom:1px solid #eee8e0}
 <p class="notice">Imię i nazwisko oraz adres do korespondencji są danymi publicznymi. Po zapisaniu mogą być wyświetlane na stronie DIAGRENT i w dokumentach udostępnianych klientom. Nie wpisuj tu adresu przechowywania sprzętu, jeśli nie chcesz go publikować.</p>
 <div class="field"><label for="doc-lessor-name">Imię i nazwisko</label><input id="doc-lessor-name" autocomplete="name"></div>
 <div class="field"><label for="doc-lessor-address">Adres do korespondencji (publikowany)</label><input id="doc-lessor-address" autocomplete="street-address" placeholder="Ulica, numer, kod pocztowy, miejscowość"></div>
+<div class="field"><label for="doc-lessor-tax-id">NIP wynajmującego (do faktur)</label><input id="doc-lessor-tax-id" inputmode="numeric" maxlength="20" placeholder="Wpisz NIP, jeśli został nadany"></div>
 <div class="field"><label for="doc-lessor-email">Publiczny e-mail</label><input id="doc-lessor-email" type="email" value="diagrent@gmail.com"></div>
 <div class="field"><label for="doc-lessor-phone">Publiczny telefon</label><input id="doc-lessor-phone" value="536 277 162"></div>
 <div class="pickup-manager">
@@ -921,18 +922,18 @@ async function loadLessorSettings(){
  const status=$('lessor-status');if(!status)return;
  status.textContent='Wczytywanie danych…';
  try{
-  const {data,error}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
+  const {data,error}=await db.from('lessor_settings').select('full_name,postal_address,email,phone,tax_id').eq('id',1).maybeSingle();
   if(error)throw error;
-  if(data){$('doc-lessor-name').value=data.full_name||'';$('doc-lessor-address').value=data.postal_address||'';$('doc-lessor-email').value=data.email||'diagrent@gmail.com';$('doc-lessor-phone').value=data.phone||'536 277 162';status.textContent='Wczytano zapisane dane z Supabase.';}
+  if(data){$('doc-lessor-name').value=data.full_name||'';$('doc-lessor-address').value=data.postal_address||'';$('doc-lessor-tax-id').value=data.tax_id||'';$('doc-lessor-email').value=data.email||'diagrent@gmail.com';$('doc-lessor-phone').value=data.phone||'536 277 162';status.textContent='Wczytano zapisane dane z Supabase.';}
   else status.textContent='Brak zapisanych danych. Uzupełnij pola i wybierz „Zapisz dane wynajmującego”.';
  }catch(e){status.textContent='Nie udało się wczytać danych. Upewnij się, że wykonano migrację SQL w Supabase. Szczegóły: '+(e.message||e);}
 }
 async function saveLessorSettings(){
- const status=$('lessor-status'),full_name=$('doc-lessor-name').value.trim(),postal_address=$('doc-lessor-address').value.trim(),email=$('doc-lessor-email').value.trim(),phone=$('doc-lessor-phone').value.trim();
+ const status=$('lessor-status'),full_name=$('doc-lessor-name').value.trim(),postal_address=$('doc-lessor-address').value.trim(),tax_id=$('doc-lessor-tax-id').value.trim(),email=$('doc-lessor-email').value.trim(),phone=$('doc-lessor-phone').value.trim();
  if(!full_name||!postal_address||!email||!phone){status.textContent='Uzupełnij dane wynajmującego i dane kontaktowe.';return;}
  const btn=$('lessor-save');btn.disabled=true;status.textContent='Zapisywanie…';
  try{
-  const {error}=await db.from('lessor_settings').upsert({id:1,full_name,postal_address,email,phone,updated_at:new Date().toISOString()},{onConflict:'id'});
+  const {error}=await db.from('lessor_settings').upsert({id:1,full_name,postal_address,tax_id,email,phone,updated_at:new Date().toISOString()},{onConflict:'id'});
   if(error)throw error;
   status.textContent='Dane wynajmującego zapisano w prywatnej tabeli Supabase.';
  }catch(e){status.textContent='Nie udało się zapisać danych. Sprawdź, czy wykonano migrację SQL i czy konto ma rolę administratora. Szczegóły: '+(e.message||e);}
