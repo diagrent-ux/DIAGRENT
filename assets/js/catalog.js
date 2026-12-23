@@ -170,7 +170,7 @@
         '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong>' + money(product.deposit) + '</strong></div></div>' +
         (product.availability_note ? '<p class="notice product-availability">' + esc(product.availability_note) + '</p>' : '') +
-        '<button class="btn product-card-button" type="button" id="' + (productIndex === 0 ? "first-product-rent" : "") + '" data-select-product="' + esc(product.id) + '">Wynajmij →</button></article>';
+        '<button class="btn product-card-button' + (product.unavailableToday ? ' is-unavailable' : '') + '" type="button" id="' + (productIndex === 0 ? "first-product-rent" : "") + '" data-select-product="' + esc(product.id) + '"' + (product.unavailableToday ? ' disabled aria-disabled="true" title="Produkt jest obecnie niedostępny z powodu ręcznej blokady."' : '') + '>Wynajmij →</button></article>';
     }).join("");
     const requestedProductId = new URLSearchParams(window.location.search).get("product_id");
     if (requestedProductId) {
