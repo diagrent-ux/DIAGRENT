@@ -127,8 +127,8 @@
       const next = current || relevant.find(block => block.state === "upcoming");
       let status;
       if (current) status = stateLabel("current");
-      else if (next) status = '<span class="pill" style="background:#fff4df;color:#8a5a16">Dostępny · późniejsza blokada</span>';
-      else status = '<span class="pill" style="background:#edf7ef;color:#27633b">Dostępny</span>';
+      else if (next) status = '<span class="pill" style="background:#fff4df;color:#8a5a16">Zaplanowana blokada</span>';
+      else status = '<span class="pill" style="background:#edf7ef;color:#27633b">Brak blokady serwisowej</span>';
 
       const period = next
         ? displayDate(next.starts_at) + " – " + displayDate(next.ends_at) + '<br><small>' + esc(next.reason || "Niedostępność") + '</small>'
