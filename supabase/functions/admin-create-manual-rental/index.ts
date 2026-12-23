@@ -73,20 +73,18 @@ Deno.serve(async (req) => {
       if (error) throw error;
       if (!data) return json({ error: "Wybrana lokalizacja odbioru jest nieaktywna lub nie istnieje." }, 400);
       pickupLocation = data;
-    } else {
+    } else if (!requestedPickupPlace) {
       const { data, error } = await admin.from("pickup_locations")
         .select("id,name,address").eq("is_default", true).eq("active", true).maybeSingle();
       if (error) throw error;
       pickupLocation = data;
     }
 
-    const { data: lessorSettings, error: lessorError } = await admin
-      .from("lessor_settings").select("default_pickup_place").eq("id", 1).maybeSingle();
-    if (lessorError) throw lessorError;
-    const pickupPlace = requestedPickupPlace
-      || pickupLocation?.address
-      || String(lessorSettings?.default_pickup_place ?? "").trim()
-      || "Miejsce odbioru zostanie ustalone indywidualnie.";
+    // A selected location is authoritative; custom text is used only when no location was selected.
+    const pickupPlace = pickupLocation?.address
+      ? String(pickupLocation.address).trim()
+      : requestedPickupPlace
+        || "Miejsce odbioru zostanie ustalone indywidualnie.";
 
     const { data: overlaps, error: overlapError } = await admin.from("rental_inquiries")
       .select("id").eq("product_id", product.id).in("status", ["pending", "confirmed"])
