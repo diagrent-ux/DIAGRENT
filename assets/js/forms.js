@@ -215,14 +215,95 @@
     }).catch(error => {
       setCaptchaDiagnostic(id, "api-load-failed", { error: String(error?.message || error), apiAvailable: Boolean(window.turnstile), scriptFound: Boolean(document.querySelector("script[src*=challenges.cloudflare.com/turnstile]")) });
       console.error("DIAGRENT Turnstile initialization failed", error);
-      message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę i spróbuj ponownie.", true);
+      // Suggestion CAPTCHA is retried invisibly by its recovery routine.
+      // Do not show a stale "refresh the page" error while that retry runs.
+      if (id !== "suggestion-turnstile") {
+        message(messageId, "Nie udało się załadować zabezpieczenia antyspamowego. Odśwież stronę i spróbuj ponownie.", true);
+      }
       return false;
     });
   }
   let suggestionCaptchaWarmupPromise = null;
+  async function rebuildSuggestionCaptchaWidget(reloadApi = false) {
+    const id = "suggestion-turnstile";
+    if (!suggestionForm) return false;
+    try {
+      if (window.turnstile && captchaWidgets[id] !== undefined) {
+        window.turnstile.remove(captchaWidgets[id]);
+      }
+    } catch (error) {
+      console.warn("Could not remove stale invisible suggestion CAPTCHA widget:", error);
+    }
+    document.getElementById(id)?.remove();
+    delete captchaWidgets[id];
+    delete captchaReady[id];
+    delete captchaPending[id];
+    delete captchaWaiters[id];
+    captchaTokens[id] = "";
+    captchaIssuedAt[id] = 0;
+    captchaExecution[id] = "";
+    captchaFailures[id] = null;
+
+    if (reloadApi && !window.turnstile) {
+      const currentScript = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      const retryUrl = new URL(currentScript?.src || "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
+      retryUrl.searchParams.set("retry", String(Date.now()));
+      currentScript?.remove();
+      turnstileReady = null;
+      const script = document.createElement("script");
+      script.src = retryUrl.toString();
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    setupCaptcha(suggestionForm, id, "suggestion-form-message", true);
+    return Boolean(await captchaReady[id]);
+  }
+
+  let suggestionCaptchaAcquirePromise = null;
+  function acquireSuggestionCaptchaToken(timeoutMs = 12000) {
+    if (suggestionCaptchaAcquirePromise) return suggestionCaptchaAcquirePromise;
+    const task = (async () => {
+    const id = "suggestion-turnstile";
+    let ready = Boolean(await captchaReady[id]);
+    if (!ready || !window.turnstile || captchaWidgets[id] === undefined) {
+      ready = await rebuildSuggestionCaptchaWidget(false);
+    }
+    if (!ready && !window.turnstile) {
+      // A failed first script load must not permanently poison this page.
+      ready = await rebuildSuggestionCaptchaWidget(true);
+    }
+    if (!ready || !window.turnstile || captchaWidgets[id] === undefined) {
+      setCaptchaDiagnostic(id, "widget-unavailable-after-retry", {
+        apiAvailable: Boolean(window.turnstile),
+        failure: captchaFailures[id] || null
+      });
+      return "";
+    }
+
+    let token = await requestCaptchaToken(id, timeoutMs);
+    if (token) return token;
+
+    // Retry once with a clean invisible widget. Do not expose a visible challenge
+    // or make the customer reload the page for a transient token timeout.
+    ready = await rebuildSuggestionCaptchaWidget(false);
+    if (!ready && !window.turnstile) ready = await rebuildSuggestionCaptchaWidget(true);
+    if (!ready) return "";
+    token = await requestCaptchaToken(id, timeoutMs);
+    return token || "";
+    })();
+    suggestionCaptchaAcquirePromise = task;
+    task.then(
+      () => { if (suggestionCaptchaAcquirePromise === task) suggestionCaptchaAcquirePromise = null; },
+      () => { if (suggestionCaptchaAcquirePromise === task) suggestionCaptchaAcquirePromise = null; }
+    );
+    return task;
+  }
+
   function warmSuggestionCaptcha() {
     if (!suggestionForm || suggestionCaptchaWarmupPromise) return suggestionCaptchaWarmupPromise;
-    suggestionCaptchaWarmupPromise = requestCaptchaToken("suggestion-turnstile", 15000)
+    suggestionCaptchaWarmupPromise = acquireSuggestionCaptchaToken(12000)
       .then(token => {
         if (!token) {
           const diagnostic = captchaDiagnostics["suggestion-turnstile"] || { stage: "no-diagnostic" };
@@ -1119,17 +1200,18 @@
     if (suggestionSubmitting) return;
     suggestionSubmitting = true;
     const button = suggestionForm.querySelector('button[type="submit"]');
-    button.disabled = true; button.textContent = "Wysyłanie…";
+    button.disabled = true; button.textContent = "Weryfikacja…";
     suggestionForm.setAttribute("aria-busy", "true");
     try {
-      // Prefer the token collected invisibly during page load. If it expired
-      // while the form was being filled, silently execute a fresh invisible check.
-      const token = await requestCaptchaToken("suggestion-turnstile", 12000);
+      // Prefer the invisible token collected during page load. Rebuild and retry
+      // the invisible widget once if its script or token expired while filling.
+      const token = await acquireSuggestionCaptchaToken(12000);
       if (!token) {
         const failure = captchaFailures["suggestion-turnstile"] || {};
         const detail = failure.code ? " (kod Cloudflare: " + failure.code + ")" : "";
-        throw new Error("Nie udało się potwierdzić wysyłki w tle" + detail + ". Odśwież stronę i spróbuj ponownie.");
+        throw new Error("Nie udało się uruchomić niewidocznej weryfikacji" + detail + ". Spróbuj ponownie za chwilę.");
       }
+      button.textContent = "Wysyłanie…";
       const data = new FormData(suggestionForm);
       const payload = {
         name: String(data.get("name") || "").trim(),
