@@ -114,7 +114,8 @@ Deno.serve(async (req) => {
       return json({ error: "Termin zwrotu już minął. Skontaktuj się z DIAGRENT telefonicznie." }, 410);
     }
 
-    const product = rental.products as ProductPricing | null;
+    const productRelation = rental.products as ProductPricing[] | ProductPricing | null;
+    const product = Array.isArray(productRelation) ? (productRelation[0] ?? null) : productRelation;
     if (!product) throw new Error("Nie udało się odczytać danych wynajmowanego sprzętu.");
 
     const { data: latestRequests, error: requestsError } = await admin
