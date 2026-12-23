@@ -108,7 +108,7 @@ Deno.test("cancellation email preserves product and rental dates without custome
 
 Deno.test("completion email CTA uses the saved Facebook URL", () => {
   const url = "https://www.facebook.com/diagrent/reviews/?ref=share&source=admin";
-  const html = buildRentalEmailSupplement("completion", url);
+  const html = buildRentalEmailSupplement("completion", url, "DIAG10-ABCDE12345");
 
   if (!html.includes('href="https://www.facebook.com/diagrent/reviews/?ref=share&amp;source=admin"')) {
     throw new Error("The saved Facebook URL must be used as the CTA target.");
@@ -119,7 +119,7 @@ Deno.test("completion email CTA uses the saved Facebook URL", () => {
 });
 
 Deno.test("completion email keeps a visible review request when no saved URL is available", () => {
-  const html = buildRentalEmailSupplement("completion", "");
+  const html = buildRentalEmailSupplement("completion", "", "DIAG10-ABCDE12345");
 
   if (!html.includes("Wyszukaj profil DIAGRENT na Facebooku")) {
     throw new Error("The completion email should retain a visible review request.");
@@ -132,7 +132,7 @@ Deno.test("completion email keeps a visible review request when no saved URL is 
 Deno.test("completion email rejects non-HTTPS review links", () => {
   let thrown = false;
   try {
-    buildRentalEmailSupplement("completion", "http://www.facebook.com/diagrent");
+    buildRentalEmailSupplement("completion", "http://www.facebook.com/diagrent", "DIAG10-ABCDE12345");
   } catch {
     thrown = true;
   }
@@ -209,4 +209,30 @@ Deno.test("attachment inspection rejects malformed Base64 and non-PDF content", 
   if (nonPdf.valid || nonPdf.pdf_header_valid) {
     throw new Error("Non-PDF content must be rejected.");
   }
+});
+
+
+Deno.test("completion email includes a single-use 10% coupon valid for any product", () => {
+  const html = buildRentalEmailSupplement("completion", "", "DIAG10-ABCDE12345");
+
+  for (const requiredText of [
+    "10% RABATU",
+    "DIAG10-ABCDE12345",
+    "jeden raz",
+    "dowolny produkt",
+  ]) {
+    if (!html.includes(requiredText)) {
+      throw new Error("The completion email must include coupon detail: " + requiredText);
+    }
+  }
+});
+
+Deno.test("completion email rejects malformed coupon codes", () => {
+  let thrown = false;
+  try {
+    buildRentalEmailSupplement("completion", "", "<script>alert(1)</script>");
+  } catch {
+    thrown = true;
+  }
+  if (!thrown) throw new Error("A malformed coupon code must be rejected.");
 });
