@@ -632,3 +632,7 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
   max-width:none;
   box-sizing:border-box;
 }
+
+
+/* Filtry katalogu: display:flex kart produktu nie może nadpisywać atrybutu hidden. */
+#public-products .product-card[hidden]{display:none!important}
