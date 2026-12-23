@@ -451,6 +451,9 @@ td,th{border-bottom:1px solid #eee8e0}
 const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hidden',!on), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), date=s=>s?new Date(s).toLocaleString('pl-PL'):'—', money=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
 if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);return;} 
 const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY);window.diagrentSupabase=db; 
+// Bind login immediately after Supabase initialization, before optional dashboard UI setup.
+$('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('login-button');b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enter(data.user);}catch(e){$('login-error').textContent=e.message||'Nie udało się zalogować.';show($('login-error'),true);}finally{b.disabled=false;b.textContent='Zaloguj się';}});
+
 const settingsNav=$('settings-subnav');
 if(settingsNav){
  const settingsTabs=Array.from(settingsNav.querySelectorAll('[data-settings-tab]'));
@@ -1509,7 +1512,7 @@ async function openRentalArchive(inquiryId){
  }
 window.saveRentalPdf=saveRentalPdf;
 async function refreshAll(){try{await Promise.all([refreshStats(),loadRentals(),loadClients(),loadServiceInquiries(),loadProducts(),loadCoupons(),loadCatalogServices(),loadBlocks(),loadCalendar(),loadDnRecords()]);}catch(e){notice('Nie udało się pobrać wszystkich danych: '+(e.message||e),false);}}
-$('login-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('login-button');b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enter(data.user);}catch(e){$('login-error').textContent=e.message||'Nie udało się zalogować.';show($('login-error'),true);}finally{b.disabled=false;b.textContent='Zaloguj się';}});
+
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('password-form').addEventListener('submit',async e=>{e.preventDefault();const p=$('new-password').value,q=$('confirm-password').value;if(p.length<10){notice('Hasło musi mieć co najmniej 10 znaków.',false);return;}if(p!==q){notice('Podane hasła nie są identyczne.',false);return;}try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;$('password-form').reset();notice('Hasło administratora zostało zmienione.');}catch(err){notice(err.message||'Nie udało się zmienić hasła.',false);}});
 $('retention-refresh')?.addEventListener('click',loadRetentionPreview);
