@@ -3,13 +3,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
 const dt=s=>{if(!s)return '—';const d=new Date(s);return Number.isNaN(d.getTime())?'—':d.toLocaleString('pl-PL');};
-let selectedId=null,filter='all',expandedPaymentId=null,mobileView='list';
+let selectedId=null,filter='all',expandedPaymentId=null,mobileView='list',invoiceRentalId=null;
 function init(){
  const nav=document.querySelector('.nav'),dashboard=$('dashboard');if(!nav||!dashboard)return;
  const b=document.createElement('button');b.dataset.tab='workflow';b.textContent='Centrum obsługi';b.classList.add('active');nav.prepend(b);
  const pane=document.createElement('section');pane.id='pane-workflow';pane.className='pane card active';
  pane.innerHTML='<div class="wf-head"><div><div class="wf-eyebrow">DIAGRENT / WORKSPACE</div><h2>Centrum obsługi wynajmu</h2></div><div class="wf-head-actions"><button class="btn" id="wf-add-manual">+ Dodaj zamówienie ręcznie</button><button class="btn secondary" id="wf-refresh">Odśwież dane</button></div></div><div class="wf-stats" id="wf-stats"></div><div class="wf-toolbar"><div class="wf-filters" id="wf-filters"><button data-filter="all" class="selected">Aktywne</button><button data-filter="pending">Do decyzji</button><button data-filter="confirmed">W realizacji</button><button data-filter="completed">Zakończone</button><button data-filter="cancelled">Anulowane</button></div><input id="wf-search" type="search" placeholder="Szukaj klienta, sprzętu, telefonu…"></div><div class="wf-mobile-switch" id="wf-mobile-switch" role="tablist" aria-label="Widok zamówienia"><button type="button" role="tab" aria-selected="true" class="selected" data-mobile-view="list">Lista zamówień <span id="wf-mobile-count">0</span></button><button type="button" role="tab" aria-selected="false" data-mobile-view="detail">Karta najmu</button></div><div class="wf-layout" id="wf-layout" data-mobile-view="list"><div class="wf-list" id="wf-list"></div><aside class="wf-detail" id="wf-detail"><div class="wf-empty"><div class="wf-empty-icon">↗</div><h3>Wybierz wynajem</h3><p>Po lewej stronie zobaczysz zgłoszenia wymagające obsługi.</p></div></aside></div>';
  nav.after(pane);
+  pane.insertAdjacentHTML('beforeend','<div class="wf-modal hidden" id="wf-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="wf-invoice-title"><div class="wf-modal-backdrop" data-invoice-close></div><div class="wf-modal-card"><div class="wf-modal-head"><div><div class="wf-eyebrow">DIAGRENT / DOKUMENT SPRZEDAŻY</div><h3 id="wf-invoice-title">Wystaw fakturę</h3></div><button type="button" class="btn secondary" id="wf-invoice-close">Zamknij</button></div><p class="wf-warning">Faktura zostanie wystawiona tylko po kliknięciu przycisku. Nie zostanie wysłana e-mailem.</p><form id="wf-invoice-form"><div class="wf-manual-grid"><label class="field"><small>Nabywca — imię i nazwisko / firma *</small><input id="wf-invoice-buyer-name" maxlength="250" required></label><label class="field"><small>Adres nabywcy *</small><input id="wf-invoice-buyer-address" maxlength="500" required></label><label class="field"><small>NIP nabywcy</small><input id="wf-invoice-buyer-nip" maxlength="20" inputmode="numeric" placeholder="Opcjonalnie dla osoby prywatnej"></label></div><div id="wf-invoice-b2b" class="wf-warning" style="display:none"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="wf-invoice-b2b-confirm" style="width:auto;margin-top:3px"><span>Potwierdzam, że wystawienie faktury poza KSeF jest dopuszczalne w mojej sytuacji i spełniam warunki ustawowego wyjątku.</span></label></div><p class="muted" id="wf-invoice-status" role="status">Uzupełnij dane nabywcy.</p><div class="wf-modal-actions"><button type="button" class="btn secondary" id="wf-invoice-cancel">Anuluj</button><button type="submit" class="btn" id="wf-invoice-submit">Wystaw i otwórz fakturę</button></div></form></div></div>');
 
  pane.insertAdjacentHTML('beforeend','<div class="wf-modal hidden" id="wf-manual-modal" role="dialog" aria-modal="true" aria-labelledby="wf-manual-title"><div class="wf-modal-backdrop" data-modal-close></div><div class="wf-modal-card"><div class="wf-modal-head"><div><div class="wf-eyebrow">DIAGRENT / NOWE ZAMÓWIENIE</div><h3 id="wf-manual-title">Dodaj zamówienie ręcznie</h3></div><button type="button" class="btn secondary" id="wf-manual-close">Zamknij</button></div><p class="wf-warning">Zamówienie zostanie zapisane jako oczekujące. Nie wyślemy automatycznego e-maila — dalszą obsługę wykonasz ręcznie w tym samym procesie co pozostałe wynajmy.</p><form id="wf-manual-form"><div class="wf-manual-grid"><label class="field"><small>Produkt *</small><select id="wf-manual-product" name="product_id" required><option value="">Wczytywanie produktów…</option></select></label><label class="field"><small>Miejsce odbioru</small><select id="wf-manual-pickup" name="pickup_location_id"><option value="">Domyślna lokalizacja</option></select></label><label class="field"><small>Imię *</small><input name="first_name" maxlength="100" required></label><label class="field"><small>Nazwisko *</small><input name="last_name" maxlength="100" required></label><label class="field"><small>Telefon *</small><input name="phone" type="tel" maxlength="40" required></label><label class="field"><small>E-mail *</small><input name="email" type="email" maxlength="254" required></label><label class="field"><small>Ulica *</small><input name="street" maxlength="160" required></label><label class="field"><small>Numer domu *</small><input name="house_number" maxlength="20" required></label><label class="field"><small>Numer lokalu</small><input name="apartment_number" maxlength="20"></label><label class="field"><small>Miejscowość *</small><input name="city" maxlength="100" required></label><label class="field"><small>Odbiór *</small><input name="start_at" id="wf-manual-start" type="datetime-local" required></label><label class="field"><small>Zwrot *</small><input name="end_at" id="wf-manual-end" type="datetime-local" required></label><label class="field"><small>Cena wynajmu — pozostaw puste, aby obliczyć z cennika</small><input name="total_price" id="wf-manual-price" type="number" min="0" max="1000000" step="0.01" placeholder="Automatycznie z cennika"></label><label class="field"><small>Kaucja — pozostaw puste, aby użyć wartości produktu</small><input name="deposit" id="wf-manual-deposit" type="number" min="0" max="1000000" step="0.01" placeholder="Domyślna kaucja produktu"></label><label class="field"><small>Kod rabatowy (opcjonalnie)</small><input name="coupon_code" id="wf-manual-coupon" maxlength="80"></label><label class="field"><small>Inne miejsce odbioru (opcjonalnie)</small><input name="pickup_place" id="wf-manual-pickup-place" maxlength="500" placeholder="Pozostaw puste, aby użyć lokalizacji"></label></div><label class="field"><small>Dodatkowe informacje</small><textarea name="notes" maxlength="2000" rows="3"></textarea></label><div class="wf-manual-preview" id="wf-manual-price-preview">Wybierz produkt i termin, aby zobaczyć cenę z cennika.</div><div class="wf-modal-actions"><button type="button" class="btn secondary" data-modal-close>Anuluj</button><button type="submit" class="btn" id="wf-manual-submit">Dodaj zamówienie</button></div><p class="muted" id="wf-manual-status" role="status"></p></form></div></div>');
 
@@ -54,6 +55,11 @@ function init(){
  $('wf-add-manual').addEventListener('click',openManualOrder);
  $('wf-manual-close').addEventListener('click',closeManualOrder);
  $('wf-manual-modal').addEventListener('click',e=>{if(e.target.closest('[data-modal-close]'))closeManualOrder();});
+ const closeInvoiceModal=()=>{$('wf-invoice-modal').classList.add('hidden');invoiceRentalId=null;};
+ $('wf-invoice-close').addEventListener('click',closeInvoiceModal);
+ $('wf-invoice-cancel').addEventListener('click',closeInvoiceModal);
+ $('wf-invoice-modal').addEventListener('click',e=>{if(e.target.closest('[data-invoice-close]'))closeInvoiceModal();});
+ $('wf-invoice-form').addEventListener('submit',submitInvoiceForm);
  $('wf-manual-form').addEventListener('submit',submitManualOrder);
  ['wf-manual-product','wf-manual-start','wf-manual-end'].forEach(id=>$(id).addEventListener('change',updateManualPricePreview));
  $('wf-detail').addEventListener('change',e=>{if(e.target.id==='wf-pickup-select'){const loc=(window.__diagrentPickupLocations||[]).find(x=>x.id===e.target.value);if(loc&&$('wf-pickup-place'))$('wf-pickup-place').value=loc.address;}});
@@ -83,6 +89,8 @@ function render(){
  $('wf-mobile-count').textContent=String(filtered.length);
  $('wf-list').innerHTML='<div class="wf-list-heading"><div><div class="wf-eyebrow">ZAMÓWIENIA</div><h3>Lista zamówień</h3></div><span class="wf-count">Pozycji: '+filtered.length+'</span></div>'+(filtered.length?filtered.map(x=>'<article class="wf-rental '+(String(x.id)===String(selectedId)?'selected':'')+'" data-id="'+esc(x.id)+'"><div class="wf-rental-top"><strong>'+esc([x.first_name,x.last_name].filter(Boolean).join(' '))+'</strong><span class="wf-status '+esc(x.status)+'">'+esc(statusLabel(x.status))+'</span></div><p>'+esc(x.product_name||'Sprzęt')+' · '+esc(dt(x.start_at))+'</p>'+(x.source==='manual'?'<p><b>Zamówienie dodane ręcznie</b></p>':'')+'<p>'+esc(x.phone||'')+' · '+esc(money(x.total_price))+'</p></article>').join(''):'<div class="wf-empty-list">Brak wynajmów w tej kategorii.</div>');
  const x=all.find(r=>String(r.id)===String(selectedId));if(x)detail(x);else $('wf-detail').innerHTML='<div class="wf-empty"><h3>Brak zgłoszeń</h3><p>Nowe zapytania pojawią się tutaj automatycznie.</p></div>';
+ const invoiceButton=$('wf-detail').querySelector('[data-action="invoice"]');
+ if(invoiceButton&&x)invoiceButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openInvoiceModal(x);});
  setMobileView(mobileView);
 }
 
@@ -234,29 +242,88 @@ async function submitManualOrder(event){
 }
 
 function findButton(selector,id){return [...document.querySelectorAll(selector)].find(b=>b.dataset.rental===id||b.dataset.contract===id||b.dataset.protocol===id||b.dataset.archive===id||b.dataset.customerDetails===id||b.dataset.savePayment===id);}
-async function issueOrPrintRentalInvoice(x){
- if(!x)return;const win=window.open('','_blank');if(!win){alert('Zezwól na wyskakujące okna dla panelu DIAGRENT.');return;}
- win.document.write('<!doctype html><meta charset="utf-8"><title>Przygotowywanie faktury</title><p style="font:16px Arial;padding:24px">Przygotowywanie faktury…</p>');
+async function openInvoiceModal(x){
+ if(!x)return;
+ invoiceRentalId=String(x.id);
+ const modal=$('wf-invoice-modal'),status=$('wf-invoice-status'),submit=$('wf-invoice-submit');
+ $('wf-invoice-form').reset();
+ $('wf-invoice-buyer-name').value=[x.first_name,x.last_name].filter(Boolean).join(' ');
+ const street=[x.street,[x.house_number,x.apartment_number].filter(Boolean).join('/')].filter(Boolean).join(' ');
+ $('wf-invoice-buyer-address').value=street+(x.city?', '+x.city:'');
+ $('wf-invoice-buyer-nip').value='';
+ $('wf-invoice-b2b').style.display=x.customer_type==='business'?'block':'none';
+ $('wf-invoice-b2b-confirm').checked=false;
+ $('wf-invoice-buyer-nip').required=x.customer_type==='business';
+ for(const id of ['wf-invoice-buyer-name','wf-invoice-buyer-address','wf-invoice-buyer-nip'])$(id).readOnly=false;
+ submit.textContent='Wystaw i otwórz fakturę';
+ status.textContent='Wczytuję dane nabywcy…';
+ modal.classList.remove('hidden');
  try{
-  const db=window.diagrentSupabase;let invoice=null;
-  const saved=await db.from('rental_invoices').select('*').eq('inquiry_id',x.id).maybeSingle();if(saved.error)throw saved.error;invoice=saved.data;
-  if(!invoice){
-   if(!x.payment_recorded_at||!x.payment_date||!x.payment_method)throw new Error('Najpierw zapisz rozliczenie płatności.');
-   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'',phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
-   let details=null;if(emailKey){const r=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();if(r.error)throw r.error;details=r.data;}
-   if(!details&&phoneKey){const r=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();if(r.error)throw r.error;details=r.data;}
-   const name=prompt('Nabywca — imię i nazwisko lub pełna nazwa firmy:',details?.full_name||[x.first_name,x.last_name].filter(Boolean).join(' '));if(name===null){win.close();return;}
-   const street=[x.street,[x.house_number,x.apartment_number].filter(Boolean).join('/')].filter(Boolean).join(' ');
-   const address=prompt('Adres nabywcy (ulica, numer, kod, miejscowość):',details?.postal_address||((street+(x.city?', '+x.city:''))||''));if(address===null){win.close();return;}
-   const nip=prompt('NIP nabywcy (dla firmy wymagany; osoba prywatna może pozostawić puste):',details?.tax_id||'');if(nip===null){win.close();return;}
-   let b2bConfirmed=false;if(x.customer_type==='business'){b2bConfirmed=confirm('Faktura B2B poza KSeF jest dopuszczalna tylko w ustawowych wyjątkach. Potwierdź, że łączna wartość wszystkich Twoich faktur B2B wystawionych poza KSeF w tym miesiącu (również poza DIAGRENT) nie przekroczy 10 000 zł brutto. Jeśli nie masz pewności, anuluj i wystaw fakturę w KSeF.');if(!b2bConfirmed){win.close();return;}}
-   const result=await db.rpc('issue_rental_invoice',{p_inquiry_id:x.id,p_buyer_name:name.trim(),p_buyer_address:address.trim(),p_buyer_nip:nip.trim()||null,p_b2b_offline_confirmed:b2bConfirmed});if(result.error)throw result.error;if(result.data?.error)throw new Error(result.data.error);invoice=result.data?.invoice||result.data;
+  const db=window.diagrentSupabase;
+  const saved=await db.from('rental_invoices').select('invoice_number,buyer_name,buyer_address,buyer_nip').eq('inquiry_id',x.id).maybeSingle();
+  if(saved.error)throw saved.error;
+  if(saved.data){
+   $('wf-invoice-buyer-name').value=saved.data.buyer_name||'';
+   $('wf-invoice-buyer-address').value=saved.data.buyer_address||'';
+   $('wf-invoice-buyer-nip').value=saved.data.buyer_nip||'';
+   for(const id of ['wf-invoice-buyer-name','wf-invoice-buyer-address','wf-invoice-buyer-nip'])$(id).readOnly=true;
+   status.textContent='Faktura '+saved.data.invoice_number+' jest już wystawiona. Kliknij, aby otworzyć ten sam dokument ponownie.';
+   submit.textContent='Otwórz fakturę ponownie';
+   return;
   }
-  if(!invoice?.invoice_number)throw new Error('Nie udało się odczytać danych wystawionej faktury.');
-  const e=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),m=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'}),d=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pl-PL'):'—';
-  const page='<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faktura '+e(invoice.invoice_number)+'</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#20242a;font:11px/1.5 Arial,sans-serif}.sheet{width:180mm;margin:0 auto}.top{display:flex;justify-content:space-between;border-bottom:4px solid #e98a36;padding-bottom:16px}.brand{font-size:25px;font-weight:900;letter-spacing:1.4px}.sub{color:#68717c;font-size:10px}.number{text-align:right}.number strong{font-size:20px;display:block}.number span{color:#68717c}.parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}.party{padding:13px;border:1px solid #e0e4e8;border-radius:8px;min-height:100px}.party small{display:block;color:#727b85;text-transform:uppercase;letter-spacing:1px;font-size:9px;font-weight:bold;margin-bottom:7px}.party b{display:block;font-size:13px;margin-bottom:4px}.party p{margin:2px 0;color:#454d56}.section-title{font-size:12px;font-weight:bold;margin:22px 0 8px}table{width:100%;border-collapse:collapse}th{background:#f3f5f7;color:#4b5560;font-size:9px;text-transform:uppercase;text-align:left}td,th{padding:10px 9px;border-bottom:1px solid #e2e6ea;vertical-align:top}td:last-child,th:last-child{text-align:right}.summary{width:310px;margin:18px 0 0 auto}.summary td{border:0;padding:5px 8px}.summary tr.total td{border-top:2px solid #252b32;font-size:16px;font-weight:bold;padding-top:10px}.vat{margin-top:16px;padding:10px 12px;border:1px solid #dfe4e8;border-radius:7px;background:#fafbfc;color:#424b55}.foot{margin-top:35px;padding-top:10px;border-top:1px solid #e1e4e8;color:#737b84;font-size:9px;display:flex;justify-content:space-between}.print-actions{margin:0 auto 15px;display:flex;justify-content:center}.print-actions button{border:0;border-radius:6px;padding:10px 16px;background:#e98a36;color:white;font-weight:bold}@media print{.print-actions{display:none}}</style></head><body><div class="print-actions"><button onclick="window.print()">Drukuj / Zapisz jako PDF</button></div><main class="sheet"><header class="top"><div><div class="brand">DIAGRENT</div><div class="sub">Wynajem sprzętu</div></div><div class="number"><strong>FAKTURA</strong><span>Nr '+e(invoice.invoice_number)+'</span><br><span>Data wystawienia: '+e(d(invoice.issued_on))+'</span></div></header><section class="parties"><div class="party"><small>Sprzedawca</small><b>'+e(invoice.seller_name)+'</b><p>'+e(invoice.seller_address)+'</p>'+(invoice.seller_tax_id?'<p>NIP: '+e(invoice.seller_tax_id)+'</p>':'')+'<p>'+e(invoice.seller_email||'')+'</p><p>'+e(invoice.seller_phone||'')+'</p></div><div class="party"><small>Nabywca</small><b>'+e(invoice.buyer_name)+'</b><p>'+e(invoice.buyer_address)+'</p>'+(invoice.buyer_nip?'<p>NIP: '+e(invoice.buyer_nip)+'</p>':'')+'</div></section><div class="section-title">Przedmiot faktury</div><table><thead><tr><th>Lp.</th><th>Nazwa usługi</th><th>Okres wykonania</th><th>Ilość</th><th>Wartość</th></tr></thead><tbody><tr><td>1</td><td><b>Wynajem: '+e(invoice.product_name)+'</b>'+(invoice.product_serial_number?'<br><span class="sub">Nr seryjny: '+e(invoice.product_serial_number)+'</span>':'')+'</td><td>'+e(d(invoice.service_from))+' – '+e(d(invoice.service_to))+'</td><td>'+e(invoice.service_days)+' dni</td><td>'+e(m(invoice.gross_amount))+'</td></tr></tbody></table><table class="summary"><tr><td>Wartość netto</td><td>'+e(m(invoice.net_amount))+'</td></tr><tr><td>VAT</td><td>zw.</td></tr><tr class="total"><td>Do zapłaty</td><td>'+e(m(invoice.gross_amount))+'</td></tr><tr><td>Zapłacono</td><td>'+e(m(invoice.amount_paid))+'</td></tr><tr><td>Pozostało</td><td>'+e(m(Math.max(0,Number(invoice.gross_amount)-Number(invoice.amount_paid))))+'</td></tr></table><div class="vat"><b>Zwolnienie z VAT</b><br>'+e(invoice.vat_exemption_basis)+'</div><div class="vat"><b>Informacja dodatkowa</b><br>Kaucja zwrotna: '+e(m(invoice.deposit_amount))+' — nie jest częścią wartości sprzedaży na tej fakturze.<br>Forma płatności: '+e(invoice.payment_method||'—')+' · Data płatności: '+e(d(invoice.payment_date))+'</div><footer class="foot"><span>Dokument wystawiony przez DIAGRENT</span><span>Strona 1 z 1</span></footer></main></body></html>';
-  win.document.open();win.document.write(page);win.document.close();
- }catch(error){const msg=String(error?.message||error||'Nieznany błąd');try{win.close();}catch(_){}alert('Nie udało się wystawić faktury: '+msg+'\\n\\nNie wystawiono dokumentu i nie wysłano żadnego e-maila.');}
+  const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
+  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
+  let details=null;
+  if(emailKey){const r=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();if(r.error)throw r.error;details=r.data;}
+  if(!details&&phoneKey){const r=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();if(r.error)throw r.error;details=r.data;}
+  if(details?.full_name)$('wf-invoice-buyer-name').value=details.full_name;
+  if(details?.postal_address&&!$('wf-invoice-buyer-address').value)$('wf-invoice-buyer-address').value=details.postal_address;
+  $('wf-invoice-buyer-nip').value=details?.tax_id||'';
+  status.textContent=x.customer_type==='business'?'Uzupełnij dane firmy. Dla B2B wymagany jest NIP nabywcy; od 2027 r. standardowo wystawiaj fakturę w KSeF.':'Sprawdź dane nabywcy. Faktura dla osoby prywatnej nie wymaga NIP-u.';
+ }catch(error){status.textContent='Nie udało się wczytać danych: '+String(error?.message||error);}
+}
+async function submitInvoiceForm(event){
+ event.preventDefault();
+ const x=rows().find(item=>String(item.id)===String(invoiceRentalId));
+ if(!x){$('wf-invoice-status').textContent='Nie znaleziono wybranego wynajmu. Wybierz go ponownie.';return;}
+ const buyer={name:$('wf-invoice-buyer-name').value.trim(),address:$('wf-invoice-buyer-address').value.trim(),nip:$('wf-invoice-buyer-nip').value.trim(),b2bConfirmed:$('wf-invoice-b2b-confirm').checked};
+ if(!buyer.name||!buyer.address){$('wf-invoice-status').textContent='Uzupełnij nazwę nabywcy i adres.';return;}
+ if(x.customer_type==='business'&&!buyer.nip){$('wf-invoice-status').textContent='Dla nabywcy firmowego wymagany jest NIP.';return;}
+ if(x.customer_type==='business'&&!buyer.b2bConfirmed){$('wf-invoice-status').textContent='Potwierdź warunek wystawienia poza KSeF albo anuluj.';return;}
+ const win=window.open('','_blank');
+ if(!win){$('wf-invoice-status').textContent='Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna dla panelu DIAGRENT.';return;}
+ win.document.write('<!doctype html><meta charset="utf-8"><title>Przygotowywanie faktury</title><p style="font:16px Arial;padding:24px">Przygotowywanie faktury…</p>');
+ const button=$('wf-invoice-submit'),status=$('wf-invoice-status');
+ button.disabled=true;button.textContent='Wystawianie faktury…';status.textContent='Zapisuję dokument i przygotowuję podgląd…';
+ try{
+  await issueOrPrintRentalInvoice(x,buyer,win);
+  $('wf-invoice-modal').classList.add('hidden');invoiceRentalId=null;
+ }catch(error){
+  try{win.close();}catch(_){}
+  status.textContent='Nie udało się wystawić faktury: '+String(error?.message||error)+'. Dokument nie został wysłany e-mailem.';
+ }finally{
+  button.disabled=false;
+  if(!$('wf-invoice-modal').classList.contains('hidden'))button.textContent='Wystaw i otwórz fakturę';
+ }
+}
+async function issueOrPrintRentalInvoice(x,buyer,win){
+ const db=window.diagrentSupabase;
+ const saved=await db.from('rental_invoices').select('*').eq('inquiry_id',x.id).maybeSingle();
+ if(saved.error)throw saved.error;
+ let invoice=saved.data;
+ if(!invoice){
+  if(!x.payment_recorded_at||!x.payment_date||!x.payment_method)throw new Error('Najpierw zapisz rozliczenie płatności.');
+  const result=await db.rpc('issue_rental_invoice',{p_inquiry_id:x.id,p_buyer_name:buyer.name,p_buyer_address:buyer.address,p_buyer_nip:buyer.nip||null,p_b2b_offline_confirmed:buyer.b2bConfirmed});
+  if(result.error)throw result.error;
+  if(result.data?.error)throw new Error(result.data.error);
+  invoice=result.data?.invoice||result.data;
+ }
+ if(!invoice?.invoice_number)throw new Error('Nie udało się odczytać danych wystawionej faktury.');
+ const e=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const m=n=>Number(n||0).toLocaleString('pl-PL',{style:'currency',currency:'PLN'});
+ const d=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pl-PL'):'—';
+ const page='<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faktura '+e(invoice.invoice_number)+'</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{margin:0;color:#20242a;font:11px/1.5 Arial,sans-serif}.sheet{width:180mm;margin:0 auto}.top{display:flex;justify-content:space-between;border-bottom:4px solid #e98a36;padding-bottom:16px}.brand{font-size:25px;font-weight:900;letter-spacing:1.4px}.sub{color:#68717c;font-size:10px}.number{text-align:right}.number strong{font-size:20px;display:block}.number span{color:#68717c}.parties{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}.party{padding:13px;border:1px solid #e0e4e8;border-radius:8px;min-height:100px}.party small{display:block;color:#727b85;text-transform:uppercase;letter-spacing:1px;font-size:9px;font-weight:bold;margin-bottom:7px}.party b{display:block;font-size:13px;margin-bottom:4px}.party p{margin:2px 0;color:#454d56}.section-title{font-size:12px;font-weight:bold;margin:22px 0 8px}table{width:100%;border-collapse:collapse}th{background:#f3f5f7;color:#4b5560;font-size:9px;text-transform:uppercase;text-align:left}td,th{padding:10px 9px;border-bottom:1px solid #e2e6ea;vertical-align:top}td:last-child,th:last-child{text-align:right}.summary{width:310px;margin:18px 0 0 auto}.summary td{border:0;padding:5px 8px}.summary tr.total td{border-top:2px solid #252b32;font-size:16px;font-weight:bold;padding-top:10px}.vat{margin-top:16px;padding:10px 12px;border:1px solid #dfe4e8;border-radius:7px;background:#fafbfc;color:#424b55}.foot{margin-top:35px;padding-top:10px;border-top:1px solid #e1e4e8;color:#737b84;font-size:9px;display:flex;justify-content:space-between}.print-actions{margin:0 auto 15px;display:flex;justify-content:center}.print-actions button{border:0;border-radius:6px;padding:10px 16px;background:#e98a36;color:white;font-weight:bold}@media print{.print-actions{display:none}}</style></head><body><div class="print-actions"><button onclick="window.print()">Drukuj / Zapisz jako PDF</button></div><main class="sheet"><header class="top"><div><div class="brand">DIAGRENT</div><div class="sub">Wynajem sprzętu</div></div><div class="number"><strong>FAKTURA</strong><span>Nr '+e(invoice.invoice_number)+'</span><br><span>Data wystawienia: '+e(d(invoice.issued_on))+'</span></div></header><section class="parties"><div class="party"><small>Sprzedawca</small><b>'+e(invoice.seller_name)+'</b><p>'+e(invoice.seller_address)+'</p>'+(invoice.seller_tax_id?'<p>NIP: '+e(invoice.seller_tax_id)+'</p>':'')+'<p>'+e(invoice.seller_email||'')+'</p><p>'+e(invoice.seller_phone||'')+'</p></div><div class="party"><small>Nabywca</small><b>'+e(invoice.buyer_name)+'</b><p>'+e(invoice.buyer_address)+'</p>'+(invoice.buyer_nip?'<p>NIP: '+e(invoice.buyer_nip)+'</p>':'')+'</div></section><div class="section-title">Przedmiot faktury</div><table><thead><tr><th>Lp.</th><th>Nazwa usługi</th><th>Okres wykonania</th><th>Ilość</th><th>Wartość</th></tr></thead><tbody><tr><td>1</td><td><b>Wynajem: '+e(invoice.product_name)+'</b>'+(invoice.product_serial_number?'<br><span class="sub">Nr seryjny: '+e(invoice.product_serial_number)+'</span>':'')+'</td><td>'+e(d(invoice.service_from))+' – '+e(d(invoice.service_to))+'</td><td>'+e(invoice.service_days)+' dni</td><td>'+e(m(invoice.gross_amount))+'</td></tr></tbody></table><table class="summary"><tr><td>Wartość netto</td><td>'+e(m(invoice.net_amount))+'</td></tr><tr><td>VAT</td><td>zw.</td></tr><tr class="total"><td>Do zapłaty</td><td>'+e(m(invoice.gross_amount))+'</td></tr><tr><td>Zapłacono</td><td>'+e(m(invoice.amount_paid))+'</td></tr><tr><td>Pozostało</td><td>'+e(m(Math.max(0,Number(invoice.gross_amount)-Number(invoice.amount_paid))))+'</td></tr></table><div class="vat"><b>Zwolnienie z VAT</b><br>'+e(invoice.vat_exemption_basis)+'</div><div class="vat"><b>Informacja dodatkowa</b><br>Kaucja zwrotna: '+e(m(invoice.deposit_amount))+' — nie jest częścią wartości sprzedaży na tej fakturze.<br>Forma płatności: '+e(invoice.payment_method||'—')+' · Data płatności: '+e(d(invoice.payment_date))+'</div><footer class="foot"><span>Dokument wystawiony przez DIAGRENT</span><span>Strona 1 z 1</span></footer></main></body></html>';
+ win.document.open();win.document.write(page);win.document.close();
 }
 
 async function action(e){
@@ -311,7 +378,6 @@ async function action(e){
  case 'focus-payment':{expandedPaymentId=expandedPaymentId===String(id)?null:String(id);render();if(expandedPaymentId){setTimeout(()=>{const p=$('wf-pay-amount');p?.scrollIntoView({behavior:'smooth',block:'center'});p?.focus();},30);}break;}
  case 'complete':if(confirm('Potwierdzasz, że sprzęt został fizycznie przyjęty z powrotem i sprawdzono jego stan?'))run('[data-rental][data-status="completed"]');break;
  case 'cancel':if(x.status!=='confirmed')break;if(confirm('Anulować to zlecenie? Jego status zostanie zmieniony na „Anulowane”.')){if(typeof window.DiagrentChangeRentalStatus!=='function'){alert('Nie udało się uruchomić zmiany statusu. Odśwież panel i spróbuj ponownie.');break;}await window.DiagrentChangeRentalStatus(id,'cancelled',b);}break;
- case 'invoice':{await issueOrPrintRentalInvoice(x);break;}
  case 'save-payment':{expandedPaymentId=null;const cell=document.querySelector('[data-save-payment="'+id+'"]')?.closest('td');if(!cell){alert('Nie znaleziono formularza rozliczenia. Odśwież dane.');break;}cell.querySelector('[data-pay-customer="'+id+'"]').value=$('wf-pay-customer').value;cell.querySelector('[data-pay-method="'+id+'"]').value=$('wf-pay-method').value;cell.querySelector('[data-pay-amount="'+id+'"]').value=$('wf-pay-amount').value;cell.querySelector('[data-pay-date="'+id+'"]').value=$('wf-pay-date').value;cell.querySelector('[data-save-payment="'+id+'"]').click();setTimeout(render,900);break;}
  }
  setTimeout(render,800);
