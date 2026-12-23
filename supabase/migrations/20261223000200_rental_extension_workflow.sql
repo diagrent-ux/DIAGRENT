@@ -160,24 +160,20 @@ begin
   v_days := greatest(1, ceil(extract(epoch from (v_request.requested_end_at - v_rental.start_at)) / 86400.0)::integer);
   v_previous_total := v_rental.total_price;
 
-  if coalesce(v_rental.coupon_discount_percent, 0) > 0 then
-    -- A coupon replaces tiered daily discounts and remains applied to the full extended period.
-    v_undiscounted := round(v_days * v_rental.daily_price, 2);
-    v_total := round(v_undiscounted - round(v_undiscounted * v_rental.coupon_discount_percent / 100.0, 2), 2);
-  else
-    for v_day in 1..v_days loop
-      v_discount := case
-        when v_day = 1 then 0
-        when v_day = 2 then coalesce(v_product.day2_discount_percent, 10)
-        when v_day = 3 then coalesce(v_product.day3_discount_percent, 20)
-        else coalesce(v_product.day4plus_discount_percent, 30)
-      end;
-      v_total := v_total + (v_rental.daily_price * (1 - v_discount / 100.0));
-    end loop;
-    v_total := round(v_total, 2);
-  end if;
-
-  v_total := greatest(v_total, v_previous_total);
+  -- Preserve the original agreed price. Only newly added billed days are charged,
+  -- with the product's standard tiered daily discounts; a previously used coupon
+  -- is not applied a second time to the extension.
+  v_total := v_previous_total;
+  for v_day in (v_rental.rental_days + 1)..v_days loop
+    v_discount := case
+      when v_day = 1 then 0
+      when v_day = 2 then coalesce(v_product.day2_discount_percent, 10)
+      when v_day = 3 then coalesce(v_product.day3_discount_percent, 20)
+      else coalesce(v_product.day4plus_discount_percent, 30)
+    end;
+    v_total := v_total + (v_rental.daily_price * (1 - v_discount / 100.0));
+  end loop;
+  v_total := round(v_total, 2);
 
   update public.rental_inquiries
   set end_at = v_request.requested_end_at,
