@@ -96,6 +96,8 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const action = String(body.action || "").trim().toLowerCase();
+    const adminNote = String(body.admin_note || "").trim();
+    if (adminNote.length > 1000) return json({ error: "Notatka może zawierać maksymalnie 1000 znaków." }, 400);
     const rentalId = String(body.rental_id || "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(rentalId)) {
       return json({ error: "Nieprawidłowy identyfikator wynajmu." }, 400);
@@ -240,7 +242,7 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.rpc("review_rental_extension", {
         p_request_id: createdRequest.id,
         p_decision: "approve",
-        p_admin_note: "Przedłużenie wykonane bezpośrednio w Centrum obsługi.",
+        p_admin_note: adminNote || "Przedłużenie wykonane bezpośrednio w Centrum obsługi.",
       });
       if (error) throw error;
       reviewResult = data;
