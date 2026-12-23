@@ -36,6 +36,11 @@
     .ext-field input,.ext-field textarea{width:100%;box-sizing:border-box;border:1px solid #ded7cf;border-radius:9px;padding:12px 13px;font:inherit;background:white}
     .ext-field input:focus,.ext-field textarea:focus{outline:none;border-color:var(--ext-accent);box-shadow:0 0 0 3px #e8792d22}
     .ext-field textarea{min-height:84px;resize:vertical}
+    /* Keep the calendar label wide enough for the complete date and HH:MM. */
+    .ext-field .rental-calendar-trigger-main{flex:1;min-width:0}
+    .ext-field .rental-calendar-trigger-main>span[data-calendar-trigger-value]{
+      display:block;flex:1;min-width:0;overflow:visible;text-overflow:clip;white-space:nowrap;font-weight:600
+    }
     .ext-price{padding:16px;border:1px solid #f1d4bb;background:#fff8f1;border-radius:11px;margin:18px 0}
     .ext-price strong{display:block;font:800 25px Manrope,Arial,sans-serif;margin:4px 0}
     .ext-note{padding:13px 15px;border-radius:10px;background:#f6f3ee;color:#625b53;font-size:13px;line-height:1.55;margin:16px 0}
@@ -96,6 +101,6 @@
       </div>
     </section>
   </main>
-  <script src="assets/js/rental-extension.js?v=20261223-7"></script>
+  <script src="assets/js/rental-extension.js?v=20261223-8"></script>
 </body>
 </html>
