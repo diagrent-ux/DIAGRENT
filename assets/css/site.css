@@ -616,3 +616,10 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
   flex-direction:column;
   align-items:flex-start;
 }
+
+
+/* Strona główna: formularz zapytania wykorzystuje pełną szerokość kontenera treści. */
+.home-catalog #zapytanie .formbox{
+  width:100%;
+  max-width:none;
+}
