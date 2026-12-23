@@ -10,8 +10,37 @@ Deno.serve(async (req) => {
     const url=requiredEnv("SUPABASE_URL"),anonKey=requiredEnv("SUPABASE_ANON_KEY"),serviceKey=requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
     const authClient=createClient(url,anonKey);const {data:{user},error:authError}=await authClient.auth.getUser(token);if(authError||!user)return json({error:"Nieprawidłowa sesja."},401);
     const admin=createClient(url,serviceKey);const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;const userRole=String(profile?.role??"").trim().toLowerCase();if(userRole!=="admin")return json({error:"Brak uprawnień administratora. Konto: "+user.email+"; ID: "+user.id+"; odczytana rola: "+(userRole||"brak profilu")},403);
-    const {inquiry_id,status}=await req.json();if(!inquiry_id||!["confirmed","rejected","completed","cancelled"].includes(status))return json({error:"Nieprawidłowy identyfikator lub status."},400);
-    const {data:inquiry,error:fetchError}=await admin.from("rental_inquiries").select("*,products(name)").eq("id",inquiry_id).single();if(fetchError||!inquiry)return json({error:"Nie znaleziono zapytania."},404);
+    const body=await req.json();
+    const {inquiry_id,status,action}=body;
+    const savePickupOnly=action==="save_pickup_location";
+    if(!inquiry_id||(!savePickupOnly&&!["confirmed","rejected","completed","cancelled"].includes(status)))return json({error:"Nieprawidłowy identyfikator lub status."},400);
+    const {data:inquiry,error:fetchError}=await admin.from("rental_inquiries").select("*,products(name)").eq("id",inquiry_id).single();
+    if(fetchError||!inquiry)return json({error:"Nie znaleziono zapytania."},404);
+
+    const pickupWasProvided=Object.prototype.hasOwnProperty.call(body,"pickup_location_id")||Object.prototype.hasOwnProperty.call(body,"pickup_place");
+    if(savePickupOnly||(status==="confirmed"&&pickupWasProvided)){
+      if(savePickupOnly&&!["confirmed","completed"].includes(String(inquiry.status)))return json({error:"Miejsce odbioru można zmienić po potwierdzeniu wynajmu."},409);
+      const pickupLocationId=String(body.pickup_location_id??"").trim()||null;
+      let pickupPlace=String(body.pickup_place??"").trim();
+      if(pickupLocationId){
+        const {data:location,error:locationError}=await admin.from("pickup_locations").select("id,address").eq("id",pickupLocationId).eq("active",true).maybeSingle();
+        if(locationError)throw locationError;
+        if(!location)return json({error:"Wybrana lokalizacja jest nieaktywna lub nie istnieje. Odśwież listę lokalizacji."},400);
+        pickupPlace=String(location.address??"").trim();
+      }
+      if(!pickupPlace)return json({error:"Wybierz aktywną lokalizację albo wpisz adres odbioru."},400);
+      const {data:pickupUpdate,error:pickupUpdateError}=await admin.from("rental_inquiries")
+        .update({pickup_location_id:pickupLocationId,pickup_place:pickupPlace})
+        .eq("id",inquiry_id)
+        .select("id,pickup_location_id,pickup_place")
+        .maybeSingle();
+      if(pickupUpdateError)throw pickupUpdateError;
+      if(!pickupUpdate)return json({error:"Nie udało się zapisać miejsca odbioru. Odśwież zamówienie i spróbuj ponownie."},409);
+      inquiry.pickup_location_id=pickupUpdate.pickup_location_id;
+      inquiry.pickup_place=pickupUpdate.pickup_place;
+      if(savePickupOnly)return json({success:true,pickup_location_id:pickupUpdate.pickup_location_id,pickup_place:pickupUpdate.pickup_place});
+    }
+
     if(status==="confirmed"){
       const {data:result,error:confirmError}=await admin.rpc("confirm_rental_atomic",{p_inquiry_id:inquiry_id});
       if(confirmError)throw confirmError;

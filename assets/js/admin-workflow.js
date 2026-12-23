@@ -112,7 +112,7 @@ function availabilityHtml(x){
 
 function detail(x){
  const confirmed=x.status==='confirmed',completed=x.status==='completed',pending=x.status==='pending';
- const pickupEditor=pickupEditorHtml(x,{allowSave:!pending});
+ const pickupEditor=(pending||confirmed||completed)?pickupEditorHtml(x,{allowSave:confirmed||completed}):'';
  const contract=!!x.has_contract_pdf,protocol=!!x.has_protocol_pdf,payment=!!x.payment_recorded_at||(!!x.payment_method&&!!x.payment_date&&x.payment_amount!==null&&x.payment_amount!==undefined);
  const steps=[
  {done:!pending&&x.status!=='rejected',title:'1. Weryfikacja zgłoszenia i dostępności',desc:'Sprawdź termin, sprzęt, konflikt w kalendarzu oraz dane kontaktowe.'},
@@ -246,10 +246,18 @@ async function action(e){
   if(!place){alert('Wybierz lokalizację albo wpisz własne miejsce odbioru.');break;}
   b.disabled=true;b.textContent='Zapisywanie…';
   try{
-   const {error}=await window.diagrentSupabase.from('rental_inquiries').update({pickup_location_id:locationId,pickup_place:place}).eq('id',id);
+   const {data:{session},error:sessionError}=await window.diagrentSupabase.auth.getSession();
+   if(sessionError)throw sessionError;
+   if(!session?.access_token)throw new Error('Sesja administratora wygasła. Zaloguj się ponownie.');
+   const {data,error}=await window.diagrentSupabase.functions.invoke('confirm-rental',{
+    body:{inquiry_id:id,action:'save_pickup_location',pickup_location_id:locationId,pickup_place:place},
+    headers:{Authorization:'Bearer '+session.access_token}
+   });
    if(error)throw error;
-   x.pickup_location_id=locationId;x.pickup_place=place;
-   alert('Zapisano miejsce odbioru dla tego wynajmu. Dokumenty będą pobierały adres z przypisanej lokalizacji.');
+   if(data?.error||!data?.success)throw new Error(data?.error||'Nie udało się zapisać miejsca odbioru.');
+   x.pickup_location_id=data.pickup_location_id??null;
+   x.pickup_place=data.pickup_place||place;
+   alert('Zapisano miejsce odbioru. Dokumenty będą korzystały z tego adresu.');
    render();
   }catch(err){alert('Nie udało się zmienić lokalizacji: '+(err.message||err));b.disabled=false;b.textContent='Zapisz miejsce odbioru';}
   break;
@@ -263,14 +271,8 @@ async function action(e){
   if(locationId&&!selectedLocation){alert('Nie udało się odnaleźć wybranej lokalizacji. Odśwież Centrum obsługi i spróbuj ponownie.');break;}
   if(!place){alert('Wybierz lokalizację albo wpisz adres miejsca odbioru przed potwierdzeniem wynajmu.');break;}
   if(!confirm('Zapisać wybrane miejsce odbioru, zatwierdzić wynajem i wysłać klientowi wiadomość e-mail?'))break;
-  const oldLabel=b.textContent;b.disabled=true;b.textContent='Zapisywanie lokalizacji…';
-  try{
-   const {error}=await window.diagrentSupabase.from('rental_inquiries').update({pickup_location_id:locationId,pickup_place:place}).eq('id',id);
-   if(error)throw error;
-   x.pickup_location_id=locationId;x.pickup_place=place;
-   b.disabled=false;b.textContent=oldLabel;
-   run('[data-rental][data-status="confirmed"]');
-  }catch(err){alert('Nie udało się zapisać miejsca odbioru: '+(err.message||err));b.disabled=false;b.textContent=oldLabel;}
+  if(typeof window.DiagrentChangeRentalStatus!=='function'){alert('Nie udało się uruchomić potwierdzania wynajmu. Odśwież panel i spróbuj ponownie.');break;}
+  await window.DiagrentChangeRentalStatus(id,'confirmed',b,{pickup_location_id:locationId,pickup_place:place});
   break;
  }
  case 'reject':if(confirm('Odrzucić to zgłoszenie?'))run('[data-rental][data-status="rejected"]');break;
