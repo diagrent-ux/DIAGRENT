@@ -274,12 +274,6 @@
         if (minute <= minimum || minute <= currentDayMinimum) continue;
         candidates.add(minute);
       }
-      // Preserve the original return hour on later days, even when it is not
-      // aligned to the standard 30-minute slots (e.g. 13:28).
-      if (base && key > base.date && base.minutes >= from && base.minutes <= until &&
-          !(key === now.date && base.minutes <= now.minutes)) {
-        candidates.add(base.minutes);
-      }
       return Array.from(candidates).sort((a, b) => a - b)
         .map((minute) => pad(Math.floor(minute / 60)) + ":" + pad(minute % 60));
     };
