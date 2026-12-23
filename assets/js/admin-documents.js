@@ -40,10 +40,13 @@ async function loadRental(){
   try{
    const {data,error}=await window.diagrentSupabase.from('pickup_locations').select('address').eq('id',x.pickup_location_id).maybeSingle();
    if(error)throw error;
-   if(data?.address)pickupPlace=String(data.address).trim();
+   const currentAddress=String(data?.address||'').trim();
+   if(!currentAddress)throw new Error('Wybrana lokalizacja nie ma dostępnego adresu. Odśwież panel i spróbuj ponownie.');
+   pickupPlace=currentAddress;
   }catch(error){
-   console.warn('DIAGRENT — nie udało się odczytać przypisanej lokalizacji odbioru:',error);
-   $('doc-status').textContent='Nie udało się odczytać aktualnego adresu lokalizacji. Użyto adresu zapisanego przy wynajmie.';
+   console.warn('DIAGRENT — nie udało się potwierdzić adresu wybranej lokalizacji:',error);
+   $('doc-status').textContent='Nie udało się potwierdzić adresu wybranej lokalizacji. Dokument nie został przygotowany, aby nie użyć nieaktualnego adresu.';
+   return;
   }
  }
  if(v('doc-rental-select')!==id)return;
