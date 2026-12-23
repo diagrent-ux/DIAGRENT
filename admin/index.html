@@ -375,8 +375,6 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="field"><label for="doc-lessor-address">Adres do korespondencji (publikowany)</label><input id="doc-lessor-address" autocomplete="street-address" placeholder="Ulica, numer, kod pocztowy, miejscowość"></div>
 <div class="field"><label for="doc-lessor-email">Publiczny e-mail</label><input id="doc-lessor-email" type="email" value="diagrent@gmail.com"></div>
 <div class="field"><label for="doc-lessor-phone">Publiczny telefon</label><input id="doc-lessor-phone" value="536 277 162"></div>
-<div class="field"><label for="default-pickup-place">Domyślna informacja o miejscu odbioru i zwrotu</label><input id="default-pickup-place" value="Grodzisk Wielkopolski — dokładny adres przekazywany klientowi indywidualnie" placeholder="Grodzisk Wielkopolski — dokładny adres przekazywany klientowi indywidualnie"></div>
-<p class="muted">To ustawienie pozostaje awaryjną wartością zgodności ze starszymi rekordami. Nie wpisuj tu prywatnego adresu, jeśli ma być przekazywany klientowi indywidualnie.</p>
 <div class="pickup-manager">
  <h3>Lokalizacje odbioru sprzętu</h3>
  <p class="muted">Dodaj kilka punktów odbioru. Jeden z nich może być domyślny dla nowych zamówień. Dokładne adresy są prywatne i nie są publikowane na stronie.</p>
@@ -736,18 +734,18 @@ async function loadLessorSettings(){
  const status=$('lessor-status');if(!status)return;
  status.textContent='Wczytywanie danych…';
  try{
-  const {data,error}=await db.from('lessor_settings').select('full_name,postal_address,email,phone,default_pickup_place').eq('id',1).maybeSingle();
+  const {data,error}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
   if(error)throw error;
-  if(data){$('doc-lessor-name').value=data.full_name||'';$('doc-lessor-address').value=data.postal_address||'';$('doc-lessor-email').value=data.email||'diagrent@gmail.com';$('doc-lessor-phone').value=data.phone||'536 277 162';$('default-pickup-place').value=data.default_pickup_place||'Grodzisk Wielkopolski — dokładny adres przekazywany klientowi indywidualnie';$('doc-place').value=data.default_pickup_place||'Grodzisk Wielkopolski — dokładny adres przekazywany klientowi indywidualnie';status.textContent='Wczytano zapisane dane z Supabase.';}
+  if(data){$('doc-lessor-name').value=data.full_name||'';$('doc-lessor-address').value=data.postal_address||'';$('doc-lessor-email').value=data.email||'diagrent@gmail.com';$('doc-lessor-phone').value=data.phone||'536 277 162';status.textContent='Wczytano zapisane dane z Supabase.';}
   else status.textContent='Brak zapisanych danych. Uzupełnij pola i wybierz „Zapisz dane wynajmującego”.';
  }catch(e){status.textContent='Nie udało się wczytać danych. Upewnij się, że wykonano migrację SQL w Supabase. Szczegóły: '+(e.message||e);}
 }
 async function saveLessorSettings(){
- const status=$('lessor-status'),full_name=$('doc-lessor-name').value.trim(),postal_address=$('doc-lessor-address').value.trim(),email=$('doc-lessor-email').value.trim(),phone=$('doc-lessor-phone').value.trim(),default_pickup_place=$('default-pickup-place').value.trim();
- if(!full_name||!postal_address||!email||!phone||!default_pickup_place){status.textContent='Uzupełnij dane wynajmującego oraz domyślną informację o miejscu odbioru i zwrotu.';return;}
+ const status=$('lessor-status'),full_name=$('doc-lessor-name').value.trim(),postal_address=$('doc-lessor-address').value.trim(),email=$('doc-lessor-email').value.trim(),phone=$('doc-lessor-phone').value.trim();
+ if(!full_name||!postal_address||!email||!phone){status.textContent='Uzupełnij dane wynajmującego i dane kontaktowe.';return;}
  const btn=$('lessor-save');btn.disabled=true;status.textContent='Zapisywanie…';
  try{
-  const {error}=await db.from('lessor_settings').upsert({id:1,full_name,postal_address,email,phone,default_pickup_place,updated_at:new Date().toISOString()},{onConflict:'id'});
+  const {error}=await db.from('lessor_settings').upsert({id:1,full_name,postal_address,email,phone,updated_at:new Date().toISOString()},{onConflict:'id'});
   if(error)throw error;
   status.textContent='Dane wynajmującego zapisano w prywatnej tabeli Supabase.';
  }catch(e){status.textContent='Nie udało się zapisać danych. Sprawdź, czy wykonano migrację SQL i czy konto ma rolę administratora. Szczegóły: '+(e.message||e);}
@@ -787,8 +785,6 @@ async function addPickupLocation(){
   if(!hasDefault){
    const {error:defaultError}=await db.rpc('set_default_pickup_location',{p_location_id:data.id});
    if(defaultError)throw defaultError;
-   await db.from('lessor_settings').update({default_pickup_place:address,updated_at:new Date().toISOString()}).eq('id',1);
-   $('default-pickup-place').value=address;
   }
   $('pickup-location-name').value='';$('pickup-location-address').value='';
   await loadPickupLocations();
@@ -814,9 +810,6 @@ async function handlePickupLocationAction(event){
    $('pickup-location-status').textContent='Zmieniono nazwę lokalizacji na „'+name+'”. Adres i istniejące zamówienia pozostały bez zmian.';
   }else if(btn.dataset.pickupAction==='default'){
    const {error}=await db.rpc('set_default_pickup_location',{p_location_id:item.id});if(error)throw error;
-   const {error:legacyError}=await db.from('lessor_settings').update({default_pickup_place:item.address,updated_at:new Date().toISOString()}).eq('id',1);
-   if(legacyError)throw legacyError;
-   $('default-pickup-place').value=item.address;
    $('pickup-location-status').textContent='Ustawiono domyślną lokalizację odbioru: '+item.name+'.';
   }else if(btn.dataset.pickupAction==='archive'){
    if(item.is_default){alert('Najpierw ustaw inną lokalizację jako domyślną.');return;}
@@ -1092,7 +1085,7 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   if(!forceRegenerate&&await openSavedRentalPdf(x.id,'contract',win))return;
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
-  const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone,default_pickup_place').eq('id',1).maybeSingle();
+  const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
   if(le)throw le;
   if(!lessor?.full_name||!lessor?.postal_address)throw new Error('Uzupełnij i zapisz dane wynajmującego w zakładce Ustawienia.');
   const {data:product,error:pe}=await db.from('products').select('name,daily_price,deposit').eq('id',x.product_id).maybeSingle();
@@ -1109,7 +1102,13 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   const customerTaxId=customerDetails?.tax_id?.trim()||'Nie dotyczy';
   const dailyRate=Number(x.daily_price??product?.daily_price??0);
   const lateReturnDailyFee=dailyRate*2;
-  const pickupPlace=String(x.pickup_place||'').trim()||String(lessor.default_pickup_place||'').trim()||'Odbiór i zwrot osobisty — miejsce uzgodnione przez Strony';
+  const {data:pickupLocation,error:pickupLocationError}=x.pickup_location_id
+   ? await db.from('pickup_locations').select('name,address').eq('id',x.pickup_location_id).maybeSingle()
+   : {data:null,error:null};
+  if(pickupLocationError)throw pickupLocationError;
+  const pickupPlace=pickupLocation
+   ? String(pickupLocation.name+' — '+pickupLocation.address).trim()
+   : String(x.pickup_place||'').trim()||'Miejsce ustalane indywidualnie';
   
   const deposit=Number(product?.deposit??x.deposit??0);
   const productTitle=product?.name||productName||'Sprzęt';
@@ -1142,16 +1141,18 @@ async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false
  win.document.write('<!doctype html><title>Przygotowywanie protokołu…</title><p>Przygotowywanie dokumentu…</p>');
  try{
   if(!forceRegenerate&&await openSavedRentalPdf(x.id,'protocol',win))return;
-  const [{data:protocolNumber,error:protocolError},{data:contractNumber,error:contractError},{data:product,error:productError},{data:lessor,error:lessorError}]=await Promise.all([
+  const [{data:protocolNumber,error:protocolError},{data:contractNumber,error:contractError},{data:product,error:productError},{data:pickupLocation,error:pickupLocationError}]=await Promise.all([
    db.rpc('get_or_create_rental_protocol_number',{p_inquiry_id:x.id}),
    db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id}),
    db.from('products').select('name,daily_price,deposit').eq('id',x.product_id).maybeSingle(),
-   db.from('lessor_settings').select('default_pickup_place').eq('id',1).maybeSingle()
+   x.pickup_location_id
+    ? db.from('pickup_locations').select('name,address').eq('id',x.pickup_location_id).maybeSingle()
+    : Promise.resolve({data:null,error:null})
   ]);
   if(protocolError)throw protocolError;
   if(contractError)throw contractError;
   if(productError)throw productError;
-  if(lessorError)throw lessorError;
+  if(pickupLocationError)throw pickupLocationError;
   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
   const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
   let customerDetails=null;
@@ -1168,7 +1169,9 @@ async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false
   const htmlDoc='<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Protokół '+esc(protocolNumber)+'</title><style>'+
   '@page{size:A4;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:11px Arial;color:#222;line-height:1.35}#pdf-document{display:block;width:186mm;max-width:100%;margin:0 auto;background:#fff}.top{display:flex;justify-content:space-between;border-bottom:3px solid #ed922f;padding-bottom:8px}.top h1{margin:0;font-size:23px}.muted,small{color:#666}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.field{border-bottom:1px solid #aaa;padding:4px 0;min-height:28px}.field small{display:block;font-size:9px}.field b{font-size:11px}h2{font-size:14px;border-bottom:1px solid #999;padding-bottom:4px;margin:12px 0 7px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}.check{border:1px solid #bbb;padding:8px}.blank{height:25px;border-bottom:1px solid #aaa}.notes{height:42px;border:1px solid #aaa;margin:4px 0 8px}.signs{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px}.sign{border-top:1px solid #333;text-align:center;padding-top:5px;margin-top:22px;font-size:9px}.foot{border-top:1px solid #ccc;margin-top:12px;padding-top:6px;font-size:9px;color:#666}button{padding:10px 16px;background:#ed922f;color:white;border:0;border-radius:6px;font-weight:bold}@media print{button{display:none}}</style></head><body>'+
   '<main id="pdf-document"><div class="top"><div><h1>DIAGRENT</h1><span class="muted">Wynajem sprzętu · Grodzisk Wielkopolski</span></div><div style="text-align:right">PROTOKÓŁ WYDANIA I ZWROTU<br>Nr: '+esc(protocolNumber)+'<br>Umowa: '+esc(contractNumber)+'<br>'+esc(new Date().toLocaleString('pl-PL'))+'</div></div>'+
-  '<h2>Dane wynajmu</h2><div class="grid">'+field('Klient',customerName)+field('Adres klienta',customerAddress)+field('NIP',customerTaxId)+field('Telefon',x.phone)+field('E-mail',x.email)+field('Sprzęt',productTitle)+field('Planowany odbiór',date(x.start_at))+field('Planowany zwrot',date(x.end_at))+field('Liczba dób',x.rental_days)+field('Cena wynajmu',money(x.total_price))+field('Kaucja',money(deposit))+field('Miejsce odbioru i zwrotu',lessor?.default_pickup_place||'Miejsce uzgodnione indywidualnie')+'</div>'+
+  const pickupLocation=lessor;
+  const pickupPlace=pickupLocation?.address ? String((pickupLocation.name?pickupLocation.name+' — ':'')+pickupLocation.address) : String(x.pickup_place||'').trim()||'Miejsce ustalane indywidualnie';
+  '<h2>Dane wynajmu</h2><div class="grid">'+field('Klient',customerName)+field('Adres klienta',customerAddress)+field('NIP',customerTaxId)+field('Telefon',x.phone)+field('E-mail',x.email)+field('Sprzęt',productTitle)+field('Planowany odbiór',date(x.start_at))+field('Planowany zwrot',date(x.end_at))+field('Liczba dób',x.rental_days)+field('Cena wynajmu',money(x.total_price))+field('Kaucja',money(deposit))+field('Miejsce odbioru i zwrotu',pickupPlace)+'</div>'+
   '<h2>1. Protokół wydania</h2><div class="grid">'+field('Data i godzina wydania')+field('Stan licznika / akumulatora')+'</div><p>Stan sprzętu:</p><div class="checks"><div class="check">☐ Bez widocznych uszkodzeń</div><div class="check">☐ Widoczne ślady użytkowania</div><div class="check">☐ Urządzenie sprawne</div><div class="check">☐ Instruktaż przekazany</div></div><p>Przekazane wyposażenie i akcesoria:</p><div class="notes"></div><p>Uwagi / istniejące uszkodzenia:</p><div class="notes"></div><div class="signs"><div class="sign">Podpis osoby wydającej</div><div class="sign">Podpis klienta — odbiór sprzętu</div></div>'+
   '<h2>2. Protokół zwrotu</h2><div class="grid">'+field('Data i godzina zwrotu')+field('Stan licznika / akumulatora')+'</div><p>Stan sprzętu przy zwrocie:</p><div class="checks"><div class="check">☐ Bez nowych uszkodzeń</div><div class="check">☐ Stwierdzono uszkodzenia</div><div class="check">☐ Kompletne wyposażenie</div><div class="check">☐ Brak elementów wyposażenia</div></div><p>Uwagi / uszkodzenia / braki:</p><div class="notes"></div><div class="grid">'+field('Rozliczenie kaucji','☐ Zwrócono w całości　☐ Potrącenie　☐ Do rozliczenia')+field('Kwota zwrotu / potrącenia')+'</div><div class="signs"><div class="sign">Podpis osoby przyjmującej</div><div class="sign">Podpis klienta — zwrot sprzętu</div></div>'+
   '<div class="foot">DIAGRENT · Grodzisk Wielkopolski · 536 277 162 · diagrent@gmail.com. Podpisy potwierdzają stan sprzętu i wyposażenia opisany w protokole.</div><p><button onclick="window.print()">Drukuj / Zapisz jako PDF</button></p></body></html>';
