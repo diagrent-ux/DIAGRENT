@@ -19,15 +19,9 @@
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   };
   const rentalDays = (start, end) => Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
-  const calculateTotal = (days) => {
-    const undiscounted = Math.round(days * Number(rental.daily_price) * 100) / 100;
-    const coupon = Number(rental.coupon_discount_percent || 0);
-    if (coupon > 0) {
-      const discount = Math.round(undiscounted * coupon) / 100;
-      return Math.round((undiscounted - discount) * 100) / 100;
-    }
+  const calculateAdditionalPrice = (currentDays, newDays) => {
     let total = 0;
-    for (let day = 1; day <= days; day++) {
+    for (let day = currentDays + 1; day <= newDays; day++) {
       const discount = day === 1 ? 0
         : day === 2 ? Number(rental.day2_discount_percent ?? 10)
         : day === 3 ? Number(rental.day3_discount_percent ?? 20)
@@ -71,11 +65,12 @@
       return;
     }
     const newDays = rentalDays(new Date(rental.start_at), end);
-    const newTotal = Math.max(Number(rental.total_price), calculateTotal(newDays));
-    const extra = Math.max(0, Math.round((newTotal - Number(rental.total_price) + Number.EPSILON) * 100) / 100);
+    const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
+    const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
     $("ext-additional-price").textContent = money(extra);
     $("ext-price-detail").textContent = "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
-      ". Dodatkowy okres: " + extraDays + (extraDays === 1 ? " doba." : " doby.");
+      ". Dopłata obejmuje wyłącznie dodatkowe doby; dotychczasowa cena pozostaje bez zmian. Dodatkowy okres: " +
+      extraDays + (extraDays === 1 ? " doba." : " doby.");
     $("ext-submit").disabled = pending;
   }
   async function invoke(body) {
