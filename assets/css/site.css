@@ -660,3 +660,9 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
   .product-card-visual{min-width:0;align-self:start}
   .product-unavailable-status--card{font-size:14px;line-height:1.2;letter-spacing:-.15px}
 }
+
+/* Compact DIAGRENT vacation notice */
+.vacation-banner{width:fit-content;max-width:100%;margin:-18px 0 22px;padding:8px 13px;border:1px solid #f2c58f;border-radius:8px;background:#fff7ed;color:#8f4b16;font-size:13px;line-height:1.4;font-weight:650;box-shadow:0 2px 7px rgba(80,48,18,.045)}
+.vacation-banner[hidden]{display:none!important}
+.vacation-banner strong{font-weight:800}
+@media(max-width:600px){.vacation-banner{font-size:12px;padding:7px 10px;margin:-20px 0 18px;line-height:1.35}}
