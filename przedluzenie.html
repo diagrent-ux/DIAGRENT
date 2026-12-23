@@ -7,6 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Przedłużenie wynajmu — DIAGRENT</title>
   <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/rental-calendar.css?v=20261223-3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase-config.js"></script>
   <style>
@@ -31,7 +32,7 @@
     .ext-button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:13px 18px;background:var(--ext-accent);color:#fff;font-weight:800;font-size:15px;cursor:pointer;width:100%}.ext-button:disabled{opacity:.55;cursor:not-allowed}
     .ext-back{color:#f6b27f;text-decoration:none;font-size:13px;font-weight:700}
     .hidden{display:none!important}
-    @media(max-width:560px){.ext-wrap{margin:16px auto 30px}.ext-card{padding:18px}.ext-info{gap:7px}.ext-info>div{padding:10px}.ext-info b{font-size:13px}.ext-header{padding:16px}.ext-logo{font-size:21px}}
+    @media(max-width:560px){.ext-wrap{margin:16px auto 30px}.ext-card{padding:18px}.ext-compare-columns{grid-template-columns:1fr}.ext-compare-card{padding:13px}.ext-compare-row b{font-size:13px}.ext-header{padding:16px}.ext-logo{font-size:21px}}
   </style>
 </head>
 <body>
@@ -43,16 +44,30 @@
       <p class="ext-muted">Potrzebujesz więcej czasu na korzystanie ze sprzętu? Wybierz nowy termin zwrotu, a my sprawdzimy, czy możemy go potwierdzić.</p>
       <div id="ext-status" class="ext-alert wait">Wczytywanie danych wynajmu…</div>
       <div id="ext-content" class="hidden">
-        <div class="ext-info">
-          <div><small>Wynajmowany sprzęt</small><b id="ext-product">—</b></div>
-          <div><small>Obecny termin zwrotu</small><b id="ext-current-end">—</b></div>
-          <div><small>Obecna cena wynajmu</small><b id="ext-current-price">—</b></div>
-          <div><small>Obecny okres</small><b id="ext-current-days">—</b></div>
-        </div>
+        <div class="ext-product-strip"><small>Wynajmowany sprzęt</small><b id="ext-product">—</b></div>
+        <section class="ext-comparison" aria-labelledby="ext-comparison-title">
+          <h2 id="ext-comparison-title">Podsumowanie przedłużenia</h2>
+          <div class="ext-compare-columns">
+            <article class="ext-compare-card">
+              <span class="ext-compare-label">OBECNIE</span>
+              <div class="ext-compare-row"><small>Odbiór</small><b id="ext-before-start">—</b></div>
+              <div class="ext-compare-row"><small>Zwrot</small><b id="ext-before-end">—</b></div>
+              <div class="ext-compare-row"><small>Okres wynajmu</small><b id="ext-before-days">—</b></div>
+              <div class="ext-compare-row total"><small>Łączna cena</small><b id="ext-before-total">—</b></div>
+            </article>
+            <article class="ext-compare-card after">
+              <span class="ext-compare-label">PO PRZEDŁUŻENIU</span>
+              <div class="ext-compare-row"><small>Odbiór</small><b id="ext-after-start">—</b></div>
+              <div class="ext-compare-row"><small>Nowy zwrot</small><b id="ext-after-end">Wybierz termin</b></div>
+              <div class="ext-compare-row"><small>Okres wynajmu</small><b id="ext-after-days">—</b></div>
+              <div class="ext-compare-row total"><small>Nowa łączna cena</small><b id="ext-after-total">—</b></div>
+            </article>
+          </div>
+        </section>
         <div id="ext-pending" class="ext-alert wait hidden">Twoja prośba o przedłużenie oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz wiadomość e-mail po jej rozpatrzeniu.</div>
         <div id="ext-last-result" class="ext-alert hidden"></div>
         <form id="ext-form">
-          <label class="ext-field"><span>Nowy termin zwrotu *</span><input id="ext-end" type="datetime-local" required></label>
+          <label class="ext-field"><span>Nowy termin zwrotu *</span><input id="ext-end" type="datetime-local" required autocomplete="off"></label>
           <label class="ext-field"><span>Dodatkowe informacje (opcjonalnie)</span><textarea id="ext-note" maxlength="500" placeholder="Np. potrzebuję sprzętu jeszcze jeden dzień."></textarea></label>
           <div class="ext-price">
             <span class="ext-eyebrow">Szacowana dopłata</span>
@@ -65,6 +80,6 @@
       </div>
     </section>
   </main>
-  <script src="assets/js/rental-extension.js?v=20261223-1"></script>
+  <script src="assets/js/rental-extension.js?v=20261223-2"></script>
 </body>
 </html>
