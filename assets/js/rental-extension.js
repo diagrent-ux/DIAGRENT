@@ -529,7 +529,7 @@
         Number(rental.daily_price) * addedRentalDays * couponPercent / 100 * 100
       ) / 100;
       setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
-        ". Dzięki użyciu kodu rabatowego oszczędzasz " + money(couponSavings) + " na przedłużeniu.");
+        ". Dzięki kodowi rabatowemu z pierwotnego zamówienia oszczędzasz " + money(couponSavings) + " na przedłużeniu.");
     } else {
       const addedRentalDays = Math.max(0, newDays - Number(rental.rental_days));
       const extensionDiscount = Math.max(0, Number(rental.daily_price) * addedRentalDays - extra);
