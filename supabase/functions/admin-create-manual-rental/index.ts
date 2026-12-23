@@ -195,6 +195,10 @@ Deno.serve(async (req) => {
       if (releaseError) console.error("Could not release manual rental coupon claim after error:", releaseError);
     }
     console.error("admin-create-manual-rental:", error);
-    return json({ error: error instanceof Error ? error.message : "Nie udało się dodać zamówienia ręcznie." }, 500);
+    const detail = error instanceof Error ? error.message : "";
+    if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT") || detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
+      return json({ error: "Nie można dodać zamówienia. Dzień odbioru i dzień zwrotu są blokowane w całości, a wybrany okres koliduje z innym wynajmem lub blokadą." }, 409);
+    }
+    return json({ error: detail || "Nie udało się dodać zamówienia ręcznie." }, 500);
   }
 });
