@@ -1,3 +1,13 @@
+create table if not exists public.product_categories (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint product_categories_name_unique unique (name),
+  constraint product_categories_name_not_blank check (char_length(btrim(name)) between 1 and 80)
+);
+
 create unique index if not exists product_categories_name_ci_unique
   on public.product_categories (lower(btrim(name)));
 
