@@ -112,6 +112,15 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[ch]));
   const money = value => Number(value || 0).toLocaleString("pl-PL") + " zł";
+  const todayInWarsaw = () => {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date()).reduce((result, part) => {
+      if (part.type !== "literal") result[part.type] = part.value;
+      return result;
+    }, {});
+    return parts.year + "-" + parts.month + "-" + parts.day;
+  };
   const slugify = value => String(value || "").toLowerCase()
     .replace(/ł/g, "l")
     .normalize("NFD")
@@ -191,6 +200,19 @@
       return;
     }
 
+    let unavailableToday = false;
+    try {
+      const today = todayInWarsaw();
+      const { data: blockedDays, error: availabilityError } = await db.rpc("get_public_rental_blocked_days", {
+        p_product_id: product.id,
+        p_from: today,
+        p_until: today
+      });
+      unavailableToday = !availabilityError && Array.isArray(blockedDays) && blockedDays.length > 0;
+    } catch (_) {
+      // Availability status is informative; never prevent the product page from loading.
+    }
+
     const stepUpRequired = registerProductVisit(product.id);
     // Regular visits start the invisible token request immediately; repeat visits use the visible step-up instead.
     if (!stepUpRequired) warmRentalCaptchaInBackground(product.id);
@@ -238,6 +260,7 @@
     target.innerHTML =
       '<div class="product-detail-heading">' + categoryHtml +
         '<h1>' + escapeHtml(product.name) + '</h1>' +
+        (unavailableToday ? '<p class="product-unavailable-status" role="status">● Produkt niedostępny</p>' : '') +
         '<p>Wynajem sprzętu w Grodzisku Wielkopolskim i okolicach.</p>' +
       '</div>' +
       '<div class="product-detail-grid">' +
