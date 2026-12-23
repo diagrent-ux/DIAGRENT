@@ -105,8 +105,22 @@
     return db;
   }
 
+  function setText(id, value) {
+    const el = $(id);
+    if (!el) {
+      console.warn("DIAGRENT extension page is missing #" + id);
+      return false;
+    }
+    el.textContent = value;
+    return true;
+  }
+
   function status(message, kind = "wait") {
     const el = $("ext-status");
+    if (!el) {
+      console.error("DIAGRENT extension page is missing #ext-status");
+      return;
+    }
     el.className = "ext-alert " + kind;
     el.textContent = message;
   }
@@ -214,7 +228,17 @@
     const confirmEl = q("[data-confirm]");
     const prevEl = q("[data-prev]");
     const nextEl = q("[data-next]");
+    if (![dialog, monthEl, daysEl, slotsEl, summaryEl, confirmEl, prevEl, nextEl].every(Boolean)) {
+      console.error("DIAGRENT extension calendar markup is incomplete.");
+      overlay.remove();
+      trigger.remove();
+      return null;
+    }
     const triggerValue = trigger.querySelector("[data-calendar-trigger-value]");
+    if (!triggerValue) {
+      console.error("DIAGRENT extension calendar trigger is missing its value label.");
+      return null;
+    }
     const dateFormatter = new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "long", year: "numeric" });
     const pad = (value) => String(value).padStart(2, "0");
     const fromKey = (key) => {
@@ -448,20 +472,20 @@
 
   function updateComparison(endDate = null, newTotal = null, newDays = null) {
     if (!rental) return;
-    $("ext-before-start").textContent = dateTimeCompact(rental.start_at);
-    $("ext-before-end").textContent = dateTimeCompact(rental.end_at);
-    $("ext-before-days").textContent = dayLabel(Number(rental.rental_days));
-    $("ext-before-total").textContent = money(rental.total_price);
-    $("ext-after-start").textContent = dateTimeCompact(rental.start_at);
+    setText("ext-before-start", dateTimeCompact(rental.start_at));
+    setText("ext-before-end", dateTimeCompact(rental.end_at));
+    setText("ext-before-days", dayLabel(Number(rental.rental_days)));
+    setText("ext-before-total", money(rental.total_price));
+    setText("ext-after-start", dateTimeCompact(rental.start_at));
     if (!endDate || !Number.isFinite(endDate.getTime())) {
-      $("ext-after-end").textContent = "Wybierz termin";
-      $("ext-after-days").textContent = "—";
-      $("ext-after-total").textContent = "—";
+      setText("ext-after-end", "Wybierz termin");
+      setText("ext-after-days", "—");
+      setText("ext-after-total", "—");
       return;
     }
-    $("ext-after-end").textContent = dateTimeCompact(endDate);
-    $("ext-after-days").textContent = dayLabel(newDays);
-    $("ext-after-total").textContent = money(newTotal);
+    setText("ext-after-end", dateTimeCompact(endDate));
+    setText("ext-after-days", dayLabel(newDays));
+    setText("ext-after-total", money(newTotal));
   }
 
   function showPreviousRequest() {
@@ -482,28 +506,28 @@
     const end = new Date($("ext-end").value || "");
     const currentEnd = new Date(rental.end_at);
     if (!Number.isFinite(end.getTime()) || end <= currentEnd) {
-      $("ext-additional-price").textContent = "—";
-      $("ext-price-detail").textContent = "Nowy termin musi być późniejszy niż obecny termin zwrotu.";
-      $("ext-submit").disabled = true;
+      setText("ext-additional-price", "—");
+      setText("ext-price-detail", "Nowy termin musi być późniejszy niż obecny termin zwrotu.");
+      if ($("ext-submit")) $("ext-submit").disabled = true;
       updateComparison();
       return;
     }
     const extraDays = rentalDays(currentEnd, end);
     if (extraDays > 90) {
-      $("ext-additional-price").textContent = "—";
-      $("ext-price-detail").textContent = "Online możesz poprosić o przedłużenie maksymalnie o 90 dób.";
-      $("ext-submit").disabled = true;
+      setText("ext-additional-price", "—");
+      setText("ext-price-detail", "Online możesz poprosić o przedłużenie maksymalnie o 90 dób.");
+      if ($("ext-submit")) $("ext-submit").disabled = true;
       updateComparison();
       return;
     }
     const newDays = rentalDays(new Date(rental.start_at), end);
     const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
     const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
-    $("ext-additional-price").textContent = money(extra);
-    $("ext-price-detail").textContent = "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
+    setText("ext-additional-price", money(extra));
+    setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
       ". Dopłata obejmuje wyłącznie dodatkowe doby; dotychczasowa cena pozostaje bez zmian. Dodatkowy okres: " +
       dayLabel(extraDays) + ".";
-    $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
+    if ($("ext-submit")) $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
     updateComparison(end, newTotal, newDays);
   }
 
@@ -520,10 +544,10 @@
       rental = data.rental;
       latestRequest = data.latest_request;
       pending = Boolean(data.pending);
-      $("ext-product").textContent = rental.product_name || "Sprzęt DIAGRENT";
-      $("ext-current-end").textContent = dateTime(rental.end_at);
-      $("ext-current-price").textContent = money(rental.total_price);
-      $("ext-current-days").textContent = dayLabel(Number(rental.rental_days));
+      setText("ext-product", rental.product_name || "Sprzęt DIAGRENT");
+      setText("ext-current-end", dateTime(rental.end_at));
+      setText("ext-current-price", money(rental.total_price));
+      setText("ext-current-days", dayLabel(Number(rental.rental_days)));
       $("ext-content").classList.remove("hidden");
       $("ext-status").classList.add("hidden");
       calendarPicker = createRentalCalendarPicker($("ext-end"));
@@ -531,11 +555,11 @@
       if (pending) {
         $("ext-pending").classList.remove("hidden");
         $("ext-form").classList.add("hidden");
-        $("ext-pending").textContent = "Twoja prośba oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz e-mail po jej rozpatrzeniu.";
+        setText("ext-pending", "Twoja prośba oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz e-mail po jej rozpatrzeniu.");
         const end = new Date(latestRequest.requested_end_at);
         updateComparison(end, Number(latestRequest.proposed_total_price), rentalDays(new Date(rental.start_at), end));
-        $("ext-additional-price").textContent = money(latestRequest.additional_price);
-        $("ext-price-detail").textContent = "Dopłata wskazana w oczekującej prośbie.";
+        setText("ext-additional-price", money(latestRequest.additional_price));
+        setText("ext-price-detail", "Dopłata wskazana w oczekującej prośbie.");
       } else {
         showPreviousRequest();
         updateEstimate();
@@ -568,7 +592,7 @@
       pending = true;
       $("ext-form").classList.add("hidden");
       $("ext-pending").classList.remove("hidden");
-      $("ext-pending").textContent = result.message || "Prośba została wysłana. Poczekaj na potwierdzenie DIAGRENT.";
+      setText("ext-pending", result.message || "Prośba została wysłana. Poczekaj na potwierdzenie DIAGRENT.");
       status("Prośba o przedłużenie została wysłana.", "success");
       $("ext-status").classList.remove("hidden");
     } catch (error) {
