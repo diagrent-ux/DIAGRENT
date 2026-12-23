@@ -588,3 +588,15 @@ header .nav nav > a[href="uslugi.html"]{display:none!important}
   }
   nav.open a.active{background:#fff0df;color:#ad642d;font-weight:700}
 }
+
+
+/* Karty produktów: przycisk wynajmu zawsze przy dolnej krawędzi karty. */
+.product-card{
+  display:flex;
+  flex-direction:column;
+  height:100%;
+}
+.product-card-button{
+  margin-top:auto!important;
+  flex-shrink:0;
+}
