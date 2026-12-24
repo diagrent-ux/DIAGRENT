@@ -61,10 +61,7 @@ declare
   v_year integer;
   v_number integer;
 begin
-  if new.order_number is not null and btrim(new.order_number) <> '' then
-    return new;
-  end if;
-
+  -- The number is assigned by the database and cannot be supplied by a public form.
   v_year := extract(year from (coalesce(new.created_at, now()) at time zone 'Europe/Warsaw'))::integer;
 
   insert into public.rental_order_number_counters as counter (
