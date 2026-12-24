@@ -253,7 +253,7 @@ Deno.serve(async (req) => {
     console.error("rental-inquiry:", error);
     const detail = error instanceof Error ? error.message : "";
     if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT") || detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
-      return json({ error: "Wybrany okres jest niedostępny. Dzień odbioru i dzień zwrotu są blokowane w całości. Wybierz inny termin." }, 409);
+      return json({ error: "Wybrany termin jest niedostępny. Odbiór ani zwrot nie mogą przypadać w czasie blokady DIAGRENT lub niedostępności urządzenia." }, 409);
     }
     return json({ error: "Nie udało się wysłać zapytania. Spróbuj ponownie później." }, 500);
   }
