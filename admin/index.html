@@ -1200,7 +1200,6 @@ async function saveCoupon(e){
 async function refreshStats(){const [a,b,c,d]=await Promise.all([db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','confirmed'),db.from('service_inquiries').select('id',{count:'exact',head:true}).eq('status','new'),db.from('products').select('id',{count:'exact',head:true}).eq('active',true)]);$('pending-count').textContent=a.count??'—';$('confirmed-count').textContent=b.count??'—';$('service-count').textContent=c.count??'—';$('product-count').textContent=d.count??'—';}
 async function retryNotification(btn){btn.disabled=true;btn.textContent='Wysyłanie…';try{const body=btn.dataset.retryKind==='customer'?{customer_confirmation_ids:[btn.dataset.retryNotice]}:{ids:[btn.dataset.retryNotice]};const {data,error}=await db.functions.invoke('retry-notifications',{body});if(error)throw error;if(data?.error)throw new Error(data.error);notice('Ponowienie wysyłki zakończone.');await refreshAll();}catch(e){notice(e.message||'Nie udało się ponowić wysyłki.',false);btn.disabled=false;btn.textContent='Wyślij ponownie';}}
 let clientsCache=[];
-let clientsCache=[];
 function clientIdentityKey(x){
  const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ');
  const name=normalize([x.first_name,x.last_name].filter(Boolean).join(' '));
