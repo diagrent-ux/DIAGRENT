@@ -86,6 +86,8 @@ end;
 $$;
 
 revoke all on function public.assign_rental_order_number() from public, anon, authenticated;
+-- The trigger runs for public rental submissions as well as authenticated manual orders.
+grant execute on function public.assign_rental_order_number() to anon, authenticated;
 
 drop trigger if exists trg_assign_rental_order_number on public.rental_inquiries;
 create trigger trg_assign_rental_order_number
