@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, enforceRateLimit } from "../_shared/http.ts";
 import { rentalCalendarDays } from "../_shared/rental-duration.ts";
+import { canRequestRentalExtension, getRentalExtensionRequestDeadline } from "../_shared/rental-extension-window.ts";
 
 type ProductPricing = {
   name: string;
@@ -110,6 +111,14 @@ Deno.serve(async (req) => {
     if (!rental || rental.status !== "confirmed") {
       return json({ error: "Ten wynajem nie jest już aktywny. Nie można złożyć prośby o przedłużenie." }, 409);
     }
+    const requestDeadline = getRentalExtensionRequestDeadline(rental.end_at);
+    if (!requestDeadline) throw new Error("Nieprawidłowy termin zwrotu.");
+    if (action === "request" && !canRequestRentalExtension(rental.end_at)) {
+      return json({
+        error: "Prośbę o przedłużenie online można złożyć najpóźniej 2 godziny przed zakończeniem najmu. Skontaktuj się z DIAGRENT telefonicznie.",
+        request_deadline_at: requestDeadline.toISOString(),
+      }, 410);
+    }
     if (Date.now() >= new Date(rental.end_at).getTime()) {
       return json({ error: "Termin zwrotu już minął. Skontaktuj się z DIAGRENT telefonicznie." }, 410);
     }
@@ -145,6 +154,8 @@ Deno.serve(async (req) => {
       },
       latest_request: latestRequest,
       pending: latestRequest?.status === "pending",
+      request_deadline_at: requestDeadline.toISOString(),
+      can_request: canRequestRentalExtension(rental.end_at),
     };
 
     if (action === "load") return json(basePayload);
@@ -211,6 +222,15 @@ Deno.serve(async (req) => {
       rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent),
     );
     const proposedTotal = roundMoney(Number(rental.total_price) + additionalPrice);
+
+    // Re-check immediately before inserting: availability checks may take long enough
+    // for the two-hour request window to close while this request is being processed.
+    if (!canRequestRentalExtension(rental.end_at)) {
+      return json({
+        error: "Minął termin składania próśb online. Można je składać najpóźniej 2 godziny przed zakończeniem najmu. Skontaktuj się z DIAGRENT telefonicznie.",
+        request_deadline_at: requestDeadline.toISOString(),
+      }, 410);
+    }
 
     const { data: createdRequest, error: insertError } = await admin
       .from("rental_extension_requests")
