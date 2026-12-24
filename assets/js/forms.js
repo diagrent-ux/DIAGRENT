@@ -821,13 +821,13 @@
       "<div class='rental-calendar-monthbar'><button type='button' class='rental-calendar-nav' data-prev aria-label='Poprzedni miesiąc'>‹</button><strong data-month></strong><button type='button' class='rental-calendar-nav' data-next aria-label='Następny miesiąc'>›</button></div>" +
       "<div class='rental-calendar-weekdays' aria-hidden='true'><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span></div>" +
       "<div class='rental-calendar-days' data-days></div><div class='rental-calendar-time-area'><div class='rental-calendar-time-heading'><strong>Godzina " + label.toLowerCase() + "</strong></div><div class='rental-calendar-slots' data-slots><p class='rental-calendar-empty'>Najpierw wybierz dzień.</p></div></div>" +
-      "<div class='rental-calendar-footer'><div class='rental-calendar-summary' data-summary>Nie wybrano terminu</div><button type='button' class='rental-calendar-confirm' data-confirm disabled>Potwierdź termin</button></div></section>";
+      "<div class='rental-calendar-footer'><button type='button' class='rental-calendar-confirm' data-confirm disabled>Potwierdź termin</button></div></section>";
     document.body.appendChild(overlay);
 
     const $ = selector => overlay.querySelector(selector);
     const dialog = $(".rental-calendar-dialog"), monthEl = $("[data-month]");
     const daysEl = $("[data-days]"), slotsEl = $("[data-slots]");
-    const summaryEl = $("[data-summary]"), confirmEl = $("[data-confirm]");
+    const confirmEl = $("[data-confirm]");
     const prevEl = $("[data-prev]"), nextEl = $("[data-next]");
     const triggerValue = trigger.querySelector("[data-calendar-trigger-value]");
     const dateFormatter = new Intl.DateTimeFormat("pl-PL", { day: "2-digit", month: "long", year: "numeric" });
@@ -984,7 +984,6 @@
         }
       }
       const date = fromKey(pickedDate), canConfirm = Boolean(date && pickedTime && slotsFor(pickedDate).includes(pickedTime));
-      summaryEl.textContent = canConfirm ? dateFormatter.format(date) + " · " + pickedTime : "Wybierz dzień i godzinę";
       confirmEl.disabled = !canConfirm;
     }
     const close = () => {
