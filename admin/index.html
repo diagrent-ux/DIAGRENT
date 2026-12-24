@@ -1493,8 +1493,9 @@ async function sendRentalDocumentsAfterContract(inquiryId){
 async function printRentalContract(x,productName,forceRegenerate=false){
  if(!x)return;
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć umowę.',false);return;}
- win.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Przygotowywanie umowy…</title><body style="font:15px Arial;padding:24px;color:#292929"><p id="rental-document-progress">Przygotowywanie dokumentu…</p></body></html>');
+ win.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Przygotowywanie umowy…</title><body style="font:15px Arial;padding:24px;color:#292929"><p id="rental-document-progress">Sprawdzanie archiwum PDF…</p></body></html>');
  try{
+  if(!forceRegenerate&&await openSavedRentalPdf(x.id,'contract',win))return;
   rentalDocumentStatus(win,'Pobieranie numeru umowy…');
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
@@ -1554,8 +1555,9 @@ async function printRentalContract(x,productName,forceRegenerate=false){
 async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false){
  if(!x)return;
  const win=window.open('','_blank');if(!win){notice('Zezwól na wyskakujące okna, aby otworzyć protokół.',false);return;}
- win.document.write('<!doctype html><title>Przygotowywanie protokołu…</title><p>Przygotowywanie dokumentu…</p>');
+ win.document.write('<!doctype html><title>Przygotowywanie protokołu…</title><p>Sprawdzanie archiwum PDF…</p>');
  try{
+  if(!forceRegenerate&&await openSavedRentalPdf(x.id,'protocol',win))return;
   const [{data:protocolNumber,error:protocolError},{data:contractNumber,error:contractError},{data:product,error:productError},{data:pickupLocation,error:pickupLocationError}]=await Promise.all([
    db.rpc('get_or_create_rental_protocol_number',{p_inquiry_id:x.id}),
    db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id}),
