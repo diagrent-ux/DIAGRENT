@@ -862,6 +862,41 @@
       }
       return result;
     };
+    const hasSelectableSlots = key => {
+      const pickup = kind === "return" ? parts(start) : null;
+      if (pickup && key <= pickup.date) return false;
+      return slotsFor(key).length > 0;
+    };
+    const ensurePickedDateHasSlots = () => {
+      if (!pickedDate || !rentalWeeklyHoursLoaded || rentalBlockedDaysLoading) return false;
+      const earliestDate = minKey();
+      const baseKey = pickedDate < earliestDate ? earliestDate : pickedDate;
+      if (hasSelectableSlots(baseKey)) {
+        if (baseKey !== pickedDate) {
+          pickedDate = baseKey;
+          pickedTime = "";
+          const baseDate = fromKey(baseKey);
+          year = baseDate.getFullYear();
+          month = baseDate.getMonth();
+          return true;
+        }
+        return false;
+      }
+
+      const baseDate = fromKey(baseKey);
+      if (!baseDate) return false;
+      for (let offset = 1; offset <= 730; offset++) {
+        const candidate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset, 12);
+        const candidateKey = keyOf(candidate);
+        if (!hasSelectableSlots(candidateKey)) continue;
+        pickedDate = candidateKey;
+        pickedTime = "";
+        year = candidate.getFullYear();
+        month = candidate.getMonth();
+        return true;
+      }
+      return false;
+    };
     const updateTrigger = () => {
       const current = parts(input);
       if (!current) {
@@ -873,6 +908,9 @@
       }
     };
     function render() {
+      // If the initially selected day no longer has any valid pickup/return slots,
+      // move the calendar to the next day that does. Re-run after schedule/block data loads.
+      ensurePickedDateHasSlots();
       const minMonth = minKey().slice(0, 7) + "-01";
       const first = new Date(year, month, 1, 12);
       const monthKey = keyOf(first);
@@ -896,7 +934,7 @@
         if (key === today) button.classList.add("is-today");
         if (key === pickedDate) button.classList.add("is-selected");
         if (closed) button.classList.add("is-closed");
-        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || Boolean(pickup && key <= pickup.date) || slotsFor(key).length === 0;
+        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || !hasSelectableSlots(key);
         button.addEventListener("click", () => { pickedDate = key; if (!slotsFor(key).includes(pickedTime)) pickedTime = ""; render(); });
         daysEl.appendChild(button);
       }
