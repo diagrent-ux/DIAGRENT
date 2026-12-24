@@ -26,11 +26,17 @@
   let rentalWeeklyHours = new Map();
   let rentalWeeklyHoursLoaded = false;
   let rentalWeeklyHoursError = null;
+  let minimumBookingLeadHours = 2;
   async function loadRentalWeeklyHours() {
     rentalWeeklyHoursLoaded = false;
     rentalWeeklyHoursError = null;
     const { data, error } = await db.from("rental_weekly_hours").select("day_of_week,is_open,opens_at,closes_at");
     if (error) throw error;
+    const { data: leadHours, error: leadError } = await db.rpc("get_public_rental_minimum_lead_hours");
+    if (leadError) throw leadError;
+    const parsedLeadHours = Number(leadHours);
+    if (!Number.isFinite(parsedLeadHours) || parsedLeadHours < 0 || parsedLeadHours > 168) throw new Error("Nieprawidłowa konfiguracja minimalnego wyprzedzenia rezerwacji.");
+    minimumBookingLeadHours = parsedLeadHours;
     const rows = data || [];
     const nextHours = new Map(rows.map(row => [Number(row.day_of_week), {
       is_open: Boolean(row.is_open),
@@ -691,8 +697,19 @@
     return valid;
   }
   function validateRentalTimes() {
-    const pickupValid = updateRentalHoursField(start, "Odbiór", pickupHoursMessage);
+    let pickupValid = updateRentalHoursField(start, "Odbiór", pickupHoursMessage);
     const returnValid = updateRentalHoursField(end, "Zwrot", returnHoursMessage);
+    if (start?.value && minimumBookingLeadHours > 0) {
+      const pickupAt = new Date(start.value);
+      const earliestAllowed = Date.now() + minimumBookingLeadHours * 3600000;
+      if (Number.isFinite(pickupAt.getTime()) && pickupAt.getTime() < earliestAllowed) {
+        pickupValid = false;
+        start.setAttribute("aria-invalid", "true");
+        pickupHoursMessage.hidden = false;
+        pickupHoursMessage.style.color = "#a32222";
+        pickupHoursMessage.textContent = "Odbiór musi być zaplanowany z wyprzedzeniem co najmniej " + minimumBookingLeadHours + " godz. Wybierz późniejszy termin.";
+      }
+    }
     return pickupValid && returnValid;
   }
   start?.addEventListener("input", validateRentalTimes);
@@ -835,8 +852,11 @@
       const now = businessNow();
       const result = [];
       for (let n = from; n <= until; n += 30) {
-        // On the current business day, do not offer times that have already passed.
-        if (key === now.date && n <= now.minutes) continue;
+        // Pickup must be scheduled at least the configured number of hours ahead.
+        if (kind === "pickup") {
+          const candidate = new Date(key + "T" + pad(Math.floor(n / 60)) + ":" + pad(n % 60));
+          if (candidate.getTime() < Date.now() + minimumBookingLeadHours * 3600000) continue;
+        } else if (key === now.date && n <= now.minutes) continue;
         if (pickup && (key < pickup.date || (key === pickup.date && n <= timeToMinutes(pickup.time)))) continue;
         result.push(pad(Math.floor(n / 60)) + ":" + pad(n % 60));
       }
@@ -876,7 +896,7 @@
         if (key === today) button.classList.add("is-today");
         if (key === pickedDate) button.classList.add("is-selected");
         if (closed) button.classList.add("is-closed");
-        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || Boolean(pickup && key <= pickup.date);
+        button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || Boolean(pickup && key <= pickup.date) || slotsFor(key).length === 0;
         button.addEventListener("click", () => { pickedDate = key; if (!slotsFor(key).includes(pickedTime)) pickedTime = ""; render(); });
         daysEl.appendChild(button);
       }
