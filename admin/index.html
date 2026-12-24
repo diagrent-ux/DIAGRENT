@@ -1442,10 +1442,19 @@ async function openSavedRentalPdf(inquiryId,documentType,win){
  const {data:document,error}=await db.from('rental_documents').select('storage_path').eq('inquiry_id',inquiryId).eq('document_type',documentType).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error)throw error;
  if(!document?.storage_path)return false;
- const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(document.storage_path,300);
- if(linkError)throw new Error('Zapisany PDF istnieje, ale nie udało się go otworzyć: '+(linkError.message||'błąd pobierania linku. Spróbuj ponownie.'));
+ const storage=db.storage.from('rental-documents');
+ const {data:link,error:linkError}=await storage.createSignedUrl(document.storage_path,300);
+ let pdfUrl='',objectUrl=null;
+ if(!linkError&&link?.signedUrl){pdfUrl=link.signedUrl;}
+ else{
+  console.warn('DIAGRENT — nie udało się utworzyć linku tymczasowego do zapisanego PDF; pobieram istniejący plik:',linkError);
+  const {data:file,error:downloadError}=await storage.download(document.storage_path);
+  if(downloadError||!file)throw new Error('Zapisany PDF istnieje, ale nie udało się go otworzyć. Nie uruchomiono ponownego generowania. '+(downloadError?.message||'Nie otrzymano pliku z archiwum.'));
+  objectUrl=URL.createObjectURL(file);pdfUrl=objectUrl;
+ }
  const title=documentType==='contract'?'Zapisana umowa DIAGRENT':'Zapisany protokół DIAGRENT';
- const safeUrl=String(link.signedUrl).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ if(objectUrl)win.addEventListener('beforeunload',()=>URL.revokeObjectURL(objectUrl),{once:true});
+ const safeUrl=String(pdfUrl).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  win.document.open();
  win.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{margin:0;font:14px Arial,sans-serif;color:#292929;background:#f5f2ee}.toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:#fff;box-shadow:0 2px 8px #0001}.toolbar a{background:#e8792d;color:#fff;text-decoration:none;padding:10px 14px;border-radius:7px;font-weight:bold}iframe{display:block;width:100%;height:calc(100vh - 62px);border:0;background:#ddd}</style></head><body><div class="toolbar"><b>'+title+'</b><a href="'+safeUrl+'" target="_blank" rel="noopener">Otwórz PDF w nowej karcie</a></div><iframe title="'+title+'" src="'+safeUrl+'"></iframe></body></html>');
  win.document.close();
@@ -1603,6 +1612,13 @@ async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false
  }
 }
 
+window.DiagrentOpenRentalDocument=async function(inquiryId,documentType){
+ const x=(window.__diagrentRentalCache||[]).find(item=>String(item.id)===String(inquiryId));
+ if(!x){notice('Nie znaleziono wynajmu. Odśwież Centrum obsługi i spróbuj ponownie.',false);return;}
+ if(documentType==='contract')return printRentalContract(x,x.product_name||'Sprzęt',false);
+ if(documentType==='protocol')return printRentalProtocol(x,x.product_name||'Sprzęt',false);
+ notice('Nieprawidłowy typ dokumentu.',false);
+};
 window.DiagrentRegenerateRentalDocument=async function(inquiryId,documentType){
  const x=(window.__diagrentRentalCache||[]).find(item=>String(item.id)===String(inquiryId));
  if(!x){notice('Nie znaleziono wynajmu. Odśwież Centrum obsługi i spróbuj ponownie.',false);return;}
