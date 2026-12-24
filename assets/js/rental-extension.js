@@ -9,6 +9,8 @@
   let rental = null;
   let latestRequest = null;
   let pending = false;
+  let requestDeadlineAt = null;
+  let requestAllowedByServer = false;
   let db = null;
   let weeklyHours = new Map();
   let weeklyHoursLoaded = false;
@@ -119,6 +121,23 @@
     }
     el.textContent = value;
     return true;
+  }
+
+  function requestWindowOpen() {
+    const deadline = new Date(requestDeadlineAt || "").getTime();
+    return requestAllowedByServer && Number.isFinite(deadline) && Date.now() < deadline;
+  }
+
+  function updateRequestWindow() {
+    if (!rental || pending) return;
+    if (!requestWindowOpen()) {
+      $("ext-form")?.classList.add("hidden");
+      $("ext-deadline")?.classList.remove("hidden");
+      setText(
+        "ext-deadline",
+        "Termin składania próśb online upłynął. Prośbę można złożyć najpóźniej 2 godziny przed zakończeniem najmu. Skontaktuj się z DIAGRENT telefonicznie.",
+      );
+    }
   }
 
   function status(message, kind = "wait") {
@@ -541,7 +560,7 @@
       setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
         ". Oszczędzasz " + money(extensionDiscount) + " dzięki rabatowi za dłuższy najem.");
     }
-    if ($("ext-submit")) $("ext-submit").disabled = pending || !calendarPicker?.hasAllowedValue();
+    if ($("ext-submit")) $("ext-submit").disabled = pending || !requestWindowOpen() || !calendarPicker?.hasAllowedValue();
     updateComparison(end, newTotal, newDays);
   }
 
@@ -556,6 +575,8 @@
         loadWeeklyHours(),
       ]);
       rental = data.rental;
+      requestDeadlineAt = data.request_deadline_at;
+      requestAllowedByServer = data.can_request === true;
       const blockedFrom = businessNow().date;
       const blockedUntilDate = new Date(blockedFrom + "T12:00:00");
       blockedUntilDate.setMonth(blockedUntilDate.getMonth() + 18);
@@ -586,7 +607,12 @@
         updateComparison(end, Number(latestRequest.proposed_total_price), rentalDays(new Date(rental.start_at), end));
         setText("ext-additional-price", money(latestRequest.additional_price));
         setText("ext-price-detail", "Dopłata wskazana w oczekującej prośbie.");
+      } else if (!requestWindowOpen()) {
+        updateRequestWindow();
+        showPreviousRequest();
       } else {
+        $("ext-deadline").classList.add("hidden");
+        $("ext-form").classList.remove("hidden");
         showPreviousRequest();
         updateEstimate();
       }
@@ -600,6 +626,11 @@
   $("ext-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!rental || pending) return;
+    if (!requestWindowOpen()) {
+      updateRequestWindow();
+      status("Minął termin składania próśb online. Można je złożyć najpóźniej 2 godziny przed zakończeniem najmu.", "error");
+      return;
+    }
     const end = new Date($("ext-end").value || "");
     if (!Number.isFinite(end.getTime()) || end <= new Date(rental.end_at) || !calendarPicker?.hasAllowedValue()) {
       status("Wybierz dostępny termin późniejszy niż obecny termin zwrotu.", "error");
@@ -628,5 +659,7 @@
     }
   });
 
+  // Keep the page in sync if it remains open as the two-hour cutoff passes.
+  window.setInterval(updateRequestWindow, 15_000);
   load();
 })();

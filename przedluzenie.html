@@ -71,6 +71,7 @@
           <div><small>Obecny okres</small><b id="ext-current-days">—</b></div>
         </div>
         <div id="ext-pending" class="ext-alert wait hidden">Twoja prośba o przedłużenie oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz wiadomość e-mail po jej rozpatrzeniu.</div>
+        <div id="ext-deadline" class="ext-alert wait hidden">Termin składania próśb online upłynął. Prośbę można złożyć najpóźniej 2 godziny przed zakończeniem najmu. Skontaktuj się z DIAGRENT telefonicznie.</div>
         <div id="ext-last-result" class="ext-alert hidden"></div>
         <form id="ext-form">
           <label class="ext-field"><span>Nowy termin zwrotu *</span><input id="ext-end" type="datetime-local" required autocomplete="off"></label>
@@ -101,10 +102,11 @@
           </div>
           <div class="ext-note">To jest prośba o przedłużenie, a nie automatyczna zmiana rezerwacji. Sprawdzimy dostępność sprzętu i godziny zwrotu. Przedłużenie będzie obowiązywać dopiero po otrzymaniu od nas wiadomości z potwierdzeniem.</div>
           <button id="ext-submit" class="ext-button" type="submit">Wyślij prośbę o przedłużenie</button>
+          <p class="ext-deadline-footnote">* Prośbę o przedłużenie można złożyć najpóźniej 2 godziny przed zakończeniem najmu.</p>
         </form>
       </div>
     </section>
   </main>
-  <script src="assets/js/rental-extension.js?v=20261223-15-fullday1"></script>
+  <script src="assets/js/rental-extension.js?v=20261224-2h-deadline"></script>
 </body>
 </html>

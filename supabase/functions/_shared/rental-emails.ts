@@ -462,6 +462,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
         '<p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#292929">Potrzebujesz więcej czasu?</p>' +
         '<p style="margin:0 0 15px;color:#625b53">Możesz złożyć online prośbę o późniejszy zwrot sprzętu. Sprawdzimy dostępność i potwierdzimy, czy przedłużenie jest możliwe. Samo wysłanie prośby nie zmienia terminu wynajmu.</p>' +
         '<a href="' + escapeHtml(extensionUrl.toString()) + '" style="display:inline-block;background:#e8792d;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:7px">Poproś o przedłużenie wynajmu</a>' +
+        '<p style="margin:9px 0 0;font-size:11px;line-height:1.45;color:#786f66">* Prośbę o przedłużenie można złożyć najpóźniej 2 godziny przed zakończeniem najmu.</p>' +
         '</div>';
     }
     const html = renderDiagrentEmail(
