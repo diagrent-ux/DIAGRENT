@@ -1441,7 +1441,8 @@ function rentalDocumentStatus(win,message){
 async function openSavedRentalPdf(inquiryId,documentType,win){
  const {data:document,error}=await db.from('rental_documents').select('storage_path').eq('inquiry_id',inquiryId).eq('document_type',documentType).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error)throw error;
- if(!document?.storage_path)return false;
+ if(!document)return false;
+ if(!document.storage_path)throw new Error('Znaleziono wpis archiwum bez ścieżki pliku. Nie uruchomiono ponownego generowania, aby nie nadpisywać historii dokumentu.');
  const storage=db.storage.from('rental-documents');
  const {data:link,error:linkError}=await storage.createSignedUrl(document.storage_path,300);
  let pdfUrl='',objectUrl=null;
