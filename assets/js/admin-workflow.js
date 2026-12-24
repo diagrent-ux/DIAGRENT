@@ -442,8 +442,8 @@ async function action(e){
   break;
  }
  case 'reject':if(confirm('Odrzucić to zgłoszenie?'))run('[data-rental][data-status="rejected"]');break;
- case 'contract':run('[data-contract]');break;
- case 'protocol':run('[data-protocol]');break;
+ case 'contract':if(typeof window.DiagrentOpenRentalDocument==='function')window.DiagrentOpenRentalDocument(id,'contract');else alert('Nie udało się otworzyć archiwum PDF. Odśwież panel i spróbuj ponownie.');break;
+ case 'protocol':if(typeof window.DiagrentOpenRentalDocument==='function')window.DiagrentOpenRentalDocument(id,'protocol');else alert('Nie udało się otworzyć archiwum PDF. Odśwież panel i spróbuj ponownie.');break;
  case 'regenerate-contract':window.DiagrentRegenerateRentalDocument?.(id,'contract');break;
  case 'regenerate-protocol':window.DiagrentRegenerateRentalDocument?.(id,'protocol');break;
  case 'archive':run('[data-archive]');break;
