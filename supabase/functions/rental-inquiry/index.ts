@@ -103,21 +103,17 @@ Deno.serve(async (req) => {
       return json({ error: "Wybrany produkt jest niedostępny.", diagnostic: !product ? "PRODUCT_ID_NOT_FOUND" : "PRODUCT_INACTIVE" }, 404);
     }
     // Independent checks run together. Availability remains authoritative on the server.
-    const [rateLimitAllowed, overlapResult, blockResult] = await Promise.all([
+    const [rateLimitAllowed, availabilityResult] = await Promise.all([
       enforceRateLimit(supabase, req, "rental-inquiry", 5, 900),
-      supabase.from("rental_inquiries").select("id")
-        .eq("product_id", product.id).in("status", ["pending", "confirmed"])
-        .lt("start_at", endAt.toISOString()).gt("end_at", startAt.toISOString()).limit(1),
-      supabase.from("availability_blocks").select("id")
-        .or(`product_id.is.null,product_id.eq.${product.id}`)
-        .lt("starts_at", endAt.toISOString()).gt("ends_at", startAt.toISOString()).limit(1)
+      supabase.rpc("check_public_rental_availability", {
+        p_product_id: product.id,
+        p_from: startAt.toISOString(),
+        p_until: endAt.toISOString()
+      })
     ]);
     if (!rateLimitAllowed) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
-    const { data: overlaps, error: overlapError } = overlapResult;
-    const { data: blocks, error: blockError } = blockResult;
-    if (overlapError) throw overlapError;
-    if (blockError) throw blockError;
-    if (overlaps?.length || blocks?.length) {
+    if (availabilityResult.error) throw availabilityResult.error;
+    if (availabilityResult.data !== true) {
       let nextAvailableFrom: string | null = null;
       let unavailableFrom: string | null = null;
       let unavailableUntil: string | null = null;
