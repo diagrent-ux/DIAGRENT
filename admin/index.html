@@ -1487,6 +1487,22 @@ async function openSavedRentalPdf(inquiryId,documentType,win,sourceRecordId=null
  notice(title+' — otwarto z archiwum.');
  return true;
 }
+async function getRentalDocumentChangeReason(inquiryId,documentType){
+ const {data,error}=await db.from('rental_documents')
+  .select('is_current,superseded_reason,change_reason')
+  .eq('inquiry_id',inquiryId)
+  .eq('document_type',documentType)
+  .is('source_record_id',null)
+  .order('version_number',{ascending:false})
+  .limit(1)
+  .maybeSingle();
+ if(error)throw error;
+ if(!data)return 'Pierwsza wersja dokumentu';
+ return data.superseded_reason||data.change_reason||'Zmiana danych lub warunków wynajmu';
+}
+window.DiagrentOpenSavedInvoicePdf=async function(inquiryId,invoiceId,win){
+ return openSavedRentalPdf(inquiryId,'invoice',win,invoiceId);
+};
 const rentalDocumentEmailInFlight = new Set();
 async function sendRentalDocumentsAfterContract(inquiryId){
  if(rentalDocumentEmailInFlight.has(inquiryId))return false;
@@ -1938,26 +1954,42 @@ async function saveRentalPdf(meta,element){
  }
 }
 async function openRentalArchive(inquiryId){
-  try{
-   const [{data:documents,error:documentsError},{data:receipts,error:receiptsError}]=await Promise.all([
-    db.from('rental_documents').select('id,document_type,document_number,file_name,storage_path,version_number,is_current,change_reason,superseded_reason,created_at').eq('inquiry_id',inquiryId).order('created_at',{ascending:false}),
-    db.from('rental_receipts').select('id,receipt_number,file_name,storage_path,previous_receipt_id,created_at').eq('inquiry_id',inquiryId).order('created_at',{ascending:false})
-   ]);
-   if(documentsError)throw documentsError;if(receiptsError)throw receiptsError;
-   const items=[...(documents||[]).map(d=>({...d,label:({contract:'Umowa',protocol:'Protokół',invoice:'Faktura',receipt:'Rachunek'})[d.document_type]||d.document_type})),...(receipts||[]).filter(r=>r.storage_path).map(r=>({...r,document_number:r.receipt_number,label:'Rachunek'}))];
-   if(!items.length){notice('Brak zapisanych dokumentów PDF dla tego wynajmu.');return;}
-   const rows=[];
-   for(const d of items){
-    if(!d.storage_path){rows.push('<li><b>'+esc(d.label)+' · '+esc(d.document_number)+'</b> · '+esc(date(d.created_at))+' · <span style="color:#8a674b">Brak pliku PDF</span></li>');continue;}
+ try{
+  const [{data:documents,error:documentsError},{data:receipts,error:receiptsError}]=await Promise.all([
+   db.from('rental_documents')
+    .select('id,document_type,document_number,file_name,storage_path,source_record_id,version_number,is_current,change_reason,superseded_reason,created_at')
+    .eq('inquiry_id',inquiryId).order('created_at',{ascending:false}),
+   db.from('rental_receipts')
+    .select('id,receipt_number,previous_receipt_id,storage_path,file_name,created_at')
+    .eq('inquiry_id',inquiryId).order('created_at',{ascending:false})
+  ]);
+  if(documentsError)throw documentsError;
+  if(receiptsError)throw receiptsError;
+  const docs=documents||[];
+  const archivedReceiptSources=new Set(docs.filter(d=>d.document_type==='receipt'&&d.source_record_id).map(d=>String(d.source_record_id)));
+  const items=[
+   ...docs.map(d=>({...d,label:({contract:'Umowa',protocol:'Protokół',invoice:'Faktura',receipt:'Rachunek'})[d.document_type]||d.document_type})),
+   ...(receipts||[]).filter(r=>r.storage_path&&!archivedReceiptSources.has(String(r.id))).map(r=>({...r,document_type:'receipt',document_number:r.receipt_number,version_number:null,is_current:false,label:'Rachunek'}))
+  ];
+  if(!items.length){notice('Brak zapisanych dokumentów PDF dla tego wynajmu.');return;}
+  const rows=[];
+  for(const d of items){
+   const version=d.version_number?(' · wersja '+d.version_number):'';
+   const current=d.is_current===false?'archiwalna':'aktualna';
+   const reason=d.superseded_reason||d.change_reason||'';
+   let linkHtml='<span style="color:#716b64">Brak pliku PDF</span>';
+   if(d.storage_path){
     const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(d.storage_path,300);
-    if(linkError){rows.push('<li><b>'+esc(d.label)+' v'+esc(d.version_number||1)+' · '+esc(d.document_number)+'</b> · '+esc(date(d.created_at))+' · <span style="color:#9a3932">Nie udało się otworzyć pliku</span></li>');continue;}
-    const status=d.is_current===false?'archiwalna':'aktualna';
-    const reason=d.superseded_reason||d.change_reason||'';
-    rows.push('<li style="margin:0 0 12px"><b>'+esc(d.label)+(d.version_number?' · wersja '+esc(d.version_number):'')+' · '+esc(d.document_number)+'</b> <span style="font-size:11px;padding:3px 6px;border-radius:12px;background:'+(status==='aktualna'?'#e9f6ec':'#f2eee8')+'">'+status+'</span><br><small>'+esc(date(d.created_at))+(reason?' · '+esc(reason):'')+'</small><br><a target="_blank" rel="noopener" href="'+esc(link.signedUrl)+'">Otwórz PDF</a></li>');
+    if(!linkError&&link?.signedUrl)linkHtml='<a target="_blank" rel="noopener" href="'+esc(link.signedUrl)+'">Otwórz PDF</a>';
+    else linkHtml='<span style="color:#9a3932">Nie udało się utworzyć linku do pliku</span>';
    }
-   const w=window.open('','_blank');if(!w)throw new Error('Zezwól na wyskakujące okna.');w.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archiwum PDF DIAGRENT</title><body style="font:15px Arial;max-width:760px;margin:40px auto;padding:0 18px;color:#292929"><h1>Historia dokumentów wynajmu</h1><p>Wersje archiwalne pozostają dostępne do wglądu i pobrania.</p><ol>'+rows.join('')+'</ol></body></html>');w.document.close();
-  }catch(e){notice('Nie udało się otworzyć archiwum: '+(e.message||e),false);}
- }
+   rows.push('<li style="margin:0 0 14px"><b>'+esc(d.label)+version+' · '+esc(d.document_number||'—')+'</b> <span style="font-size:11px;padding:3px 7px;border-radius:12px;background:'+(current==='aktualna'?'#e9f6ec':'#f2eee8')+'">'+current+'</span><br><small>'+esc(date(d.created_at))+(reason?' · '+esc(reason):'')+'</small><br>'+linkHtml+'</li>');
+  }
+  const w=window.open('','_blank');if(!w)throw new Error('Zezwól na wyskakujące okna.');
+  w.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Historia dokumentów DIAGRENT</title><body style="font:15px Arial;max-width:760px;margin:40px auto;padding:0 18px;color:#292929"><h1>Historia dokumentów wynajmu</h1><p>Wersje archiwalne pozostają dostępne. Wskazana jako aktualna jest najnowsza zatwierdzona wersja dla danego dokumentu.</p><ol>'+rows.join('')+'</ol></body></html>');
+  w.document.close();
+ }catch(e){notice('Nie udało się otworzyć archiwum: '+(e.message||e),false);}
+}
 window.saveRentalPdf=saveRentalPdf;
 window.DiagrentSaveRentalDocument=saveRentalPdf;
 async function refreshAll(){try{await Promise.all([refreshStats(),loadRentals(),loadClients(),loadServiceInquiries(),loadProducts(),loadCoupons(),loadCatalogServices(),loadBlocks(),loadCalendar(),loadDnRecords()]);}catch(e){notice('Nie udało się pobrać wszystkich danych: '+(e.message||e),false);}}
