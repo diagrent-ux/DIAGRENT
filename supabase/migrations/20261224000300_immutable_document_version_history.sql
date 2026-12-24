@@ -242,7 +242,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_invalidate_rental_documents_on_customer_details_change on public.rental_customer_details;
 create trigger trg_invalidate_rental_documents_on_customer_details_change
