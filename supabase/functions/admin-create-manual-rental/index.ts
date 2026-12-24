@@ -86,15 +86,13 @@ Deno.serve(async (req) => {
       : requestedPickupPlace
         || "Miejsce odbioru zostanie ustalone indywidualnie.";
 
-    const { data: overlaps, error: overlapError } = await admin.from("rental_inquiries")
-      .select("id").eq("product_id", product.id).in("status", ["pending", "confirmed"])
-      .lt("start_at", endAt.toISOString()).gt("end_at", startAt.toISOString()).limit(1);
-    if (overlapError) throw overlapError;
-    const { data: blocks, error: blockError } = await admin.from("availability_blocks")
-      .select("id").or(`product_id.is.null,product_id.eq.${product.id}`)
-      .lt("starts_at", endAt.toISOString()).gt("ends_at", startAt.toISOString()).limit(1);
-    if (blockError) throw blockError;
-    if (overlaps?.length || blocks?.length) {
+    const { data: available, error: availabilityError } = await admin.rpc("check_public_rental_availability", {
+      p_product_id: product.id,
+      p_from: startAt.toISOString(),
+      p_until: endAt.toISOString()
+    });
+    if (availabilityError) throw availabilityError;
+    if (available !== true) {
       return json({ error: "Wybrany termin koliduje z innym wynajmem lub blokadą kalendarza. Sprawdź dostępność przed dodaniem zamówienia." }, 409);
     }
 
