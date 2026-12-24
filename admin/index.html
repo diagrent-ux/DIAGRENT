@@ -1219,9 +1219,10 @@ function groupByInquiry(items){
 }
 function findClientDetails(customer){
  const email=String(customer.email||'').trim().toLowerCase(),phone=String(customer.phone||'').replace(/\\D/g,'');
- return customerDetailsCache.find(item=>email&&item.customer_key==='email:'+email)
-  ||customerDetailsCache.find(item=>phone&&item.customer_key==='phone:'+phone)
-  ||null;
+ const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ');
+ const fullName=normalize([customer.first_name,customer.last_name].filter(Boolean).join(' '));
+ const matches=customerDetailsCache.filter(item=>(email&&item.customer_key==='email:'+email)||(phone&&item.customer_key==='phone:'+phone));
+ return matches.find(item=>fullName&&normalize(item.full_name)===fullName)||null;
 }
 let customerDetailsCache=[];
 async function loadClients(){
