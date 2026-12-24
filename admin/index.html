@@ -1201,10 +1201,10 @@ async function refreshStats(){const [a,b,c,d]=await Promise.all([db.from('rental
 async function retryNotification(btn){btn.disabled=true;btn.textContent='Wysyłanie…';try{const body=btn.dataset.retryKind==='customer'?{customer_confirmation_ids:[btn.dataset.retryNotice]}:{ids:[btn.dataset.retryNotice]};const {data,error}=await db.functions.invoke('retry-notifications',{body});if(error)throw error;if(data?.error)throw new Error(data.error);notice('Ponowienie wysyłki zakończone.');await refreshAll();}catch(e){notice(e.message||'Nie udało się ponowić wysyłki.',false);btn.disabled=false;btn.textContent='Wyślij ponownie';}}
 let clientsCache=[];
 function clientIdentityKey(x){
- const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ');
+ const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
  const name=normalize([x.first_name,x.last_name].filter(Boolean).join(' '));
  const email=normalize(x.email);
- const phone=String(x.phone||'').replace(/\\D/g,'');
+ const phone=String(x.phone||'').replace(/\D/g,'');
  if(email)return 'email:'+email+'|name:'+name;
  if(phone)return 'phone:'+phone+'|name:'+name;
  return 'record:'+String(x.id||crypto.randomUUID());
@@ -1218,8 +1218,8 @@ function groupByInquiry(items){
  return map;
 }
 function findClientDetails(customer){
- const email=String(customer.email||'').trim().toLowerCase(),phone=String(customer.phone||'').replace(/\\D/g,'');
- const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ');
+ const email=String(customer.email||'').trim().toLowerCase(),phone=String(customer.phone||'').replace(/\D/g,'');
+ const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
  const fullName=normalize([customer.first_name,customer.last_name].filter(Boolean).join(' '));
  const matches=customerDetailsCache.filter(item=>(email&&item.customer_key==='email:'+email)||(phone&&item.customer_key==='phone:'+phone));
  return matches.find(item=>fullName&&normalize(item.full_name)===fullName)||null;
@@ -1400,7 +1400,7 @@ async function editRentalCustomerDetails(x,btn){
  if(btn){btn.disabled=true;btn.textContent='Zapisywanie…';}
  try{
   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
-  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
+  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\D/g,'')):'';
   if(!emailKey&&!phoneKey)throw new Error('Brak e-maila i telefonu klienta.');
   let details=null,key='';
   if(emailKey){
@@ -1505,7 +1505,7 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   if(pe)throw pe;
   rentalDocumentStatus(win,'Pobieranie danych klienta i lokalizacji odbioru…');
   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
-  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
+  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\D/g,'')):'';
   let customerDetails=null;
   if(emailKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();if(error)throw error;customerDetails=data;}
   if(!customerDetails&&phoneKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();if(error)throw error;customerDetails=data;}
@@ -1567,7 +1567,7 @@ async function printRentalProtocol(x,productName='Sprzęt',forceRegenerate=false
   if(productError)throw productError;
   if(pickupLocationError)throw pickupLocationError;
   const emailKey=x.email?.trim()?('email:'+x.email.trim().toLowerCase()):'';
-  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\\D/g,'')):'';
+  const phoneKey=x.phone?('phone:'+String(x.phone).replace(/\D/g,'')):'';
   let customerDetails=null;
   if(emailKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',emailKey).maybeSingle();if(error)throw error;customerDetails=data;}
   if(!customerDetails&&phoneKey){const {data,error}=await db.from('rental_customer_details').select('full_name,postal_address,tax_id').eq('customer_key',phoneKey).maybeSingle();if(error)throw error;customerDetails=data;}
