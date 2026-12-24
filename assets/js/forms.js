@@ -728,6 +728,8 @@
   start?.addEventListener("blur", validateRentalTimes);
   end?.addEventListener("blur", validateRentalTimes);
   let rentalBlockedDays = new Set();
+  let rentalGlobalBlockedDays = new Set();
+  let rentalGlobalBlockedDaysLoading = true;
   let rentalBlockedProductId = null;
   const rentalBusinessDate = () => {
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -735,6 +737,25 @@
     return part("year") + "-" + part("month") + "-" + part("day");
   };
   let rentalBlockedDaysLoading = false;
+  async function loadRentalGlobalBlockedDays() {
+    rentalGlobalBlockedDaysLoading = true;
+    rentalCalendarPickers.forEach(picker => picker.refresh());
+    try {
+      const from = rentalBusinessDate();
+      const untilDate = new Date(from + "T12:00:00");
+      untilDate.setMonth(untilDate.getMonth() + 18);
+      const until = untilDate.getFullYear() + "-" + String(untilDate.getMonth() + 1).padStart(2, "0") + "-" + String(untilDate.getDate()).padStart(2, "0");
+      const { data, error } = await db.rpc("get_public_rental_global_blocked_days", { p_from: from, p_until: until });
+      if (error) throw error;
+      rentalGlobalBlockedDays = new Set((data || []).map(row => String(row.blocked_day).slice(0, 10)));
+    } catch (error) {
+      console.error("DIAGRENT global vacation days could not be loaded", error);
+      // Keep booking availability protected by the server; do not silently treat global blocks as available.
+    } finally {
+      rentalGlobalBlockedDaysLoading = false;
+      rentalCalendarPickers.forEach(picker => picker.refresh());
+    }
+  }
   async function loadRentalBlockedDays(productId) {
     const id = String(productId || "");
     if (!id) {
@@ -847,7 +868,7 @@
       if (!rentalWeeklyHoursLoaded || !cfg?.is_open) return [];
       const from = timeToMinutes(cfg.opens_at), until = timeToMinutes(cfg.closes_at);
       if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
-      if (rentalBlockedDaysLoading || rentalBlockedDays.has(key)) return [];
+      if (rentalGlobalBlockedDaysLoading || rentalBlockedDaysLoading || rentalGlobalBlockedDays.has(key) || rentalBlockedDays.has(key)) return [];
       const pickup = kind === "return" ? parts(start) : null;
       const now = businessNow();
       const result = [];
@@ -925,7 +946,7 @@
       const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
       for (let d = 1; d <= count; d++) {
         const date = new Date(year, month, d, 12), key = keyOf(date), cfg = configFor(key);
-        const blocked = rentalBlockedDaysLoading || rentalBlockedDays.has(key);
+        const blocked = rentalGlobalBlockedDaysLoading || rentalBlockedDaysLoading || rentalGlobalBlockedDays.has(key) || rentalBlockedDays.has(key);
         const closed = (rentalWeeklyHoursLoaded && (!cfg || !cfg.is_open)) || blocked;
         const button = document.createElement("button");
         button.type = "button"; button.className = "rental-calendar-day"; button.textContent = String(d);
@@ -1257,5 +1278,6 @@
     } catch (err) { message("service-form-message", err.message || "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.", true); resetCaptcha("service-turnstile"); }
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie →"; }
   });
+  loadRentalGlobalBlockedDays();
   loadReferenceData();
 })();
