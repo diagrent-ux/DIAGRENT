@@ -278,6 +278,96 @@ td,th{border-bottom:1px solid #eee8e0}
 /* Match the public website header background (kept last to override legacy admin styles). */
 .head{background:#fffdf9f5!important}
 </style>
+
+<style id="products-mobile-layout">
+/* Mobile product catalog: replace the wide, horizontally scrolling table with compact cards. */
+@media(max-width:680px){
+  #pane-products .tablewrap{
+    overflow-x:hidden;
+    max-width:100%;
+  }
+  #pane-products .tablewrap table{
+    display:block;
+    width:100%;
+    max-width:100%;
+    min-width:0!important;
+    table-layout:fixed;
+  }
+  #pane-products .tablewrap thead{display:none}
+  #pane-products .tablewrap tbody{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:9px;
+    width:100%;
+  }
+  #pane-products .tablewrap tbody tr{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    min-width:0;
+    background:#fff;
+    border:1px solid #eee9e2;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 2px 6px #29231c08;
+  }
+  #pane-products .tablewrap tbody tr td{
+    display:block;
+    min-width:0;
+    box-sizing:border-box;
+    padding:8px 10px;
+    border:0;
+    font-size:12px;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  #pane-products .tablewrap tbody tr td:first-child{
+    grid-column:1/-1;
+    padding-top:10px;
+    padding-bottom:9px;
+    border-bottom:1px solid #f0ece7;
+    font-size:13px;
+  }
+  #pane-products .tablewrap tbody tr td:first-child b{
+    display:block;
+    margin-bottom:3px;
+    line-height:1.35;
+  }
+  #pane-products .tablewrap tbody tr td:nth-child(2)::before,
+  #pane-products .tablewrap tbody tr td:nth-child(3)::before,
+  #pane-products .tablewrap tbody tr td:nth-child(4)::before{
+    display:block;
+    margin-bottom:3px;
+    color:#7a7269;
+    font-size:10px;
+    font-weight:700;
+    line-height:1.2;
+  }
+  #pane-products .tablewrap tbody tr td:nth-child(2)::before{content:"Cena / doba"}
+  #pane-products .tablewrap tbody tr td:nth-child(3)::before{content:"Kaucja"}
+  #pane-products .tablewrap tbody tr td:nth-child(4)::before{content:"Status"}
+  #pane-products .tablewrap tbody tr td:nth-child(5){
+    grid-column:1/-1;
+    padding-top:7px;
+    padding-bottom:9px;
+    border-top:1px solid #f0ece7;
+  }
+  #pane-products .tablewrap tbody tr td:nth-child(5) .actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  #pane-products .tablewrap tbody tr td:nth-child(5) .btn{
+    min-height:34px;
+    padding:7px 10px;
+    font-size:12px;
+  }
+  #pane-products #products-table td[colspan]{
+    grid-column:1/-1;
+    padding:14px;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="head"><div class="headin"><a class="logo" href="../index.html" aria-label="DIAGRENT — strona główna"><img src="../assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><div><button id="logout" class="btn secondary hidden" type="button">Wyloguj</button></div></div></header>
