@@ -194,10 +194,18 @@ language plpgsql
 set search_path = public, pg_temp
 as $$
 declare
-  v_key text := coalesce(to_jsonb(new)->>'customer_key', to_jsonb(old)->>'customer_key');
-  v_key_old text := to_jsonb(old)->>'customer_key';
-  v_key_new text := to_jsonb(new)->>'customer_key';
+  v_key text;
+  v_key_old text;
+  v_key_new text;
 begin
+  if tg_op = 'DELETE' then
+    v_key_old := old.customer_key;
+    v_key_new := null;
+  else
+    v_key_old := old.customer_key;
+    v_key_new := new.customer_key;
+  end if;
+
   for v_key in
     select distinct key_value
     from unnest(array[v_key_old, v_key_new]) as keys(key_value)
@@ -229,9 +237,12 @@ begin
     end if;
   end loop;
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
-$$;
+$;
 
 drop trigger if exists trg_invalidate_rental_documents_on_customer_details_change on public.rental_customer_details;
 create trigger trg_invalidate_rental_documents_on_customer_details_change
