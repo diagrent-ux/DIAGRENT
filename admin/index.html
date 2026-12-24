@@ -1443,7 +1443,7 @@ async function openSavedRentalPdf(inquiryId,documentType,win){
  if(error)throw error;
  if(!document?.storage_path)return false;
  const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(document.storage_path,300);
- if(linkError){console.warn('DIAGRENT — nie udało się otworzyć zapisanego PDF; dokument zostanie wygenerowany ponownie:',linkError);return false;}
+ if(linkError)throw new Error('Zapisany PDF istnieje, ale nie udało się go otworzyć: '+(linkError.message||'błąd pobierania linku. Spróbuj ponownie.'));
  const title=documentType==='contract'?'Zapisana umowa DIAGRENT':'Zapisany protokół DIAGRENT';
  const safeUrl=String(link.signedUrl).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  win.document.open();
