@@ -1,6 +1,7 @@
 import {
   appendManualInformationToDocumentsParagraph,
   buildRentalEmailSupplement,
+  buildRentalOrderNumberBlock,
   describeEmailProviderRejection,
   inspectRentalEmailAttachment,
   type RentalEmailAttachment,
@@ -11,6 +12,20 @@ import {
 function attachment(name: string): RentalEmailAttachment {
   return { name, mimeType: "application/pdf", base64: "JVBERi0xLjQ=" };
 }
+
+Deno.test("rental emails render the persistent order number prominently and safely", () => {
+  const block = buildRentalOrderNumberBlock("DIAGRENT/ZAM/2026/0067");
+  if (!block.includes("NUMER ZAMÓWIENIA") || !block.includes("DIAGRENT/ZAM/2026/0067")) {
+    throw new Error("The email must prominently display the rental order number.");
+  }
+  const escaped = buildRentalOrderNumberBlock("<script>alert(1)</script>");
+  if (escaped.includes("<script>") || !escaped.includes("&lt;script&gt;")) {
+    throw new Error("The order number must be HTML-escaped.");
+  }
+  if (buildRentalOrderNumberBlock("") !== "") {
+    throw new Error("An empty number must not render an empty order-number block.");
+  }
+});
 
 Deno.test("documents email lists all six attachments, including the product manual", () => {
   const template = '<p>W załączeniu przesyłamy pięć dokumentów dotyczących wynajmu sprzętu <b>Odkurzacz Karcher NT 30/1 Tact L</b>: regulamin wynajmu, zasady bezpiecznego użytkowania, pouczenie i formularz odstąpienia od umowy, formularz reklamacyjny oraz formularz zgłoszenia awarii lub uszkodzenia.</p>';

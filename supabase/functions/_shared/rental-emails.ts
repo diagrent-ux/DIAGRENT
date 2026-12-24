@@ -239,6 +239,15 @@ export function prepareRentalEmailBody(code: RentalEmailCode, htmlBody: string):
 
   return body;
 }
+export function buildRentalOrderNumberBlock(orderNumber: unknown): string {
+  const number = String(orderNumber || "").trim();
+  if (!number) return "";
+  return '<div style="margin:0 0 18px;padding:13px 15px;border:1px solid #f0c49f;border-left:4px solid #e8792d;border-radius:8px;background:#fff8f1">' +
+    '<div style="font-size:10px;font-weight:700;letter-spacing:1.2px;color:#8b674b">NUMER ZAMÓWIENIA</div>' +
+    '<div style="margin-top:4px;font-size:17px;font-weight:800;letter-spacing:.3px;color:#7e4218">' +
+    escapeHtml(number) + '</div></div>';
+}
+
 export function appendManualInformationToDocumentsParagraph(
   htmlBody: string,
   attachments: RentalEmailAttachment[] = [],
@@ -368,6 +377,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     }));
   }
   const vars: Record<string, string> = {
+    order_number: String(rental.order_number || ''),
     customer_name: [rental.first_name, rental.last_name].filter(Boolean).join(" "),
     product_name: productName,
     start_date: fmt(rental.start_at),
@@ -399,6 +409,9 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace(/<!-- REVIEW_BLOCK_START -->[\s\S]*?<!-- REVIEW_BLOCK_END -->/gi, "")
       .replace(/<a\b[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/gi, "");
   }
+  const orderNumberBlock = /{{\s*order_number\s*}}/i.test(bodyTemplate)
+    ? ""
+    : buildRentalOrderNumberBlock(vars.order_number);
   const subject = render(template.subject).replace(/<[^>]*>/g, "").slice(0, 200);
   const { data: claim, error: claimError } = await admin.rpc("claim_rental_email", {
     p_rental_id: rentalId, p_event_key: eventKey, p_template_code: code, p_recipient: recipient, p_subject: subject,
@@ -453,7 +466,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     }
     const html = renderDiagrentEmail(
       emailTitles[code],
-      render(bodyTemplate) + operationalSupplement,
+      orderNumberBlock + render(bodyTemplate) + operationalSupplement,
       vars.company_phone,
       vars.company_email,
     );
