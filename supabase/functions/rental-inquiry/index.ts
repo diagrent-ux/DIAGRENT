@@ -48,6 +48,15 @@ Deno.serve(async (req) => {
     };
     const pickupDay = weekdayNumber(startAt), returnDay = weekdayNumber(endAt);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    const { data: minimumLeadHours, error: leadHoursError } = await supabase.rpc("get_public_rental_minimum_lead_hours");
+    if (leadHoursError) throw leadHoursError;
+    const leadHours = Number(minimumLeadHours ?? 2);
+    if (!Number.isFinite(leadHours) || leadHours < 0 || leadHours > 168) throw new Error("Invalid minimum booking lead-time configuration");
+    const earliestPickupAt = Date.now() + leadHours * 60 * 60 * 1000;
+    if (startAt.getTime() < earliestPickupAt) {
+      const earliestLabel = new Date(earliestPickupAt).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "long", timeStyle: "short" });
+      return json({ error: "Odbiór musi być zaplanowany z wyprzedzeniem co najmniej " + leadHours + " godz. Najwcześniejszy możliwy termin: " + earliestLabel + "." }, 400);
+    }
     const { data: hoursRows, error: hoursError } = await supabase.from("rental_weekly_hours")
       .select("day_of_week,is_open,opens_at,closes_at")
       .in("day_of_week", [pickupDay, returnDay]);
