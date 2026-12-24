@@ -279,91 +279,173 @@ td,th{border-bottom:1px solid #eee8e0}
 .head{background:#fffdf9f5!important}
 </style>
 
-<style id="products-mobile-layout">
-/* Mobile product catalog: replace the wide, horizontally scrolling table with compact cards. */
+<style id="admin-mobile-responsive">
+/* One consistent mobile layout across every admin section and nested settings tab. */
 @media(max-width:680px){
-  #pane-products .tablewrap{
-    overflow-x:hidden;
+  #dashboard .pane,
+  #dashboard .pane.active,
+  #dashboard .pane .card,
+  #dashboard .pane .notice,
+  #dashboard .pane .field{
+    min-width:0!important;
     max-width:100%;
+    box-sizing:border-box;
   }
-  #pane-products .tablewrap table{
-    display:block;
-    width:100%;
+
+  /* Main navigation already uses a grid; make every label wrap cleanly. */
+  #dashboard .nav{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    overflow:visible!important;
+  }
+  #dashboard .nav button{
+    min-width:0!important;
+    width:100%!important;
     max-width:100%;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+    line-height:1.25!important;
+  }
+
+  /* Settings sub-tabs: show all six choices without a horizontal scroller. */
+  #pane-settings .settings-subnav{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;
+    flex-wrap:initial!important;
+    overflow:visible!important;
+    max-width:100%;
+    box-sizing:border-box;
+    padding:7px!important;
+  }
+  #pane-settings .settings-subnav button{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%!important;
+    min-width:0!important;
+    min-height:44px;
+    box-sizing:border-box;
+    padding:8px 7px!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere;
+    line-height:1.25;
+    text-align:center;
+    font-size:12px!important;
+  }
+
+  /* Turn every admin table into stacked, labelled cards instead of wide tables. */
+  #dashboard .tablewrap,
+  #dashboard .pane [style*="overflow-x:auto"]{
+    max-width:100%!important;
+    overflow-x:hidden!important;
+    -webkit-overflow-scrolling:auto;
+  }
+  #dashboard .pane table,
+  #pane-demand table{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
     min-width:0!important;
     table-layout:fixed;
+    border-collapse:separate!important;
+    border-spacing:0!important;
   }
-  #pane-products .tablewrap thead{display:none}
-  #pane-products .tablewrap tbody{
-    display:grid;
+  #dashboard .pane table>thead{
+    display:none!important;
+  }
+  #dashboard .pane table>tbody{
+    display:grid!important;
     grid-template-columns:minmax(0,1fr);
-    gap:9px;
+    gap:8px;
     width:100%;
-  }
-  #pane-products .tablewrap tbody tr{
-    display:grid;
-    grid-template-columns:repeat(2,minmax(0,1fr));
     min-width:0;
+  }
+  #dashboard .pane table>tbody>tr{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    overflow:hidden;
     background:#fff;
     border:1px solid #eee9e2;
     border-radius:10px;
-    overflow:hidden;
-    box-shadow:0 2px 6px #29231c08;
   }
-  #pane-products .tablewrap tbody tr td{
+  #dashboard .pane table>tbody>tr>td{
     display:block;
-    min-width:0;
+    min-width:0!important;
+    max-width:100%;
     box-sizing:border-box;
-    padding:8px 10px;
-    border:0;
-    font-size:12px;
+    padding:8px 9px!important;
+    border:0!important;
+    font-size:12px!important;
     line-height:1.35;
     overflow-wrap:anywhere;
+    word-break:break-word;
+    white-space:normal!important;
   }
-  #pane-products .tablewrap tbody tr td:first-child{
-    grid-column:1/-1;
-    padding-top:10px;
-    padding-bottom:9px;
-    border-bottom:1px solid #f0ece7;
-    font-size:13px;
-  }
-  #pane-products .tablewrap tbody tr td:first-child b{
+  #dashboard .pane table>tbody>tr>td[data-label]:not([data-label=""])::before{
     display:block;
-    margin-bottom:3px;
-    line-height:1.35;
-  }
-  #pane-products .tablewrap tbody tr td:nth-child(2)::before,
-  #pane-products .tablewrap tbody tr td:nth-child(3)::before,
-  #pane-products .tablewrap tbody tr td:nth-child(4)::before{
-    display:block;
-    margin-bottom:3px;
+    margin:0 0 3px;
     color:#7a7269;
     font-size:10px;
     font-weight:700;
     line-height:1.2;
+    overflow-wrap:anywhere;
+    content:attr(data-label);
   }
-  #pane-products .tablewrap tbody tr td:nth-child(2)::before{content:"Cena / doba"}
-  #pane-products .tablewrap tbody tr td:nth-child(3)::before{content:"Kaucja"}
-  #pane-products .tablewrap tbody tr td:nth-child(4)::before{content:"Status"}
-  #pane-products .tablewrap tbody tr td:nth-child(5){
+  #dashboard .pane table>tbody>tr>td[colspan]{
     grid-column:1/-1;
-    padding-top:7px;
-    padding-bottom:9px;
-    border-top:1px solid #f0ece7;
   }
-  #pane-products .tablewrap tbody tr td:nth-child(5) .actions{
+  #dashboard .pane table>tbody>tr>td .actions{
     display:flex;
     flex-wrap:wrap;
     gap:6px;
+    min-width:0;
   }
-  #pane-products .tablewrap tbody tr td:nth-child(5) .btn{
-    min-height:34px;
-    padding:7px 10px;
+  #dashboard .pane table>tbody>tr>td .btn{
+    max-width:100%;
+    min-width:0;
+    white-space:normal;
+    overflow-wrap:anywhere;
     font-size:12px;
   }
-  #pane-products #products-table td[colspan]{
-    grid-column:1/-1;
-    padding:14px;
+  #dashboard .pane table>tbody>tr>td input,
+  #dashboard .pane table>tbody>tr>td select,
+  #dashboard .pane table>tbody>tr>td textarea{
+    max-width:100%;
+    min-width:0;
+    box-sizing:border-box;
+  }
+
+  /* The demand chart also wraps instead of requiring a sideways swipe. */
+  #pane-demand .demand-month-chart{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    align-items:end;
+    gap:12px 6px;
+    max-width:100%;
+    overflow-x:hidden!important;
+  }
+  #pane-demand .demand-month-column{
+    width:100%;
+    min-width:0!important;
+    flex:none!important;
+  }
+  #pane-demand .demand-month-column small{
+    max-width:100%;
+    font-size:9px;
+    white-space:normal;
+    text-align:center;
+    overflow-wrap:anywhere;
+  }
+  #pane-demand .demand-bar-row{
+    grid-template-columns:minmax(68px,84px) minmax(0,1fr) minmax(55px,70px);
+    gap:6px;
+  }
+  #pane-demand .demand-bar-row strong{
+    white-space:normal;
+    font-size:11px;
   }
 }
 </style>
@@ -939,7 +1021,44 @@ function renderEmailTemplatePreview(){
  if(code==='completion'&&!sample.review_url)content=content.replace(/<a\b(?=[^>]*href=["']["'])[^>]*>[\s\S]*?(?:Wystaw opinię na Facebooku|Dodaj opinię)[\s\S]*?<\/a>/i,'<p style="margin:0;font-size:14px;color:#625b53">Aby podzielić się opinią, wyszukaj profil DIAGRENT na Facebooku i zostaw swoją ocenę.</p>');
  const titles={received:'Otrzymaliśmy Twoje zapytanie',confirmation:'Wynajem został potwierdzony',documents:'Dokumenty dotyczące wynajmu',completion:'Dziękujemy za wynajem',rejection:'Informacja o wynajmie',date_changed:'Zmieniliśmy termin wynajmu',cancellation:'Wynajem został anulowany'};
  const title=esc(titles[code]||'Wiadomość DIAGRENT'),phone=esc(sample.company_phone),email=esc(sample.company_email);
- const shell='<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#f3f1ed;color:#292929;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f3f1ed"><tr><td align="center" style="padding:18px 10px"><table role="presentation" width="620" cellpadding="0" cellspacing="0" style="width:100%;max-width:620px;border-collapse:separate;border-spacing:0"><tr><td style="background:#292929;padding:24px 26px;border-radius:14px 14px 0 0"><div style="font-size:25px;font-weight:800;letter-spacing:2px;color:#fff">DIA<span style="color:#f28b35">G</span>RENT</div><div style="margin-top:12px;color:#f6b27f;font-size:11px;font-weight:700;letter-spacing:1.4px">WYNAJEM SPRZĘTU</div><h1 style="margin:7px 0 0;color:#fff;font-size:25px;line-height:1.25">'+title+'</h1></td></tr><tr><td style="background:#fff;padding:26px;border:1px solid #e8e1d8;border-top:0;border-radius:0 0 14px 14px;font-size:15px;line-height:1.6">'+content+'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-top:22px"><tr><td style="border-top:1px solid #eee8e0;padding-top:16px"><p style="margin:0 0 8px;font-size:14px;font-weight:700">Kontakt</p><p style="margin:0;font-size:14px;line-height:1.7">Telefon: <a href="tel:'+phone+'" style="color:#a9531e">'+phone+'</a><br>Mail: <a href="mailto:'+email+'" style="color:#a9531e">'+email+'</a></p></td></tr></table><p style="margin:18px 0 0;font-size:14px">Pozdrawiamy,<br><b>Zespół DIAGRENT</b></p></td></tr><tr><td align="center" style="padding:15px 10px 0;color:#89837c;font-size:11px">DIAGRENT · Wynajem sprzętu</td></tr></table></td></tr></table></body></html>';
+ const shell='<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#f3f1ed;color:#292929;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f3f1ed"><tr><td align="center" style="padding:18px 10px"><table role="presentation" width="620" cellpadding="0" cellspacing="0" style="width:100%;max-width:620px;border-collapse:separate;border-spacing:0"><tr><td style="background:#292929;padding:24px 26px;border-radius:14px 14px 0 0"><div style="font-size:25px;font-weight:800;letter-spacing:2px;color:#fff">DIA<span style="color:#f28b35">G</span>RENT</div><div style="margin-top:12px;color:#f6b27f;font-size:11px;font-weight:700;letter-spacing:1.4px">WYNAJEM SPRZĘTU</div><h1 style="margin:7px 0 0;color:#fff;font-size:25px;line-height:1.25">'+title+'</h1></td></tr><tr><td style="background:#fff;padding:26px;border:1px solid #e8e1d8;border-top:0;border-radius:0 0 14px 14px;font-size:15px;line-height:1.6">'+content+'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-top:22px"><tr><td style="border-top:1px solid #eee8e0;padding-top:16px"><p style="margin:0 0 8px;font-size:14px;font-weight:700">Kontakt</p><p style="margin:0;font-size:14px;line-height:1.7">Telefon: <a href="tel:'+phone+'" style="color:#a9531e">'+phone+'</a><br>Mail: <a href="mailto:'+email+'" style="color:#a9531e">'+email+'</a></p></td></tr></table><p style="margin:18px 0 0;font-size:14px">Pozdrawiamy,<br><b>Zespół DIAGRENT</b></p></td></tr><tr><td align="center" style="padding:15px 10px 0;color:#89837c;font-size:11px">DIAGRENT · Wynajem sprzętu</td></tr></table></td></tr></table><script id="admin-responsive-table-labels">
+(function(){
+  const root=document.getElementById('dashboard');
+  if(!root) return;
+
+  function labelTable(table){
+    const headerRows=table.querySelectorAll(':scope > thead > tr');
+    if(!headerRows.length) return;
+    const headerCells=Array.from(headerRows[headerRows.length-1].cells);
+    const labels=headerCells.map(cell=>(cell.innerText||cell.textContent||'').replace(/\\s+/g,' ').trim());
+    table.querySelectorAll(':scope > tbody > tr').forEach(row=>{
+      Array.from(row.cells).forEach((cell,index)=>{
+        if(cell.colSpan>1) return;
+        const label=labels[index]||'';
+        if(label) cell.setAttribute('data-label',label);
+        else cell.removeAttribute('data-label');
+      });
+    });
+  }
+
+  function scan(node){
+    if(!node||node.nodeType!==1) return;
+    if(node.matches('table')) labelTable(node);
+    node.querySelectorAll('table').forEach(labelTable);
+  }
+
+  scan(root);
+  const observer=new MutationObserver(records=>{
+    records.forEach(record=>{
+      const table=record.target.closest&&record.target.closest('table');
+      if(table) labelTable(table);
+      record.addedNodes.forEach(scan);
+    });
+  });
+  observer.observe(root,{childList:true,subtree:true});
+})();
+</script>
+</body></html>';
  const frame=$('email-template-preview-frame');
  if(frame)frame.srcdoc='<!doctype html><html lang="pl"><meta charset="utf-8"><body style="margin:0;background:#eeeae4;padding:12px;font-family:Arial,sans-serif"><div style="max-width:620px;margin:0 auto 10px;padding:8px 12px;background:#fff;border-radius:8px;color:#777;font-size:12px">Temat: '+esc(render(subject))+'</div>'+shell.replace('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:0;background:#f3f1ed;color:#292929;font-family:Arial,Helvetica,sans-serif">','').replace('</body></html>','')+'</body></html>';
 }
