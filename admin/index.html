@@ -1231,7 +1231,7 @@ async function loadClients(){
   receiptsResult,invoicesResult,detailsResult,servicesResult,serviceCatalogResult,ledgerResult
  ]=await Promise.all([
   db.from('rental_inquiries').select('*').order('created_at',{ascending:false}).limit(2000),
-  db.from('products').select('id,name'),
+  db.from('products').select('id,name,serial_number'),
   db.from('rental_documents').select('inquiry_id,document_type,document_number,file_name,storage_path,created_at').order('created_at',{ascending:false}),
   db.from('rental_contracts').select('inquiry_id,contract_number,created_at'),
   db.from('rental_protocols').select('inquiry_id,protocol_number,created_at'),
@@ -1245,7 +1245,7 @@ async function loadClients(){
  for(const result of [rentalsResult,productsResult,documentsResult,contractsResult,protocolsResult,receiptsResult,invoicesResult,detailsResult,servicesResult,serviceCatalogResult,ledgerResult]){
   if(result.error)throw result.error;
  }
- const products=new Map((productsResult.data||[]).map(item=>[item.id,item.name]));
+ const products=new Map((productsResult.data||[]).map(item=>[item.id,item]));
  const serviceNames=new Map((serviceCatalogResult.data||[]).map(item=>[item.id,item.name]));
  const documentsByRental=groupByInquiry(documentsResult.data);
  const contractsByRental=groupByInquiry(contractsResult.data);
@@ -1269,7 +1269,8 @@ async function loadClients(){
   return customer;
  };
  for(const rental of rentalsResult.data||[]){
-  rental.product_name=products.get(rental.product_id)||'Sprzęt';
+  rental.product_name=products.get(rental.product_id)?.name||'Sprzęt';
+  rental.product_serial_number=products.get(rental.product_id)?.serial_number||'';
   rental.documents=documentsByRental.get(rental.id)||[];
   rental.contracts=contractsByRental.get(rental.id)||[];
   rental.protocols=protocolsByRental.get(rental.id)||[];
@@ -1293,7 +1294,7 @@ async function loadClients(){
    customer.first_name,customer.last_name,customer.email,customer.phone,
    customer.details?.postal_address,customer.details?.tax_id,
    ...customer.rentals.flatMap(r=>[
-    r.order_number,r.status,r.product_name,r.pickup_place,r.street,r.house_number,r.apartment_number,r.city,
+    r.order_number,r.status,r.product_name,r.product_serial_number,r.pickup_place,r.street,r.house_number,r.apartment_number,r.city,
     r.coupon_code,r.completion_coupon_code,r.admin_note,r.notes,
     ...r.documents.map(d=>d.document_number),...r.contracts.map(d=>d.contract_number),
     ...r.protocols.map(d=>d.protocol_number),...r.receipts.map(d=>d.receipt_number),
@@ -1326,15 +1327,17 @@ function renderClients(){
   const details=customer.details;
   const address=details?.postal_address||customer.rentals.map(r=>[r.street,[r.house_number,r.apartment_number].filter(Boolean).join('/') ,r.city].filter(Boolean).join(' ')).find(Boolean)||'Nie zapisano adresu';
   const taxId=details?.tax_id||customer.rentals.map(r=>r.tax_id).find(Boolean)||'Nie podano';
+  const customerName=details?.full_name||[customer.first_name,customer.last_name].filter(Boolean).join(' ')||'Klient';
   const rentalHtml=customer.rentals.length?customer.rentals.map(r=>{
    const contractNo=r.documents.find(d=>d.document_type==='contract')?.document_number||r.contracts[0]?.contract_number||'—';
    const protocolNo=r.documents.find(d=>d.document_type==='protocol')?.document_number||r.protocols[0]?.protocol_number||'—';
-   const receiptNo=r.receipts[0]?.receipt_number||'—';
+   const receipt=r.receipts[0]||null;
+   const receiptNo=receipt?.receipt_number||'—';
    const invoiceHtml=r.invoices.map(invoice=>'<div class="client-doc">Faktura '+esc(invoice.invoice_number)+' · '+esc(date(invoice.issued_on))+' · '+money(invoice.gross_amount)+'</div>').join('');
    const docsHtml=[
     contractNo!=='—'?'<span class="client-doc">Umowa: '+esc(contractNo)+'</span>':'<span class="client-doc">Umowa: brak</span>',
     protocolNo!=='—'?'<span class="client-doc">Protokół: '+esc(protocolNo)+'</span>':'<span class="client-doc">Protokół: brak</span>',
-    receiptNo!=='—'?'<span class="client-doc">Rachunek: '+esc(receiptNo)+'</span>':'',
+    receiptNo!=='—'?'<span class="client-doc">Rachunek: '+esc(receiptNo)+' · '+money(receipt.amount_received)+' / '+money(receipt.amount_due)+'</span>':'',
     ...r.documents.filter(d=>!['contract','protocol'].includes(d.document_type)).map(d=>'<span class="client-doc">'+esc(d.document_type)+': '+esc(d.document_number)+'</span>')
    ].join('')+invoiceHtml;
    const payment=r.payment_recorded_at||r.ledger.length;
@@ -1343,7 +1346,7 @@ function renderClients(){
    const paymentDate=r.payment_date||r.ledger[0]?.payment_date||null;
    const addressLines=[r.street,[r.house_number,r.apartment_number].filter(Boolean).join('/'),r.city].filter(Boolean).join(' ');
    const statusClass=['pending','confirmed','completed','rejected','cancelled'].includes(r.status)?r.status:'';
-   return '<article class="client-order"><div class="client-order-head"><div><div class="client-order-title">'+esc(r.order_number||'Zamówienie bez numeru')+' · '+esc(r.product_name)+'</div><div class="client-order-meta">Utworzono: '+esc(date(r.created_at))+' · Najem: '+esc(date(r.start_at))+' – '+esc(date(r.end_at))+'</div></div><span class="client-status '+statusClass+'">'+esc(clientStatusLabel(r.status))+'</span></div><div class="client-order-grid"><div><small>Numer zamówienia</small><b>'+esc(r.order_number||'—')+'</b></div><div><small>Numer umowy</small><b>'+esc(contractNo)+'</b></div><div><small>Numer protokołu</small><b>'+esc(protocolNo)+'</b></div><div><small>Cena wynajmu</small><b>'+money(r.total_price)+'</b></div><div><small>Kaucja</small><b>'+money(r.deposit)+'</b></div><div><small>Rozliczenie</small><b>'+esc(payment?money(paid)+' / '+esc(method):'Nie zapisano')+'</b></div><div><small>Data płatności</small><b>'+esc(paymentDate?date(paymentDate):'—')+'</b></div><div><small>Miejsce odbioru</small><b>'+esc(r.pickup_place||'—')+'</b></div><div><small>Adres klienta przy zamówieniu</small><b>'+esc(addressLines||'—')+'</b></div></div><div class="client-docs">'+docsHtml+'</div>'+(r.coupon_code||r.completion_coupon_code?'<div class="client-order-meta">Kody rabatowe: '+esc([r.coupon_code,r.completion_coupon_code].filter(Boolean).join(' · '))+'</div>':'')+(r.customer_confirmation_status?'<div class="client-order-meta">E-mail potwierdzający: '+esc(r.customer_confirmation_status==='sent'?'wysłany':r.customer_confirmation_status==='failed'?'błąd wysyłki':'oczekuje')+'</div>':'')+(r.customer_documents_status?'<div class="client-order-meta">Pakiet dokumentów: '+esc(r.customer_documents_status)+'</div>':'')+(r.admin_note||r.notes?'<div class="client-notes">'+(r.admin_note?'<b>Notatka administratora:</b> '+esc(r.admin_note):'')+(r.admin_note&&r.notes?' · ':'')+(r.notes?'<b>Uwagi klienta:</b> '+esc(r.notes):'')+'</div>':'')+'<div class="actions" style="margin-top:10px">'+(r.documents.length||r.receipts.length?'<button class="btn small secondary" type="button" data-client-archive="'+esc(r.id)+'">Otwórz archiwum dokumentów ('+(r.documents.length+r.receipts.length)+')</button>':'<span class="muted" style="font-size:12px">Brak zapisanych plików PDF</span>')+'</div></article>';
+   return '<article class="client-order"><div class="client-order-head"><div><div class="client-order-title">'+esc(r.order_number||'Zamówienie bez numeru')+' · '+esc(r.product_name)+'</div><div class="client-order-meta">Utworzono: '+esc(date(r.created_at))+' · Najem: '+esc(date(r.start_at))+' – '+esc(date(r.end_at))+(r.product_serial_number?' · Nr seryjny: '+esc(r.product_serial_number):'')+'</div></div><span class="client-status '+statusClass+'">'+esc(clientStatusLabel(r.status))+'</span></div><div class="client-order-grid"><div><small>Numer zamówienia</small><b>'+esc(r.order_number||'—')+'</b></div><div><small>Numer umowy</small><b>'+esc(contractNo)+'</b></div><div><small>Numer protokołu</small><b>'+esc(protocolNo)+'</b></div><div><small>Cena wynajmu</small><b>'+money(r.total_price)+'</b></div><div><small>Liczba dni</small><b>'+esc(r.rental_days??'—')+'</b></div><div><small>Stawka dzienna</small><b>'+money(r.daily_price)+'</b></div><div><small>Kaucja</small><b>'+money(r.deposit)+'</b></div><div><small>Typ klienta</small><b>'+esc(r.customer_type==='business'?'Firma (B2B)':r.customer_type==='consumer'?'Osoba prywatna (B2C)':'—')+'</b></div><div><small>Rozliczenie</small><b>'+esc(payment?money(paid)+' / '+esc(method):'Nie zapisano')+'</b></div><div><small>Data płatności</small><b>'+esc(paymentDate?date(paymentDate):'—')+'</b></div><div><small>Miejsce odbioru</small><b>'+esc(r.pickup_place||'—')+'</b></div><div><small>Adres klienta przy zamówieniu</small><b>'+esc(addressLines||'—')+'</b></div></div><div class="client-docs">'+docsHtml+'</div>'+(r.coupon_code||r.completion_coupon_code?'<div class="client-order-meta">Kody rabatowe: '+esc([r.coupon_code,r.completion_coupon_code].filter(Boolean).join(' · '))+'</div>':'')+(r.customer_confirmation_status?'<div class="client-order-meta">E-mail potwierdzający: '+esc(r.customer_confirmation_status==='sent'?'wysłany':r.customer_confirmation_status==='failed'?'błąd wysyłki':'oczekuje')+'</div>':'')+(r.customer_documents_status?'<div class="client-order-meta">Pakiet dokumentów: '+esc(r.customer_documents_status)+'</div>':'')+(r.admin_note||r.notes?'<div class="client-notes">'+(r.admin_note?'<b>Notatka administratora:</b> '+esc(r.admin_note):'')+(r.admin_note&&r.notes?' · ':'')+(r.notes?'<b>Uwagi klienta:</b> '+esc(r.notes):'')+'</div>':'')+'<div class="actions" style="margin-top:10px">'+(r.documents.length||r.receipts.length?'<button class="btn small secondary" type="button" data-client-archive="'+esc(r.id)+'">Otwórz archiwum dokumentów ('+(r.documents.length+r.receipts.length)+')</button>':'<span class="muted" style="font-size:12px">Brak zapisanych plików PDF</span>')+'</div></article>';
   }).join(''):'<div class="client-empty">Brak historii wynajmów.</div>';
   const serviceHtml=customer.services.length?customer.services.map(x=>{
    const attachments=(x.attachment_paths||[]).filter(Boolean);
@@ -1352,7 +1355,7 @@ function renderClients(){
    return '<article class="client-service"><div class="client-order-head"><b>'+esc(x.service_name)+' · '+esc(date(x.created_at))+'</b><span class="client-status '+statusClass+'">'+esc(clientStatusLabel(x.status))+'</span></div><div class="client-order-meta">'+esc(x.property_address)+' · '+esc(x.building_type)+(x.preferred_date?' · Preferowany termin: '+esc(x.preferred_date):'')+'</div><p style="margin:8px 0;font-size:13px;white-space:pre-wrap">'+esc(x.description)+'</p>'+(x.admin_note?'<div class="client-notes"><b>Notatka:</b> '+esc(x.admin_note)+'</div>':'')+(files?'<div class="actions" style="margin-top:8px">'+files+'</div>':'')+'</article>';
   }).join(''):'<div class="client-empty">Brak zapytań o usługi.</div>';
   const card=document.createElement('details');card.className='client-card';
-  card.innerHTML='<summary><div class="client-main"><strong>'+esc((customer.first_name+' '+customer.last_name).trim()||'Klient')+'</strong><small>'+esc(customer.email||'Brak e-maila')+' · '+esc(customer.phone||'Brak telefonu')+'</small></div><div class="client-kpi"><small>Zamówienia</small><b>'+customer.rentals.length+'</b></div><div class="client-kpi"><small>Potwierdzone / zakończone</small><b>'+confirmed.length+'</b></div><div class="client-kpi"><small>Łączna wartość</small><b>'+money(value)+'</b></div></summary><div class="client-profile"><div class="client-profile-top"><div class="client-contact">'+(customer.email?'<a href="mailto:'+esc(customer.email)+'">'+esc(customer.email)+'</a>':'<span>Brak e-maila</span>')+(customer.phone?'<a href="tel:'+esc(customer.phone)+'">'+esc(customer.phone)+'</a>':'<span>Brak telefonu</span>')+'</div><div class="actions">'+(customer.rentals.length?'<button class="btn small secondary" type="button" data-client-edit-details="'+esc(customer.rentals[0].id)+'">Edytuj dane klienta</button>':'')+'</div></div><div class="client-facts"><div class="client-fact"><small>Adres klienta</small><b>'+esc(address)+'</b></div><div class="client-fact"><small>NIP</small><b>'+esc(taxId)+'</b></div><div class="client-fact"><small>Ostatnia aktywność</small><b>'+esc(latest?date(latest):'—')+'</b></div><div class="client-fact"><small>Wszystkie wynajmy</small><b>'+customer.rentals.length+'</b></div><div class="client-fact"><small>Dokumenty i rachunki</small><b>'+documentsCountForCustomer(customer)+'</b></div><div class="client-fact"><small>Zapytania o usługi</small><b>'+customer.services.length+'</b></div></div><div class="client-history-title"><h3>Historia zamówień i wynajmów</h3></div><div class="client-order-list">'+rentalHtml+'</div><div class="client-history-title"><h3>Zapytania o usługi</h3></div><div class="client-service-list">'+serviceHtml+'</div></div>';
+  card.innerHTML='<summary><div class="client-main"><strong>'+esc(customerName)+'</strong><small>'+esc(customer.email||'Brak e-maila')+' · '+esc(customer.phone||'Brak telefonu')+'</small></div><div class="client-kpi"><small>Zamówienia</small><b>'+customer.rentals.length+'</b></div><div class="client-kpi"><small>Potwierdzone / zakończone</small><b>'+confirmed.length+'</b></div><div class="client-kpi"><small>Łączna wartość</small><b>'+money(value)+'</b></div></summary><div class="client-profile"><div class="client-profile-top"><div class="client-contact">'+(customer.email?'<a href="mailto:'+esc(customer.email)+'">'+esc(customer.email)+'</a>':'<span>Brak e-maila</span>')+(customer.phone?'<a href="tel:'+esc(customer.phone)+'">'+esc(customer.phone)+'</a>':'<span>Brak telefonu</span>')+'</div><div class="actions">'+(customer.rentals.length?'<button class="btn small secondary" type="button" data-client-edit-details="'+esc(customer.rentals[0].id)+'">Edytuj dane klienta</button>':'')+'</div></div><div class="client-facts"><div class="client-fact"><small>Adres klienta</small><b>'+esc(address)+'</b></div><div class="client-fact"><small>NIP</small><b>'+esc(taxId)+'</b></div><div class="client-fact"><small>Ostatnia aktywność</small><b>'+esc(latest?date(latest):'—')+'</b></div><div class="client-fact"><small>Wszystkie wynajmy</small><b>'+customer.rentals.length+'</b></div><div class="client-fact"><small>Dokumenty i rachunki</small><b>'+documentsCountForCustomer(customer)+'</b></div><div class="client-fact"><small>Zapytania o usługi</small><b>'+customer.services.length+'</b></div></div><div class="client-history-title"><h3>Historia zamówień i wynajmów</h3></div><div class="client-order-list">'+rentalHtml+'</div><div class="client-history-title"><h3>Zapytania o usługi</h3></div><div class="client-service-list">'+serviceHtml+'</div></div>';
   list.appendChild(card);
  }
  list.querySelectorAll('[data-client-archive]').forEach(button=>button.addEventListener('click',()=>openRentalArchive(button.dataset.clientArchive)));
