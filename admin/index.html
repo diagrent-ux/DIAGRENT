@@ -291,7 +291,70 @@ td,th{border-bottom:1px solid #eee8e0}
 <button data-tab="settings"><span class="nav-icon">⚙</span>Ustawienia i kopia</button>
 </nav>
 <section id="pane-rentals" class="pane card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
-<section id="pane-clients" class="pane card"><div class="sectionhead"><div><h2>Baza klientów</h2><p class="muted">Klienci z historii zapytań o wynajem, łączeni według adresu e-mail lub numeru telefonu.</p></div><button class="btn secondary" id="refresh-clients" type="button">Odśwież</button></div><div class="field"><label for="client-search">Szukaj klienta</label><input id="client-search" type="search" placeholder="Imię, nazwisko, e-mail lub telefon"></div><div class="tablewrap"><table><thead><tr><th>Klient / kontakt</th><th>Liczba zapytań</th><th>Potwierdzone / zakończone</th><th>Wartość potwierdzonych wynajmów</th><th>Ostatnie zapytanie</th><th>Historia</th></tr></thead><tbody id="clients-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
+<section id="pane-clients" class="pane card">
+<div class="sectionhead"><div><h2>Baza klientów</h2><p class="muted">Jedna karta klienta z pełną historią zamówień, dokumentów, płatności i zapytań o usługi.</p></div><button class="btn secondary" id="refresh-clients" type="button">Odśwież</button></div>
+<style id="client-directory-styles">
+#pane-clients .client-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#pane-clients .client-stat{padding:13px 15px;border:1px solid #e8e1d8;border-radius:11px;background:#fff}
+#pane-clients .client-stat small{display:block;color:#716b64;font-size:12px}
+#pane-clients .client-stat b{display:block;margin-top:3px;font-size:22px}
+#pane-clients .client-search{margin:14px 0}
+#pane-clients .client-search input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #dcd5cd;border-radius:9px;font:inherit}
+#pane-clients .client-list{display:grid;gap:12px}
+#pane-clients .client-card{border:1px solid #e8e1d8;border-radius:14px;background:#fff;overflow:hidden}
+#pane-clients .client-card[open]{border-color:#d6a16c;box-shadow:0 5px 18px #3a29140c}
+#pane-clients .client-card>summary{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(90px,1fr)) auto;gap:12px;align-items:center;padding:15px;cursor:pointer;list-style:none}
+#pane-clients .client-card>summary::-webkit-details-marker{display:none}
+#pane-clients .client-card>summary:after{content:'＋';display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f6f1ea;color:#675b4f;font-weight:800}
+#pane-clients .client-card[open]>summary:after{content:'−'}
+#pane-clients .client-main{min-width:0}
+#pane-clients .client-main strong{display:block;font-size:16px;overflow-wrap:anywhere}
+#pane-clients .client-main small{display:block;margin-top:4px;color:#716b64;overflow-wrap:anywhere}
+#pane-clients .client-kpi{min-width:0}
+#pane-clients .client-kpi small{display:block;color:#716b64;font-size:11px}
+#pane-clients .client-kpi b{display:block;margin-top:3px;font-size:14px;overflow-wrap:anywhere}
+#pane-clients .client-profile{padding:0 15px 16px;border-top:1px solid #eee8e0}
+#pane-clients .client-profile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:14px 0}
+#pane-clients .client-contact{display:flex;gap:8px 16px;flex-wrap:wrap;color:#514a43;font-size:13px}
+#pane-clients .client-contact a{color:#925523}
+#pane-clients .client-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+#pane-clients .client-fact{padding:10px 11px;border-radius:9px;background:#f8f5f0;min-width:0}
+#pane-clients .client-fact small{display:block;color:#716b64;font-size:11px}
+#pane-clients .client-fact b{display:block;margin-top:3px;font-size:13px;overflow-wrap:anywhere}
+#pane-clients .client-history-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 9px}
+#pane-clients .client-history-title h3{margin:0;font-size:16px}
+#pane-clients .client-order-list,#pane-clients .client-service-list{display:grid;gap:9px}
+#pane-clients .client-order{border:1px solid #e8e1d8;border-radius:11px;padding:12px;background:#fff}
+#pane-clients .client-order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:9px;flex-wrap:wrap}
+#pane-clients .client-order-title{font-weight:800;overflow-wrap:anywhere}
+#pane-clients .client-order-meta{margin-top:5px;color:#716b64;font-size:12px}
+#pane-clients .client-order-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#pane-clients .client-order-grid>div{padding:8px 9px;border-radius:8px;background:#f8f5f0;min-width:0}
+#pane-clients .client-order-grid small{display:block;color:#716b64;font-size:10px}
+#pane-clients .client-order-grid b{display:block;margin-top:3px;font-size:12px;overflow-wrap:anywhere}
+#pane-clients .client-docs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#pane-clients .client-doc{display:inline-flex;padding:5px 8px;border-radius:7px;background:#f7f0e8;color:#76512e;font-size:11px;font-weight:700;overflow-wrap:anywhere}
+#pane-clients .client-notes{margin-top:9px;padding:9px 10px;border-left:3px solid #e3b67e;background:#fffaf4;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#pane-clients .client-service{padding:11px;border:1px solid #e8e1d8;border-radius:10px}
+#pane-clients .client-empty{padding:22px;border:1px dashed #ded7cf;border-radius:10px;color:#716b64;text-align:center}
+#pane-clients .client-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:20px;background:#f2eee8;font-size:11px;font-weight:800;white-space:nowrap}
+#pane-clients .client-status.confirmed{background:#e8f2ff;color:#24528b}
+#pane-clients .client-status.completed{background:#e9f6ec;color:#27633b}
+#pane-clients .client-status.pending,#pane-clients .client-status.new{background:#fff3d6;color:#805b00}
+#pane-clients .client-status.rejected,#pane-clients .client-status.cancelled{background:#fcebea;color:#9a3932}
+@media(max-width:850px){#pane-clients .client-card>summary{grid-template-columns:minmax(0,1fr) repeat(2,minmax(70px,.65fr));gap:8px}#pane-clients .client-card>summary:after{grid-column:3;grid-row:1;justify-self:end}#pane-clients .client-main{grid-column:1/3;grid-row:1}#pane-clients .client-kpi:nth-of-type(2){grid-column:1}#pane-clients .client-kpi:nth-of-type(3){grid-column:2}#pane-clients .client-kpi:nth-of-type(4){grid-column:1/3}#pane-clients .client-facts{grid-template-columns:repeat(2,minmax(0,1fr))}#pane-clients .client-order-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#pane-clients .client-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#pane-clients .client-order-grid{grid-template-columns:1fr 1fr}#pane-clients .client-profile-top{display:block}#pane-clients .client-profile-top .actions{margin-top:9px}}
+</style>
+<div class="client-summary" id="client-summary">
+<div class="client-stat"><small>Klienci</small><b id="client-total">—</b></div>
+<div class="client-stat"><small>Zamówienia</small><b id="client-orders-total">—</b></div>
+<div class="client-stat"><small>Dokumenty</small><b id="client-documents-total">—</b></div>
+<div class="client-stat"><small>Wartość potwierdzonych wynajmów</small><b id="client-revenue-total">—</b></div>
+</div>
+<div class="field client-search"><label for="client-search">Szukaj klienta lub numeru</label><input id="client-search" type="search" placeholder="Imię, nazwisko, e-mail, telefon, numer zamówienia, umowy lub protokołu"></div>
+<div class="muted" id="client-results-label" style="margin:0 0 10px">Ładowanie bazy klientów…</div>
+<div class="client-list" id="clients-list"><div class="client-empty">Ładowanie klientów…</div></div>
+</section>
 <section id="pane-services" class="pane card"><div class="sectionhead"><h2>Zapytania o usługi</h2><button class="btn secondary" id="refresh-service-inquiries">Odśwież</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klient / kontakt</th><th>Nieruchomość</th><th>Termin / opis</th><th>Załączniki</th><th>Status</th></tr></thead><tbody id="service-inquiries-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-resources" class="pane card">
 <div class="sectionhead"><div><h2>Zarządzanie zasobami</h2><p class="muted">Zaznacz produkt jako niedostępny na wybrany okres. Wskazane dni zostaną zablokowane we wszystkich formularzach wynajmu.</p></div><button class="btn secondary" id="resource-refresh" type="button">Odśwież</button></div>
@@ -1137,32 +1200,170 @@ async function saveCoupon(e){
 async function refreshStats(){const [a,b,c,d]=await Promise.all([db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','confirmed'),db.from('service_inquiries').select('id',{count:'exact',head:true}).eq('status','new'),db.from('products').select('id',{count:'exact',head:true}).eq('active',true)]);$('pending-count').textContent=a.count??'—';$('confirmed-count').textContent=b.count??'—';$('service-count').textContent=c.count??'—';$('product-count').textContent=d.count??'—';}
 async function retryNotification(btn){btn.disabled=true;btn.textContent='Wysyłanie…';try{const body=btn.dataset.retryKind==='customer'?{customer_confirmation_ids:[btn.dataset.retryNotice]}:{ids:[btn.dataset.retryNotice]};const {data,error}=await db.functions.invoke('retry-notifications',{body});if(error)throw error;if(data?.error)throw new Error(data.error);notice('Ponowienie wysyłki zakończone.');await refreshAll();}catch(e){notice(e.message||'Nie udało się ponowić wysyłki.',false);btn.disabled=false;btn.textContent='Wyślij ponownie';}}
 let clientsCache=[];
+let clientsCache=[];
+function clientIdentityKey(x){
+ const normalize=value=>String(value||'').trim().toLocaleLowerCase('pl-PL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ');
+ const name=normalize([x.first_name,x.last_name].filter(Boolean).join(' '));
+ const email=normalize(x.email);
+ const phone=String(x.phone||'').replace(/\\D/g,'');
+ if(email)return 'email:'+email+'|name:'+name;
+ if(phone)return 'phone:'+phone+'|name:'+name;
+ return 'record:'+String(x.id||crypto.randomUUID());
+}
+function clientStatusLabel(status){
+ return ({pending:'Oczekuje',confirmed:'Potwierdzony',completed:'Zakończony',rejected:'Odrzucony',cancelled:'Anulowany',new:'Nowe',in_progress:'W realizacji'})[status]||status||'—';
+}
+function groupByInquiry(items){
+ const map=new Map();
+ for(const item of items||[]){const key=item.inquiry_id;if(!map.has(key))map.set(key,[]);map.get(key).push(item);}
+ return map;
+}
+function findClientDetails(customer){
+ const email=String(customer.email||'').trim().toLowerCase(),phone=String(customer.phone||'').replace(/\\D/g,'');
+ return customerDetailsCache.find(item=>email&&item.customer_key==='email:'+email)
+  ||customerDetailsCache.find(item=>phone&&item.customer_key==='phone:'+phone)
+  ||null;
+}
+let customerDetailsCache=[];
 async function loadClients(){
- const {data,error}=await db.from('rental_inquiries').select('id,first_name,last_name,phone,email,start_at,end_at,created_at,status,total_price').order('created_at',{ascending:false}).limit(1000);
- if(error)throw error;
- const groups=new Map();
- for(const x of (data||[])){
-  const email=String(x.email||'').trim().toLowerCase(),phone=String(x.phone||'').replace(/\\D/g,'');
-  const key=email?'email:'+email:(phone?'phone:'+phone:'id:'+x.id);
-  if(!groups.has(key))groups.set(key,{first_name:x.first_name||'',last_name:x.last_name||'',email:x.email||'',phone:x.phone||'',rentals:[]});
-  const c=groups.get(key);c.rentals.push(x);
-  if(!c.email&&x.email)c.email=x.email;if(!c.phone&&x.phone)c.phone=x.phone;
-  if(!c.first_name&&x.first_name)c.first_name=x.first_name;if(!c.last_name&&x.last_name)c.last_name=x.last_name;
+ const [
+  rentalsResult,productsResult,documentsResult,contractsResult,protocolsResult,
+  receiptsResult,invoicesResult,detailsResult,servicesResult,ledgerResult
+ ]=await Promise.all([
+  db.from('rental_inquiries').select('*').order('created_at',{ascending:false}).limit(2000),
+  db.from('products').select('id,name'),
+  db.from('rental_documents').select('inquiry_id,document_type,document_number,file_name,storage_path,created_at').order('created_at',{ascending:false}),
+  db.from('rental_contracts').select('inquiry_id,contract_number,created_at'),
+  db.from('rental_protocols').select('inquiry_id,protocol_number,created_at'),
+  db.from('rental_receipts').select('*'),
+  db.from('rental_invoices').select('inquiry_id,invoice_number,issued_on,customer_type,buyer_name,buyer_address,buyer_nip,product_name,service_from,service_to,service_days,net_amount,vat_rate_label,vat_amount,gross_amount,deposit_amount,amount_paid,payment_method,payment_date,created_at'),
+  db.from('rental_customer_details').select('*'),
+  db.from('service_inquiries').select('id,service_id,first_name,last_name,phone,email,property_address,building_type,preferred_date,description,attachment_paths,status,admin_note,created_at').order('created_at',{ascending:false}).limit(2000),
+  db.from('dn_records').select('*').not('rental_inquiry_id','is',null)
+ ]);
+ for(const result of [rentalsResult,productsResult,documentsResult,contractsResult,protocolsResult,receiptsResult,invoicesResult,detailsResult,servicesResult,ledgerResult]){
+  if(result.error)throw result.error;
  }
- clientsCache=[...groups.values()];renderClients();
+ const products=new Map((productsResult.data||[]).map(item=>[item.id,item.name]));
+ const documentsByRental=groupByInquiry(documentsResult.data);
+ const contractsByRental=groupByInquiry(contractsResult.data);
+ const protocolsByRental=groupByInquiry(protocolsResult.data);
+ const receiptsByRental=groupByInquiry(receiptsResult.data);
+ const invoicesByRental=groupByInquiry(invoicesResult.data);
+ const ledgerByRental=groupByInquiry(ledgerResult.data);
+ customerDetailsCache=detailsResult.data||[];
+ const groups=new Map();
+ const ensureClient=x=>{
+  const key=clientIdentityKey(x);
+  if(!groups.has(key)){
+   groups.set(key,{key,first_name:x.first_name||'',last_name:x.last_name||'',email:x.email||'',phone:x.phone||'',rentals:[],services:[],latest_at:x.created_at||null});
+  }
+  const customer=groups.get(key);
+  if(!customer.email&&x.email)customer.email=x.email;
+  if(!customer.phone&&x.phone)customer.phone=x.phone;
+  if(!customer.first_name&&x.first_name)customer.first_name=x.first_name;
+  if(!customer.last_name&&x.last_name)customer.last_name=x.last_name;
+  if(x.created_at&&(!customer.latest_at||new Date(x.created_at)>new Date(customer.latest_at)))customer.latest_at=x.created_at;
+  return customer;
+ };
+ for(const rental of rentalsResult.data||[]){
+  rental.product_name=products.get(rental.product_id)||'Sprzęt';
+  rental.documents=documentsByRental.get(rental.id)||[];
+  rental.contracts=contractsByRental.get(rental.id)||[];
+  rental.protocols=protocolsByRental.get(rental.id)||[];
+  rental.receipts=receiptsByRental.get(rental.id)||[];
+  rental.invoices=invoicesByRental.get(rental.id)||[];
+  rental.ledger=ledgerByRental.get(rental.id)||[];
+  const customer=ensureClient(rental);
+  customer.rentals.push(rental);
+ }
+ for(const inquiry of servicesResult.data||[]){
+  const customer=ensureClient(inquiry);
+  customer.services.push(inquiry);
+ }
+ clientsCache=[...groups.values()];
+ for(const customer of clientsCache){
+  customer.rentals.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  customer.services.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  customer.details=findClientDetails(customer);
+  customer.searchText=[
+   customer.first_name,customer.last_name,customer.email,customer.phone,
+   customer.details?.postal_address,customer.details?.tax_id,
+   ...customer.rentals.flatMap(r=>[
+    r.order_number,r.status,r.product_name,r.pickup_place,r.street,r.house_number,r.apartment_number,r.city,
+    r.coupon_code,r.completion_coupon_code,r.admin_note,r.notes,
+    ...r.documents.map(d=>d.document_number),...r.contracts.map(d=>d.contract_number),
+    ...r.protocols.map(d=>d.protocol_number),...r.receipts.map(d=>d.receipt_number),
+    ...r.invoices.map(d=>d.invoice_number),...r.ledger.map(d=>d.document_number)
+   ]),
+   ...customer.services.flatMap(x=>[x.id,x.property_address,x.building_type,x.description,x.status,x.admin_note])
+  ].filter(Boolean).join(' ').toLocaleLowerCase('pl-PL');
+ }
+ renderClients();
 }
 function renderClients(){
- const q=String($('client-search').value||'').trim().toLowerCase();
- const rows=clientsCache.filter(c=>(c.first_name+' '+c.last_name+' '+c.email+' '+c.phone).toLowerCase().includes(q));
- const body=$('clients-table');body.replaceChildren();
- if(!rows.length){body.innerHTML='<tr><td colspan="6">Nie znaleziono klientów.</td></tr>';return;}
- for(const c of rows){
-  const confirmed=c.rentals.filter(x=>['confirmed','completed'].includes(x.status));
-  const history=c.rentals.map(x=>'<div style="margin:5px 0"><b>'+esc('Wynajem sprzętu')+'</b> · '+esc(date(x.start_at))+' – '+esc(date(x.end_at))+' · '+esc(({pending:'Oczekuje',confirmed:'Potwierdzony',rejected:'Odrzucony',completed:'Zakończony'})[x.status]||x.status)+'</div>').join('');
-  const tr=document.createElement('tr');
-  tr.innerHTML='<td><b>'+esc((c.first_name+' '+c.last_name).trim()||'Klient')+'</b><br>'+esc(c.phone||'—')+'<br>'+(c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'—')+'</td><td>'+c.rentals.length+'</td><td>'+confirmed.length+'</td><td>'+money(confirmed.reduce((sum,x)=>sum+Number(x.total_price||0),0))+'</td><td>'+esc(date(c.rentals[0].created_at))+'</td><td><details><summary>Pokaż ('+c.rentals.length+')</summary>'+history+'</details></td>';
-  body.appendChild(tr);
+ const q=String($('client-search').value||'').trim().toLocaleLowerCase('pl-PL');
+ const rows=clientsCache.filter(customer=>!q||customer.searchText.includes(q));
+ const list=$('clients-list');
+ const allRentals=clientsCache.reduce((sum,customer)=>sum+customer.rentals.length,0);
+ const totalDocuments=clientsCache.reduce((sum,customer)=>sum+customer.rentals.reduce((count,rental)=>count+rental.documents.length+rental.receipts.length+rental.invoices.length,0),0);
+ const revenue=clientsCache.reduce((sum,customer)=>sum+customer.rentals.filter(r=>['confirmed','completed'].includes(r.status)).reduce((value,r)=>value+Number(r.total_price||0),0),0);
+ $('client-total').textContent=String(clientsCache.length);
+ $('client-orders-total').textContent=String(allRentals);
+ $('client-documents-total').textContent=String(totalDocuments);
+ $('client-revenue-total').textContent=money(revenue);
+ $('client-results-label').textContent='Wyświetlono '+rows.length+' z '+clientsCache.length+' klientów. Wyszukiwanie obejmuje również numery zamówień i dokumentów.';
+ list.replaceChildren();
+ if(!rows.length){list.innerHTML='<div class="client-empty">Nie znaleziono klienta ani powiązanego numeru.</div>';return;}
+ for(const customer of rows){
+  const confirmed=customer.rentals.filter(r=>['confirmed','completed'].includes(r.status));
+  const value=confirmed.reduce((sum,r)=>sum+Number(r.total_price||0),0);
+  const documentsCount=customer.rentals.reduce((sum,r)=>sum+r.documents.length+r.receipts.length,0);
+  const allItems=[...customer.rentals.map(x=>({kind:'rental',created_at:x.created_at,item:x})),...customer.services.map(x=>({kind:'service',created_at:x.created_at,item:x}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const latest=allItems[0]?.created_at;
+  const details=customer.details;
+  const address=details?.postal_address||customer.rentals.map(r=>[r.street,[r.house_number,r.apartment_number].filter(Boolean).join('/') ,r.city].filter(Boolean).join(' ')).find(Boolean)||'Nie zapisano adresu';
+  const taxId=details?.tax_id||customer.rentals.map(r=>r.tax_id).find(Boolean)||'Nie podano';
+  const rentalHtml=customer.rentals.length?customer.rentals.map(r=>{
+   const contractNo=r.documents.find(d=>d.document_type==='contract')?.document_number||r.contracts[0]?.contract_number||'—';
+   const protocolNo=r.documents.find(d=>d.document_type==='protocol')?.document_number||r.protocols[0]?.protocol_number||'—';
+   const receiptNo=r.receipts[0]?.receipt_number||'—';
+   const invoiceHtml=r.invoices.map(invoice=>'<div class="client-doc">Faktura '+esc(invoice.invoice_number)+' · '+esc(date(invoice.issued_on))+' · '+money(invoice.gross_amount)+'</div>').join('');
+   const docsHtml=[
+    contractNo!=='—'?'<span class="client-doc">Umowa: '+esc(contractNo)+'</span>':'<span class="client-doc">Umowa: brak</span>',
+    protocolNo!=='—'?'<span class="client-doc">Protokół: '+esc(protocolNo)+'</span>':'<span class="client-doc">Protokół: brak</span>',
+    receiptNo!=='—'?'<span class="client-doc">Rachunek: '+esc(receiptNo)+'</span>':'',
+    ...r.documents.filter(d=>!['contract','protocol'].includes(d.document_type)).map(d=>'<span class="client-doc">'+esc(d.document_type)+': '+esc(d.document_number)+'</span>')
+   ].join('')+invoiceHtml;
+   const payment=r.payment_recorded_at||r.ledger.length;
+   const paid=r.payment_recorded_at?Number(r.payment_amount||0):Number(r.ledger[0]?.amount_received||0);
+   const method=r.payment_method||r.ledger[0]?.payment_method||'—';
+   const paymentDate=r.payment_date||r.ledger[0]?.payment_date||null;
+   const addressLines=[r.street,[r.house_number,r.apartment_number].filter(Boolean).join('/'),r.city].filter(Boolean).join(' ');
+   const statusClass=['pending','confirmed','completed','rejected','cancelled'].includes(r.status)?r.status:'';
+   return '<article class="client-order"><div class="client-order-head"><div><div class="client-order-title">'+esc(r.order_number||'Zamówienie bez numeru')+' · '+esc(r.product_name)+'</div><div class="client-order-meta">Utworzono: '+esc(date(r.created_at))+' · Najem: '+esc(date(r.start_at))+' – '+esc(date(r.end_at))+'</div></div><span class="client-status '+statusClass+'">'+esc(clientStatusLabel(r.status))+'</span></div><div class="client-order-grid"><div><small>Numer zamówienia</small><b>'+esc(r.order_number||'—')+'</b></div><div><small>Numer umowy</small><b>'+esc(contractNo)+'</b></div><div><small>Numer protokołu</small><b>'+esc(protocolNo)+'</b></div><div><small>Cena wynajmu</small><b>'+money(r.total_price)+'</b></div><div><small>Kaucja</small><b>'+money(r.deposit)+'</b></div><div><small>Rozliczenie</small><b>'+esc(payment?money(paid)+' / '+esc(method):'Nie zapisano')+'</b></div><div><small>Data płatności</small><b>'+esc(paymentDate?date(paymentDate):'—')+'</b></div><div><small>Miejsce odbioru</small><b>'+esc(r.pickup_place||'—')+'</b></div><div><small>Adres klienta przy zamówieniu</small><b>'+esc(addressLines||'—')+'</b></div></div><div class="client-docs">'+docsHtml+'</div>'+(r.coupon_code||r.completion_coupon_code?'<div class="client-order-meta">Kody rabatowe: '+esc([r.coupon_code,r.completion_coupon_code].filter(Boolean).join(' · '))+'</div>':'')+(r.customer_confirmation_status?'<div class="client-order-meta">E-mail potwierdzający: '+esc(r.customer_confirmation_status==='sent'?'wysłany':r.customer_confirmation_status==='failed'?'błąd wysyłki':'oczekuje')+'</div>':'')+(r.customer_documents_status?'<div class="client-order-meta">Pakiet dokumentów: '+esc(r.customer_documents_status)+'</div>':'')+(r.admin_note||r.notes?'<div class="client-notes">'+(r.admin_note?'<b>Notatka administratora:</b> '+esc(r.admin_note):'')+(r.admin_note&&r.notes?' · ':'')+(r.notes?'<b>Uwagi klienta:</b> '+esc(r.notes):'')+'</div>':'')+'<div class="actions" style="margin-top:10px">'+(r.documents.length||r.receipts.length?'<button class="btn small secondary" type="button" data-client-archive="'+esc(r.id)+'">Otwórz archiwum dokumentów ('+(r.documents.length+r.receipts.length)+')</button>':'<span class="muted" style="font-size:12px">Brak zapisanych plików PDF</span>')+'</div></article>';
+  }).join(''):'<div class="client-empty">Brak historii wynajmów.</div>';
+  const serviceHtml=customer.services.length?customer.services.map(x=>{
+   const attachments=(x.attachment_paths||[]).filter(Boolean);
+   const statusClass=['new','in_progress','completed','rejected'].includes(x.status)?x.status:'';
+   const files=attachments.map((path,index)=>'<button class="btn small secondary" type="button" data-client-attachment="'+esc(path)+'">Otwórz załącznik '+(index+1)+'</button>').join('');
+   return '<article class="client-service"><div class="client-order-head"><b>Zgłoszenie usługi · '+esc(date(x.created_at))+'</b><span class="client-status '+statusClass+'">'+esc(clientStatusLabel(x.status))+'</span></div><div class="client-order-meta">'+esc(x.property_address)+' · '+esc(x.building_type)+(x.preferred_date?' · Preferowany termin: '+esc(x.preferred_date):'')+'</div><p style="margin:8px 0;font-size:13px;white-space:pre-wrap">'+esc(x.description)+'</p>'+(x.admin_note?'<div class="client-notes"><b>Notatka:</b> '+esc(x.admin_note)+'</div>':'')+(files?'<div class="actions" style="margin-top:8px">'+files+'</div>':'')+'</article>';
+  }).join(''):'<div class="client-empty">Brak zapytań o usługi.</div>';
+  const card=document.createElement('details');card.className='client-card';
+  card.innerHTML='<summary><div class="client-main"><strong>'+esc((customer.first_name+' '+customer.last_name).trim()||'Klient')+'</strong><small>'+esc(customer.email||'Brak e-maila')+' · '+esc(customer.phone||'Brak telefonu')+'</small></div><div class="client-kpi"><small>Zamówienia</small><b>'+customer.rentals.length+'</b></div><div class="client-kpi"><small>Potwierdzone / zakończone</small><b>'+confirmed.length+'</b></div><div class="client-kpi"><small>Łączna wartość</small><b>'+money(value)+'</b></div></summary><div class="client-profile"><div class="client-profile-top"><div class="client-contact">'+(customer.email?'<a href="mailto:'+esc(customer.email)+'">'+esc(customer.email)+'</a>':'<span>Brak e-maila</span>')+(customer.phone?'<a href="tel:'+esc(customer.phone)+'">'+esc(customer.phone)+'</a>':'<span>Brak telefonu</span>')+'</div><div class="actions">'+(customer.rentals.length?'<button class="btn small secondary" type="button" data-client-edit-details="'+esc(customer.rentals[0].id)+'">Edytuj dane klienta</button>':'')+'</div></div><div class="client-facts"><div class="client-fact"><small>Adres klienta</small><b>'+esc(address)+'</b></div><div class="client-fact"><small>NIP</small><b>'+esc(taxId)+'</b></div><div class="client-fact"><small>Ostatnia aktywność</small><b>'+esc(latest?date(latest):'—')+'</b></div><div class="client-fact"><small>Wszystkie wynajmy</small><b>'+customer.rentals.length+'</b></div><div class="client-fact"><small>Dokumenty i rachunki</small><b>'+documentsCountForCustomer(customer)+'</b></div><div class="client-fact"><small>Zapytania o usługi</small><b>'+customer.services.length+'</b></div></div><div class="client-history-title"><h3>Historia zamówień i wynajmów</h3></div><div class="client-order-list">'+rentalHtml+'</div><div class="client-history-title"><h3>Zapytania o usługi</h3></div><div class="client-service-list">'+serviceHtml+'</div></div>';
+  list.appendChild(card);
  }
+ list.querySelectorAll('[data-client-archive]').forEach(button=>button.addEventListener('click',()=>openRentalArchive(button.dataset.clientArchive)));
+ list.querySelectorAll('[data-client-attachment]').forEach(button=>button.addEventListener('click',()=>openAttachment(button.dataset.clientAttachment,button)));
+ list.querySelectorAll('[data-client-edit-details]').forEach(button=>button.addEventListener('click',async()=>{
+  const customer=clientsCache.flatMap(item=>item.rentals).find(r=>r.id===button.dataset.clientEditDetails);
+  if(!customer)return;
+  await editRentalCustomerDetails(customer,button);
+  await loadClients();
+ }));
+}
+function documentsCountForCustomer(customer){
+ return customer.rentals.reduce((total,rental)=>total+rental.documents.length+rental.receipts.length+rental.invoices.length,0);
 }
 function localToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 async function saveRentalPayment(id,btn){
