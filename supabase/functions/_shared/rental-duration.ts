@@ -41,7 +41,7 @@ function weekdayForDateKey(dateKey: string): number {
 /** Convert a Warsaw wall-clock date/time to an instant, including DST offset changes. */
 function businessLocalDateTimeToEpoch(dateKey: string, timeValue: string): number | null {
   const time = String(timeValue || "").slice(0, 5);
-  const match = /^(\\d{2}):(\\d{2})$/.exec(time);
+  const match = /^(\d{2}):(\d{2})$/.exec(time);
   if (!match) return null;
   const hour = Number(match[1]);
   const minute = Number(match[2]);
