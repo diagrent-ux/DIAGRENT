@@ -166,7 +166,7 @@ async function loadManualOrderOptions(){
  const status=$('wf-manual-status');
  try{
   const [productsResult,locations,settingsResult]=await Promise.all([
-   window.diagrentSupabase.from('products').select('id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent').eq('active',true).order('name',{ascending:true}),
+   window.diagrentSupabase.from('products').select('id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices').eq('active',true).order('name',{ascending:true}),
    loadWorkflowPickupLocations(),
    window.diagrentSupabase.from('lessor_settings').select('billing_grace_hours').eq('id',1).maybeSingle()
   ]);
@@ -191,10 +191,17 @@ function updateManualPricePreview(){
  if(!product){$('wf-manual-price-preview').textContent='Wybierz produkt i termin, aby zobaczyć cenę z cennika.';return;}
  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$('wf-manual-price-preview').textContent='Wybierz prawidłowy termin odbioru i zwrotu.';return;}
  const days=manualBillableDays(start,end);
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(start);
+ const part=type=>parts.find(x=>x.type===type)?.value||'';
+ const [year,month,dayOfMonth]=(part('year')+'-'+part('month')+'-'+part('day')).split('-').map(Number);
  let total=0;
- for(let day=1;day<=days;day++){
+ for(let index=0;index<days;index++){
+  const date=new Date(Date.UTC(year,month-1,dayOfMonth+index));
+  const weekday=date.getUTCDay()||7;
+  const rate=Number(product.weekday_prices?.[String(weekday)]??product.daily_price);
+  const day=index+1;
   const discount=day===1?0:day===2?Number(product.day2_discount_percent??10):day===3?Number(product.day3_discount_percent??20):Number(product.day4plus_discount_percent??30);
-  total+=Number(product.daily_price)*(1-discount/100);
+  total+=rate*(1-discount/100);
  }
  $('wf-manual-price-preview').textContent='Cena z cennika za '+days+' '+(days===1?'dobę':'doby')+': '+money(total.toFixed(2))+' · domyślna kaucja: '+money(product.deposit)+'. Cenę i kaucję możesz nadpisać w polach powyżej.';
  if(!$('wf-manual-deposit').value)$('wf-manual-deposit').placeholder='Domyślnie: '+Number(product.deposit||0).toFixed(2)+' zł';
