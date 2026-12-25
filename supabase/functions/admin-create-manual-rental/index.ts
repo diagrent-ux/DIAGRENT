@@ -219,6 +219,16 @@ Deno.serve(async (req) => {
       : requestedPickupPlace
         || "Miejsce odbioru zostanie ustalone indywidualnie.";
 
+    const { data: hourAvailable, error: hourAvailabilityError } = await admin.rpc("check_public_rental_hour_availability", {
+      p_pickup_at: startAt.toISOString(),
+      p_return_at: endAt.toISOString()
+    });
+    if (hourAvailabilityError) throw hourAvailabilityError;
+    if (hourAvailable !== true) return json({
+      code: "GLOBAL_TIME_BLOCK",
+      error: "Wybrana godzina odbioru lub zwrotu jest zablokowana dla całego sprzętu. Wybierz inną godzinę.",
+    }, 409);
+
     const { data: available, error: availabilityError } = await admin.rpc("check_public_rental_availability", {
       p_product_id: product.id,
       p_from: startAt.toISOString(),
@@ -336,6 +346,12 @@ Deno.serve(async (req) => {
       typeof errorRecord.code === "string" ? errorRecord.code : "",
     ].filter(Boolean).join(" ");
 
+    if (detail.includes("GLOBAL_RENTAL_TIME_BLOCK_CONFLICT")) {
+      return json({
+        code: "GLOBAL_TIME_BLOCK",
+        error: "Nie można dodać zamówienia. Godzina odbioru lub zwrotu jest zablokowana dla całego sprzętu.",
+      }, 409);
+    }
     if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT")) {
       return json({
         code: "RENTAL_ALREADY_RESERVED",
