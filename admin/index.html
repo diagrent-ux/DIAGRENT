@@ -2163,7 +2163,7 @@ function exportDnCsv(){const headers=['data','rodzaj','opis','klient','kwota_nal
 
 
 async function saveRentalPdf(meta,element){
- let uploadedPath=null;
+ let uploadedPath=null,uploadedHtmlPath=null;
  try{
   if(!meta?.inquiryId||!['contract','protocol'].includes(meta.documentType)||!window.html2pdf)throw new Error('Brak danych dokumentu lub biblioteki PDF.');
   const btn=element?.querySelector('#archive-pdf-btn');if(btn){btn.disabled=true;btn.textContent='Zapisywanie nowej wersji PDF…';}
@@ -2178,16 +2178,23 @@ async function saveRentalPdf(meta,element){
   const {error:uploadError}=await db.storage.from('rental-documents').upload(path,blob,{contentType:'application/pdf',upsert:false});
   if(uploadError)throw uploadError;
   uploadedPath=path;
-  const row={inquiry_id:meta.inquiryId,document_type:meta.documentType,document_number:String(meta.documentNumber||''),version,storage_path:path,file_name:(meta.documentType==='contract'?'Umowa ':'Protokół ')+safeNumber+' — wersja '+version+'.pdf',created_by:user.id};
+  const htmlSource=meta.windowRef?.document?.documentElement?.outerHTML;
+  if(!htmlSource)throw new Error('Nie udało się odczytać źródłowego HTML dokumentu.');
+  const htmlPath=meta.inquiryId+'/'+meta.documentType+'/'+safeNumber+'/v'+version+'-'+uniqueSuffix+'.html';
+  const htmlBlob=new Blob(['<!doctype html>\\n',htmlSource],{type:'text/html;charset=utf-8'});
+  const {error:htmlUploadError}=await db.storage.from('rental-documents').upload(htmlPath,htmlBlob,{contentType:'text/html; charset=utf-8',upsert:false});
+  if(htmlUploadError)throw htmlUploadError;
+  uploadedHtmlPath=htmlPath;
+  const row={inquiry_id:meta.inquiryId,document_type:meta.documentType,document_number:String(meta.documentNumber||''),version,storage_path:path,html_storage_path:htmlPath,file_name:(meta.documentType==='contract'?'Umowa ':'Protokół ')+safeNumber+' — wersja '+version+'.pdf',created_by:user.id};
   const {error:dbError}=await db.from('rental_documents').insert(row);
   if(dbError)throw dbError;
-  uploadedPath=null;
+  uploadedPath=null;uploadedHtmlPath=null;
   if(btn){btn.textContent='Zapisano wersję '+version+' w archiwum';btn.disabled=true;}
   notice('Zapisano nową wersję PDF nr '+version+'. Poprzednie wersje pozostają w archiwum.');
   if(meta.documentType==='contract'&&!meta.forceRegenerate)await sendRentalDocumentsAfterContract(meta.inquiryId);
   try{await loadRentals();}catch(refreshError){console.warn('DIAGRENT — PDF zapisany, ale nie udało się odświeżyć listy wynajmów:',refreshError);}
  }catch(e){
-  if(uploadedPath){try{await db.storage.from('rental-documents').remove([uploadedPath]);}catch(cleanupError){console.warn('DIAGRENT — nie udało się usunąć osieroconego pliku PDF:',cleanupError);}}
+  const orphanedPaths=[uploadedPath,uploadedHtmlPath].filter(Boolean);if(orphanedPaths.length){try{await db.storage.from('rental-documents').remove(orphanedPaths);}catch(cleanupError){console.warn('DIAGRENT — nie udało się usunąć osieroconych plików dokumentu:',cleanupError);}}
   const btn=element?.querySelector('#archive-pdf-btn');if(btn){btn.disabled=false;btn.textContent='Ponów zapis PDF';}
   notice('Nie udało się zapisać nowej wersji PDF: '+(e.message||e),false);
  }
@@ -2195,13 +2202,13 @@ async function saveRentalPdf(meta,element){
 async function openRentalArchive(inquiryId){
   try{
    const [{data:documents,error:documentsError},{data:receipt,error:receiptError}]=await Promise.all([
-    db.from('rental_documents').select('id,document_type,document_number,version,file_name,storage_path,created_at').eq('inquiry_id',inquiryId).order('created_at',{ascending:false}),
+    db.from('rental_documents').select('id,document_type,document_number,version,file_name,storage_path,html_storage_path,created_at').eq('inquiry_id',inquiryId).order('created_at',{ascending:false}),
     db.from('rental_receipts').select('receipt_number,file_name,storage_path,created_at').eq('inquiry_id',inquiryId).maybeSingle()
    ]);
    if(documentsError)throw documentsError;if(receiptError)throw receiptError;
    const items=[...(documents||[]).map(d=>({...d,label:d.document_type==='contract'?'Umowa':d.document_type==='protocol'?'Protokół':d.document_type})),...(receipt?.storage_path?[{...receipt,document_number:receipt.receipt_number,label:'Rachunek'}]:[])];
    if(!items.length){notice('Brak zapisanych dokumentów PDF dla tego wynajmu.');return;}
-   const rows=[];for(const d of items){const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(d.storage_path,300);if(linkError)throw linkError;rows.push('<li><b>'+esc(d.label)+' · wersja '+esc(d.version||1)+' · numer dokumentu: '+esc(d.document_number)+'</b> · '+esc(date(d.created_at))+' · <a target="_blank" rel="noopener" href="'+esc(link.signedUrl)+'">Otwórz PDF</a></li>');}
+   const rows=[];for(const d of items){const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(d.storage_path,300);if(linkError)throw linkError;let htmlLink='';if(d.html_storage_path){const {data:htmlData,error:htmlError}=await db.storage.from('rental-documents').createSignedUrl(d.html_storage_path,300);if(htmlError)throw htmlError;htmlLink=' · <a target="_blank" rel="noopener" href="'+esc(htmlData.signedUrl)+'">Otwórz oryginalny HTML</a>';}rows.push('<li><b>'+esc(d.label)+' · wersja '+esc(d.version||1)+' · numer dokumentu: '+esc(d.document_number)+'</b> · '+esc(date(d.created_at))+' · <a target="_blank" rel="noopener" href="'+esc(link.signedUrl)+'">Pobierz PDF</a>'+htmlLink+'</li>');}
    const w=window.open('','_blank');if(!w)throw new Error('Zezwól na wyskakujące okna.');w.document.write('<!doctype html><html lang="pl"><meta charset="utf-8"><title>Archiwum PDF DIAGRENT</title><body style="font:16px Arial;max-width:760px;margin:40px auto;padding:0 18px;color:#292929"><h1>Archiwum dokumentów wynajmu</h1><ul>'+rows.join('')+'</ul></body></html>');w.document.close();
   }catch(e){notice('Nie udało się otworzyć archiwum: '+(e.message||e),false);}
  }
