@@ -94,8 +94,12 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Rental extension review failed:", error);
+    const detail = error instanceof Error ? error.message : "";
+    if (detail.includes("GLOBAL_RENTAL_TIME_BLOCK_CONFLICT")) {
+      return json({ error: "Nie można zatwierdzić przedłużenia. Nowa godzina zwrotu przypada w zablokowanym przedziale." }, 409);
+    }
     return json({
-      error: error instanceof Error ? error.message : "Nie udało się rozpatrzyć prośby o przedłużenie.",
+      error: detail || "Nie udało się rozpatrzyć prośby o przedłużenie.",
     }, 500);
   }
 });
