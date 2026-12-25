@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, enforceRateLimit } from "../_shared/http.ts";
-import { calculateRentalAdditionalPrice, getRentalBillingGraceHours, rentalBillableDays, rentalCalendarDays } from "../_shared/rental-duration.ts";
+import { calculateRentalAdditionalPrice, getRentalBillingGraceHours, getRentalWeeklyHours, rentalBillableDays, rentalCalendarDays } from "../_shared/rental-duration.ts";
 import { canRequestRentalExtension, getRentalExtensionRequestDeadline } from "../_shared/rental-extension-window.ts";
 
 type ProductPricing = {
@@ -64,7 +64,10 @@ Deno.serve(async (req) => {
       requiredEnv("SUPABASE_SERVICE_ROLE_KEY"),
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
-    const billingGraceHours = await getRentalBillingGraceHours(admin);
+    const [billingGraceHours, weeklyHours] = await Promise.all([
+      getRentalBillingGraceHours(admin),
+      getRentalWeeklyHours(admin),
+    ]);
 
     if (action === "request" && !(await enforceRateLimit(admin, req, "rental-extension-request", 3, 900))) {
       return json({ error: "Wysłano już kilka próśb. Spróbuj ponownie za 15 minut." }, 429);
@@ -156,12 +159,7 @@ Deno.serve(async (req) => {
     }
 
     const returnTime = localWeekdayAndMinutes(requestedEndAt);
-    const { data: hours, error: hoursError } = await admin
-      .from("rental_weekly_hours")
-      .select("is_open,opens_at,closes_at")
-      .eq("day_of_week", returnTime.weekday)
-      .maybeSingle();
-    if (hoursError) throw hoursError;
+    const hours = weeklyHours.find((row) => Number(row.day_of_week) === returnTime.weekday);
     if (!hours?.is_open) return json({ error: "W wybranym dniu DIAGRENT nie obsługuje zwrotów. Wybierz inny dzień." }, 400);
     const openingMinutes = timeToMinutes(hours.opens_at);
     const closingMinutes = timeToMinutes(hours.closes_at);
@@ -194,7 +192,7 @@ Deno.serve(async (req) => {
     }
 
     const currentDays = Number(rental.rental_days);
-    const newDays = Math.max(currentDays, rentalBillableDays(new Date(rental.start_at), requestedEndAt, billingGraceHours));
+    const newDays = Math.max(currentDays, rentalBillableDays(new Date(rental.start_at), requestedEndAt, billingGraceHours, weeklyHours));
     // Keep the already agreed rental price intact. Charge only the extra billed days,
     // using the same declining daily discounts as the normal rental price list.
     const additionalPrice = calculateRentalAdditionalPrice(
