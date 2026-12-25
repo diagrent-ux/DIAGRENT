@@ -1,0 +1,29 @@
+name: Validate admin inline JavaScript
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "admin/index.html"
+      - ".github/workflows/validate-admin-inline-js.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract administrator inline script
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("admin/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", source, re.I)
+          scripts = [script for script in scripts if script.strip()]
+          if not scripts:
+              raise SystemExit("No inline admin script found")
+          Path("/tmp/admin-inline.js").write_text(scripts[0], encoding="utf-8")
+          print(f"Extracted inline script ({len(scripts[0])} chars)")
+          PY
+      - name: Check JavaScript syntax
+        run: node --check /tmp/admin-inline.js
