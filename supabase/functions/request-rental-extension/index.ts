@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, enforceRateLimit } from "../_shared/http.ts";
-import { rentalCalendarDays } from "../_shared/rental-duration.ts";
+import { getRentalBillingGraceHours, rentalBillableDays, rentalCalendarDays } from "../_shared/rental-duration.ts";
 import { canRequestRentalExtension, getRentalExtensionRequestDeadline } from "../_shared/rental-extension-window.ts";
 
 type ProductPricing = {
@@ -84,6 +84,7 @@ Deno.serve(async (req) => {
       requiredEnv("SUPABASE_SERVICE_ROLE_KEY"),
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
+    const billingGraceHours = await getRentalBillingGraceHours(admin);
 
     if (action === "request" && !(await enforceRateLimit(admin, req, "rental-extension-request", 3, 900))) {
       return json({ error: "Wysłano już kilka próśb. Spróbuj ponownie za 15 minut." }, 429);
@@ -147,6 +148,7 @@ Deno.serve(async (req) => {
         total_price: Number(rental.total_price),
         daily_price: Number(rental.daily_price),
         rental_days: Number(rental.rental_days),
+        billing_grace_hours: billingGraceHours,
         coupon_discount_percent: rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent),
         day2_discount_percent: Number(product.day2_discount_percent ?? 10),
         day3_discount_percent: Number(product.day3_discount_percent ?? 20),
@@ -210,8 +212,8 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
-    const newDays = rentalCalendarDays(new Date(rental.start_at), requestedEndAt);
     const currentDays = Number(rental.rental_days);
+    const newDays = Math.max(currentDays, rentalBillableDays(new Date(rental.start_at), requestedEndAt, billingGraceHours));
     // Keep the already agreed rental price intact. Charge only the extra billed days,
     // using the same declining daily discounts as the normal rental price list.
     const additionalPrice = calculateAdditionalPrice(

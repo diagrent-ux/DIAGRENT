@@ -156,6 +156,8 @@ function pickupEditorHtml(x,{allowSave=false}={}){
  return '<div class="wf-pickup '+(allowSave?'wf-pickup-edit':'wf-pickup-confirm')+'"><label>Miejsce odbioru<select id="wf-pickup-select"><option value="">Własne / ustalane indywidualnie</option>'+options+'</select></label><label>Adres odbioru<input id="wf-pickup-place" maxlength="500" value="'+esc(currentPlace)+'" placeholder="Wybierz lokalizację lub wpisz własne miejsce"></label>'+saveButton+'</div>';
 }
 let manualProductsCache=[];
+let manualBillingGraceHours=2;
+function manualBillableDays(start,end){return Math.max(1,Math.ceil(((end.getTime()-start.getTime())-manualBillingGraceHours*3600000)/86400000));}
 function localDateTimeValue(value){
  const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -163,11 +165,15 @@ function localDateTimeValue(value){
 async function loadManualOrderOptions(){
  const status=$('wf-manual-status');
  try{
-  const [productsResult,locations]=await Promise.all([
+  const [productsResult,locations,settingsResult]=await Promise.all([
    window.diagrentSupabase.from('products').select('id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent').eq('active',true).order('name',{ascending:true}),
-   loadWorkflowPickupLocations()
+   loadWorkflowPickupLocations(),
+   window.diagrentSupabase.from('lessor_settings').select('billing_grace_hours').eq('id',1).maybeSingle()
   ]);
   if(productsResult.error)throw productsResult.error;
+  if(settingsResult.error)throw settingsResult.error;
+  manualBillingGraceHours=Number(settingsResult.data?.billing_grace_hours??2);
+  if(!Number.isFinite(manualBillingGraceHours)||manualBillingGraceHours<0||manualBillingGraceHours>12||Math.round(manualBillingGraceHours*2)!==manualBillingGraceHours*2)throw new Error('Nieprawidłowa konfiguracja tolerancji rozliczania doby.');
   manualProductsCache=productsResult.data||[];
   $('wf-manual-product').innerHTML='<option value="">— wybierz produkt —</option>'+manualProductsCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
   const def=locations.find(x=>x.is_default);
@@ -184,7 +190,7 @@ function updateManualPricePreview(){
  const start=new Date($('wf-manual-start')?.value||''),end=new Date($('wf-manual-end')?.value||'');
  if(!product){$('wf-manual-price-preview').textContent='Wybierz produkt i termin, aby zobaczyć cenę z cennika.';return;}
  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$('wf-manual-price-preview').textContent='Wybierz prawidłowy termin odbioru i zwrotu.';return;}
- const days=Math.max(1,Math.ceil((end-start)/86400000));
+ const days=manualBillableDays(start,end);
  let total=0;
  for(let day=1;day<=days;day++){
   const discount=day===1?0:day===2?Number(product.day2_discount_percent??10):day===3?Number(product.day3_discount_percent??20):Number(product.day4plus_discount_percent??30);

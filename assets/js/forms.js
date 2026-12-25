@@ -27,6 +27,7 @@
   let rentalWeeklyHoursLoaded = false;
   let rentalWeeklyHoursError = null;
   let minimumBookingLeadHours = 2;
+  let rentalBillingGraceHours = 2;
   async function loadRentalWeeklyHours() {
     rentalWeeklyHoursLoaded = false;
     rentalWeeklyHoursError = null;
@@ -37,6 +38,13 @@
     const parsedLeadHours = Number(leadHours);
     if (!Number.isFinite(parsedLeadHours) || parsedLeadHours < 0 || parsedLeadHours > 168) throw new Error("Nieprawidłowa konfiguracja minimalnego wyprzedzenia rezerwacji.");
     minimumBookingLeadHours = parsedLeadHours;
+    const { data: billingGraceValue, error: billingGraceError } = await db.rpc("get_public_rental_billing_grace_hours");
+    if (billingGraceError) throw billingGraceError;
+    const parsedBillingGrace = Number(billingGraceValue ?? 2);
+    if (!Number.isFinite(parsedBillingGrace) || parsedBillingGrace < 0 || parsedBillingGrace > 12 || Math.round(parsedBillingGrace * 2) !== parsedBillingGrace * 2) {
+      throw new Error("Nieprawidłowa konfiguracja tolerancji rozliczania doby.");
+    }
+    rentalBillingGraceHours = parsedBillingGrace;
     const rows = data || [];
     const nextHours = new Map(rows.map(row => [Number(row.day_of_week), {
       is_open: Boolean(row.is_open),
@@ -51,6 +59,7 @@
     rentalCalendarPickers.forEach(picker => picker.refresh());
     // Re-render hints if someone changed a date while the schedule was still loading.
     if (start?.value || end?.value) validateRentalTimes();
+    calculate();
   }
   const RENTAL_CAPTCHA_TOKEN_TTL = 240000;
   const RENTAL_CAPTCHA_STEPUP_WINDOW = 15 * 60 * 1000;
@@ -528,8 +537,8 @@
       return false;
     }
   }
-  function rentalCalendarDays(startValue, endValue) {
-    return Math.max(1, Math.ceil((endValue.getTime() - startValue.getTime()) / 86400000));
+  function rentalBillableDays(startValue, endValue) {
+    return Math.max(1, Math.ceil(((endValue.getTime() - startValue.getTime()) - rentalBillingGraceHours * 3600000) / 86400000));
   }
   function calculate() {
     const product = selectedProduct();
@@ -574,7 +583,7 @@
     }
     const startDate = new Date(start.value), endDate = new Date(end.value);
     const days = Number.isFinite(startDate.getTime()) && Number.isFinite(endDate.getTime()) && endDate > startDate
-      ? rentalCalendarDays(startDate, endDate)
+      ? rentalBillableDays(startDate, endDate)
       : 0;
     if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dni" : last === 1 ? "dzień" : "dni"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
     const dailyPrice = Number(product.daily_price);

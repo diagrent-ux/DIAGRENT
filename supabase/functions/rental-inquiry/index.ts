@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
-import { rentalCalendarDays } from "../_shared/rental-duration.ts";
+import { getRentalBillingGraceHours, rentalBillableDays } from "../_shared/rental-duration.ts";
 
 // Supabase Edge Runtime exposes this global; declare its narrow type for Deno checks.
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
     };
     const pickupDay = weekdayNumber(startAt), returnDay = weekdayNumber(endAt);
     const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    const billingGraceHours = await getRentalBillingGraceHours(supabase);
     const { data: minimumLeadHours, error: leadHoursError } = await supabase.rpc("get_public_rental_minimum_lead_hours");
     if (leadHoursError) throw leadHoursError;
     const leadHours = Number(minimumLeadHours ?? 2);
@@ -137,7 +138,7 @@ Deno.serve(async (req) => {
         unavailable_until: unavailableUntil
       }, 409);
     }
-    const rentalDays = rentalCalendarDays(startAt, endAt);
+    const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours);
     const baseDailyPrice = Number(product.daily_price);
     const undiscountedTotal = Number((rentalDays * baseDailyPrice).toFixed(2));
     let totalPrice = 0;

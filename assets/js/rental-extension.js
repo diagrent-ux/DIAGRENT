@@ -78,6 +78,7 @@
     return date.getUTCFullYear() + "-" + pad(date.getUTCMonth() + 1) + "-" + pad(date.getUTCDate());
   };
   const rentalDays = (start, end) => Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
+  const rentalBillableDays = (start, end, graceHours = 2) => Math.max(1, Math.ceil(((end.getTime() - start.getTime()) - Number(graceHours) * 3600000) / 86400000));
   const dayLabel = (days) => {
     const value = Number(days);
     const lastTwo = value % 100;
@@ -542,7 +543,7 @@
       updateComparison();
       return;
     }
-    const newDays = rentalDays(new Date(rental.start_at), end);
+    const newDays = Math.max(Number(rental.rental_days), rentalBillableDays(new Date(rental.start_at), end, Number(rental.billing_grace_hours ?? 2)));
     const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
     const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
     setText("ext-additional-price", money(extra));
@@ -604,7 +605,7 @@
         $("ext-form").classList.add("hidden");
         setText("ext-pending", "Twoja prośba oczekuje na decyzję DIAGRENT. Nie wysyłaj kolejnej — otrzymasz e-mail po jej rozpatrzeniu.");
         const end = new Date(latestRequest.requested_end_at);
-        updateComparison(end, Number(latestRequest.proposed_total_price), rentalDays(new Date(rental.start_at), end));
+        updateComparison(end, Number(latestRequest.proposed_total_price), Math.max(Number(rental.rental_days), rentalBillableDays(new Date(rental.start_at), end, Number(rental.billing_grace_hours ?? 2))));
         setText("ext-additional-price", money(latestRequest.additional_price));
         setText("ext-price-detail", "Dopłata wskazana w oczekującej prośbie.");
       } else if (!requestWindowOpen()) {

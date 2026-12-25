@@ -756,6 +756,13 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="actions"><button class="btn" type="button" id="minimum-booking-lead-save">Zapisz wyprzedzenie</button></div>
 <p class="muted" id="minimum-booking-lead-status" role="status">Domyślnie wymagane są 2 godziny wyprzedzenia.</p>
 </div>
+<div class="card" id="rental-billing-grace-settings">
+<h3>Tolerancja przy naliczaniu kolejnej doby</h3>
+<p class="muted">Określ, o ile godzin po upływie pełnych 24 godzin wynajem nadal będzie liczony jako ta sama doba. Ustawienie działa dla każdej kolejnej doby, również przy przedłużeniach. Nie zmienia dostępności sprzętu ani blokowania dni w kalendarzu. Wartość 0 wyłącza tolerancję.</p>
+<div class="field" style="max-width:360px"><label for="rental-billing-grace-hours">Tolerancja (godziny)</label><input id="rental-billing-grace-hours" type="number" min="0" max="12" step="0.5" value="2"></div>
+<div class="actions"><button class="btn" type="button" id="rental-billing-grace-save">Zapisz tolerancję</button></div>
+<p class="muted" id="rental-billing-grace-status" role="status">Domyślnie 2 godziny po każdej pełnej dobie. Możliwa zmiana od 0 do 12 godzin.</p>
+</div>
 <div class="card" id="rental-vacation-settings">
 <h3>Urlop i blokada przyjmowania zapytań</h3>
 <p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
@@ -876,7 +883,7 @@ function fileStatus(id,message,state='info'){
  el.dataset.state=state;
 }
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadWeeklyRentalHours();await loadMinimumBookingLeadHours();await loadEmailAdminData();await loadRetentionPreview();}
+async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadWeeklyRentalHours();await loadMinimumBookingLeadHours();await loadRentalBillingGraceHours();await loadEmailAdminData();await loadRetentionPreview();}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
@@ -1118,6 +1125,37 @@ $('weekly-hours-rows')?.addEventListener('change',event=>{
  const to=$('weekly-hours-rows').querySelector('[data-weekday-end="'+day+'"]');
  if(from)from.disabled=!checkbox.checked;if(to)to.disabled=!checkbox.checked;
 });
+async function loadRentalBillingGraceHours(){
+ const status=$('rental-billing-grace-status'),input=$('rental-billing-grace-hours');if(!status||!input)return;
+ status.textContent='Wczytywanie ustawienia…';
+ try{
+  const {data,error}=await db.from('lessor_settings').select('billing_grace_hours').eq('id',1).maybeSingle();
+  if(error)throw error;
+  const value=Number(data?.billing_grace_hours??2);
+  if(!Number.isFinite(value)||value<0||value>12||Math.round(value*2)!==value*2)throw new Error('Nieprawidłowa wartość w bazie danych.');
+  input.value=String(value);
+  status.textContent='Aktualne ustawienie: '+value+' godz. tolerancji po każdej pełnej dobie.';
+ }catch(error){status.textContent='Nie udało się wczytać ustawienia: '+(error?.message||String(error));}
+}
+async function saveRentalBillingGraceHours(){
+ const status=$('rental-billing-grace-status'),input=$('rental-billing-grace-hours'),button=$('rental-billing-grace-save');if(!status||!input||!button)return;
+ const value=Number(input.value);
+ if(input.value.trim()===''||!Number.isFinite(value)||value<0||value>12||Math.round(value*2)!==value*2){
+  status.textContent='Podaj wartość od 0 do 12 godzin, z dokładnością do 0,5 godziny.';return;
+ }
+ button.disabled=true;status.textContent='Zapisywanie…';
+ try{
+  const {data,error}=await db.from('lessor_settings').update({billing_grace_hours:value,updated_at:new Date().toISOString()}).eq('id',1).select('id').maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error('Nie znaleziono zapisanych danych wynajmującego. Zapisz najpierw dane w ustawieniach.');
+  status.textContent=value===0
+   ?'Zapisano. Wyłączono tolerancję — kolejna doba będzie naliczana po każdych rozpoczętych 24 godzinach.'
+   :'Zapisano. Dodatkowe '+value+' godz. po każdej pełnej dobie nie zwiększa liczby płatnych dób.';
+ }catch(error){status.textContent='Nie udało się zapisać ustawienia: '+(error?.message||String(error));}
+ finally{button.disabled=false;}
+}
+$('rental-billing-grace-save')?.addEventListener('click',saveRentalBillingGraceHours);
+
 async function loadMinimumBookingLeadHours(){
  const status=$('minimum-booking-lead-status'),input=$('minimum-booking-lead-hours');if(!status||!input)return;
  status.textContent='Wczytywanie ustawienia…';
@@ -2122,11 +2160,11 @@ const {data:{session}}=await db.auth.getSession();if(session?.user){try{await en
 })();
 </script>
 <script src="../assets/js/admin-categories.js?v=20261223-1"></script>
-<script src="../assets/js/admin-workflow.js?v=20261225-unavailable-label1"></script>
+<script src="../assets/js/admin-workflow.js?v=20261225-billing-grace1"></script>
 <script src="../assets/js/admin-documents.js?v=20261223-pickup-location1"></script>
 <script src="../assets/js/admin-demand.js?v=20261223-1"></script>
 <script src="../assets/js/admin-extensions.js?v=20261223-1"></script>
-<script src="../assets/js/admin-rental-extension.js?v=20261223-1"></script>
+<script src="../assets/js/admin-rental-extension.js?v=20261225-billing-grace1"></script>
 <script src="../assets/js/admin-resources.js?v=20261223-4"></script>
 <script src="../assets/js/admin-vacation-notice.js?v=20261223-1"></script>
 <script id="admin-responsive-table-labels">

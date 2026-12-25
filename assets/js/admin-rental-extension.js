@@ -57,6 +57,7 @@
   });
   const toLocalIso = (key, time) => new Date(key + "T" + time + ":00").toISOString();
   const dayCount = (start, end) => Math.max(1, Math.ceil((new Date(end).getTime() - new Date(start).getTime()) / 86400000));
+  const billableDayCount = (start, end) => Math.max(1, Math.ceil(((new Date(end).getTime() - new Date(start).getTime()) - Number(activeRental?.billing_grace_hours ?? 2) * 3600000) / 86400000));
   const dayLabel = (days) => {
     const value = Number(days);
     const lastTwo = value % 100;
@@ -292,7 +293,7 @@
       return;
     }
     const requestedIso = toLocalIso(pickedDate, pickedTime);
-    const newDays = dayCount(activeRental.start_at, requestedIso);
+    const newDays = Math.max(Number(activeRental.rental_days), billableDayCount(activeRental.start_at, requestedIso));
     const additional = calculateAdditionalPrice(Number(activeRental.rental_days), newDays);
     const proposedTotal = Math.round((Number(activeRental.total_price) + additional + Number.EPSILON) * 100) / 100;
     const extraDays = Math.max(0, newDays - Number(activeRental.rental_days));

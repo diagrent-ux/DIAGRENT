@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv } from "../_shared/http.ts";
-import { rentalCalendarDays } from "../_shared/rental-duration.ts";
+import { getRentalBillingGraceHours, rentalBillableDays, rentalCalendarDays } from "../_shared/rental-duration.ts";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 
 type ProductPricing = {
@@ -116,6 +116,7 @@ Deno.serve(async (req) => {
     const productRelation = rental.products as ProductPricing[] | ProductPricing | null;
     const product = Array.isArray(productRelation) ? (productRelation[0] ?? null) : productRelation;
     if (!product) return json({ error: "Nie udało się odczytać danych wynajmowanego sprzętu." }, 409);
+    const billingGraceHours = await getRentalBillingGraceHours(admin);
 
     if (action === "load") {
       if (rental.status !== "confirmed") {
@@ -136,6 +137,7 @@ Deno.serve(async (req) => {
           start_at: rental.start_at,
           end_at: rental.end_at,
           rental_days: Number(rental.rental_days),
+          billing_grace_hours: billingGraceHours,
           daily_price: Number(rental.daily_price),
           total_price: Number(rental.total_price),
           coupon_discount_percent: rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent),
@@ -207,7 +209,7 @@ Deno.serve(async (req) => {
     }
 
     const currentDays = Number(rental.rental_days);
-    const newDays = rentalCalendarDays(new Date(rental.start_at), requestedEndAt);
+    const newDays = Math.max(currentDays, rentalBillableDays(new Date(rental.start_at), requestedEndAt, billingGraceHours));
     const additionalPrice = calculateAdditionalPrice(
       currentDays,
       newDays,
