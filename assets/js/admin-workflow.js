@@ -113,7 +113,7 @@ function availabilityHtml(x){
  if(d.booked.length)rows.push('<span>Potwierdzony wynajem: '+d.booked.map(r=>fmt(r.start_at)+' – '+fmt(r.end_at)).join(', ')+'</span>');
  if(d.blocked.length)rows.push('<span>Blokada kalendarza'+(d.blocked[0].reason?': '+esc(d.blocked[0].reason):'')+'</span>');
  if(d.pendingOther.length)rows.push('<span class="wf-avail-warn">Inne oczekujące zgłoszenie w tym terminie — wymaga weryfikacji.</span>');
- if(d.nextDate)rows.push('<span>Najbliższy kolejny termin: <b>'+fmt(d.nextDate)+'</b>'+(d.next?.status==='pending'?' (oczekujące zgłoszenie)':'')+'</span>');
+ if(d.nextDate)rows.push('<span>Najbliższy termin niedostępności: <b>'+fmt(d.nextDate)+'</b>'+(d.next?.status==='pending'?' (oczekujące zgłoszenie)':'')+'</span>');
  else rows.push('<span>Brak kolejnego zaplanowanego wynajmu.</span>');
  return rows.join('<br>');
 }
