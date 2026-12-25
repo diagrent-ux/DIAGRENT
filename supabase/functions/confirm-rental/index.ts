@@ -54,7 +54,17 @@ Deno.serve(async (req) => {
       const expectedStatus=status==="rejected"?"pending":"confirmed";
       const {data:updated,error:updateError}=await admin.from("rental_inquiries").update({status}).eq("id",inquiry_id).eq("status",expectedStatus).select("id");
       if(updateError)throw updateError;
-      if(!updated?.length)return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
+      if(!updated?.length){
+        // A cancellation can be retried safely if the first request changed the
+        // status but its HTTP response never reached the browser.
+        if(status!=="cancelled")return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
+        const {data:latestStatus,error:latestStatusError}=await admin.from("rental_inquiries").select("status").eq("id",inquiry_id).maybeSingle();
+        if(latestStatusError)throw latestStatusError;
+        if(latestStatus?.status!=="cancelled")return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
+        console.info(JSON.stringify({event:"RENTAL_CANCELLATION_ALREADY_APPLIED",inquiry_id}));
+      }else if(status==="cancelled"){
+        console.info(JSON.stringify({event:"RENTAL_CANCELLATION_APPLIED",inquiry_id}));
+      }
     }
     if(status==="confirmed"||status==="completed"||status==="rejected"||status==="cancelled"){
       const code=status==="confirmed"?"confirmation":status==="completed"?"completion":status==="cancelled"?"cancellation":"rejection";
