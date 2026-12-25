@@ -129,14 +129,18 @@
   function calculateAdditionalPrice(currentDays, newDays) {
     let total = 0;
     const couponPercent = Number(activeRental.coupon_discount_percent || 0);
+    const startParts = warsawParts(activeRental.start_at).date.split("-").map(Number);
     for (let day = currentDays + 1; day <= newDays; day++) {
+      const date = new Date(Date.UTC(startParts[0], startParts[1]-1, startParts[2]+day-1));
+      const weekday = date.getUTCDay() || 7;
+      const rate = Number(activeRental.weekday_prices?.[String(weekday)] ?? activeRental.daily_price);
       const discount = couponPercent > 0
         ? couponPercent
         : day === 1 ? 0
           : day === 2 ? Number(activeRental.day2_discount_percent ?? 10)
           : day === 3 ? Number(activeRental.day3_discount_percent ?? 20)
           : Number(activeRental.day4plus_discount_percent ?? 30);
-      total += Number(activeRental.daily_price) * (1 - discount / 100);
+      total += rate * (1 - discount / 100);
     }
     return Math.round((total + Number.EPSILON) * 100) / 100;
   }
