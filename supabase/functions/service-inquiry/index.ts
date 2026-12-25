@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
-import { renderDiagrentEmail } from "../_shared/rental-emails.ts";
+import { corsHeaders, json, requiredEnv, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
+import { renderDiagrentEmail, sendEmailWithLessorBcc } from "../_shared/rental-emails.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     const {data:inquiry,error:insertError}=await supabase.from("service_inquiries").insert({service_id:service?.id??null,first_name:firstName,last_name:lastName,phone,email,property_address:propertyAddress,building_type:buildingType,preferred_date:preferredDate,description,attachment_paths:attachmentPaths,status:"new",notification_status:"pending"}).select("id").single();if(insertError||!inquiry){if(attachmentPaths.length){const {error:cleanupError}=await supabase.storage.from("service-attachments").remove(attachmentPaths);if(cleanupError)console.error("Could not clean up orphaned service attachments:",cleanupError);}throw insertError??new Error("Service inquiry was not created");}
     let notificationStatus="sent";let notificationError:string|null=null;
     try {
-      await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL")??"diagrent@gmail.com","Nowe zgłoszenie usługi – DIAGRENT",renderDiagrentEmail("Nowe zgłoszenie usługi", `<p><b>Usługa:</b> ${escapeHtml(service?.name??"Pomiary termowizyjne")}</p><p><b>Klient:</b> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p><b>Telefon:</b> ${escapeHtml(phone)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Adres nieruchomości:</b> ${escapeHtml(propertyAddress)}</p><p><b>Rodzaj budynku:</b> ${escapeHtml(buildingType)}</p><p><b>Preferowany termin:</b> ${escapeHtml(preferredDate)}</p><p><b>Opis:</b><br>${escapeHtml(description).replace(/\\n/g,"<br>")}</p><p><b>Liczba załączników:</b> ${attachmentPaths.length}</p>`));
+      await sendEmailWithLessorBcc(supabase,Deno.env.get("ADMIN_NOTIFICATION_EMAIL")??"diagrent@gmail.com","Nowe zgłoszenie usługi – DIAGRENT",renderDiagrentEmail("Nowe zgłoszenie usługi", `<p><b>Usługa:</b> ${escapeHtml(service?.name??"Pomiary termowizyjne")}</p><p><b>Klient:</b> ${escapeHtml(firstName)} ${escapeHtml(lastName)}</p><p><b>Telefon:</b> ${escapeHtml(phone)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Adres nieruchomości:</b> ${escapeHtml(propertyAddress)}</p><p><b>Rodzaj budynku:</b> ${escapeHtml(buildingType)}</p><p><b>Preferowany termin:</b> ${escapeHtml(preferredDate)}</p><p><b>Opis:</b><br>${escapeHtml(description).replace(/\\n/g,"<br>")}</p><p><b>Liczba załączników:</b> ${attachmentPaths.length}</p>`));
     } catch(mailError) {
       notificationStatus="failed";
       notificationError=mailError instanceof Error?mailError.message.slice(0,1000):"Unknown email error";
