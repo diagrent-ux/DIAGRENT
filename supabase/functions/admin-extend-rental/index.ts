@@ -21,6 +21,7 @@ function calculateAdditionalPrice(
   dailyPrice: number,
   product: ProductPricing,
   couponDiscountPercent: number | null,
+  startAt: Date,
 ): number {
   let total = 0;
   const startParts = new Intl.DateTimeFormat("en-CA", { timeZone:"Europe/Warsaw", year:"numeric", month:"2-digit", day:"2-digit" }).formatToParts(startAt);
@@ -224,6 +225,7 @@ Deno.serve(async (req) => {
       Number(rental.daily_price),
       product,
       rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent),
+      new Date(rental.start_at),
     );
     const proposedTotal = roundMoney(Number(rental.total_price) + additionalPrice);
 
