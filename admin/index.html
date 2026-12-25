@@ -2182,7 +2182,7 @@ async function saveRentalPdf(meta,element){
   if(!htmlSource)throw new Error('Nie udało się odczytać źródłowego HTML dokumentu.');
   const htmlPath=meta.inquiryId+'/'+meta.documentType+'/'+safeNumber+'/v'+version+'-'+uniqueSuffix+'.html';
   const htmlBlob=new Blob(['<!doctype html>\n',htmlSource],{type:'text/html;charset=utf-8'});
-  const {error:htmlUploadError}=await db.storage.from('rental-documents').upload(htmlPath,htmlBlob,{contentType:'text/html; charset=utf-8',upsert:false});
+  const {error:htmlUploadError}=await db.storage.from('rental-documents').upload(htmlPath,htmlBlob,{contentType:'text/html',upsert:false});
   if(htmlUploadError)throw htmlUploadError;
   uploadedHtmlPath=htmlPath;
   const row={inquiry_id:meta.inquiryId,document_type:meta.documentType,document_number:String(meta.documentNumber||''),version,storage_path:path,html_storage_path:htmlPath,file_name:(meta.documentType==='contract'?'Umowa ':'Protokół ')+safeNumber+' — wersja '+version+'.pdf',created_by:user.id};
