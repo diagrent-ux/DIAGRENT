@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, enforceRateLimit } from "../_shared/http.ts";
-import { getRentalBillingGraceHours, rentalBillableDays, rentalCalendarDays } from "../_shared/rental-duration.ts";
+import { calculateRentalAdditionalPrice, getRentalBillingGraceHours, rentalBillableDays, rentalCalendarDays } from "../_shared/rental-duration.ts";
 import { canRequestRentalExtension, getRentalExtensionRequestDeadline } from "../_shared/rental-extension-window.ts";
 
 type ProductPricing = {
@@ -8,6 +8,7 @@ type ProductPricing = {
   day2_discount_percent: number;
   day3_discount_percent: number;
   day4plus_discount_percent: number;
+  weekday_prices: Record<string, number | null> | null;
 };
 
 function hex(bytes: Uint8Array): string {
@@ -23,27 +24,6 @@ function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-function calculateAdditionalPrice(
-  currentDays: number,
-  newDays: number,
-  dailyPrice: number,
-  product: ProductPricing,
-  couponDiscountPercent: number | null,
-): number {
-  let total = 0;
-  for (let day = currentDays + 1; day <= newDays; day++) {
-    // When the original booking has a promo code, apply that full coupon
-    // to added days and do not stack the long-rental tier discount.
-    const discount = couponDiscountPercent && couponDiscountPercent > 0
-      ? couponDiscountPercent
-      : day === 1 ? 0
-        : day === 2 ? Number(product.day2_discount_percent ?? 10)
-        : day === 3 ? Number(product.day3_discount_percent ?? 20)
-        : Number(product.day4plus_discount_percent ?? 30);
-    total += dailyPrice * (1 - discount / 100);
-  }
-  return roundMoney(total);
-}
 
 function localWeekdayAndMinutes(value: Date): { weekday: number; minutes: number } {
   const weekdayText = new Intl.DateTimeFormat("en-US", {
@@ -105,7 +85,7 @@ Deno.serve(async (req) => {
 
     const { data: rental, error: rentalError } = await admin
       .from("rental_inquiries")
-      .select("id,product_id,first_name,last_name,email,start_at,end_at,rental_days,daily_price,total_price,status,coupon_discount_percent,products(name,day2_discount_percent,day3_discount_percent,day4plus_discount_percent)")
+      .select("id,product_id,first_name,last_name,email,start_at,end_at,rental_days,daily_price,total_price,status,coupon_discount_percent,products(name,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices)")
       .eq("id", link.rental_id)
       .maybeSingle();
     if (rentalError) throw rentalError;
@@ -153,6 +133,7 @@ Deno.serve(async (req) => {
         day2_discount_percent: Number(product.day2_discount_percent ?? 10),
         day3_discount_percent: Number(product.day3_discount_percent ?? 20),
         day4plus_discount_percent: Number(product.day4plus_discount_percent ?? 30),
+        weekday_prices: product.weekday_prices || {},
       },
       latest_request: latestRequest,
       pending: latestRequest?.status === "pending",
@@ -216,13 +197,19 @@ Deno.serve(async (req) => {
     const newDays = Math.max(currentDays, rentalBillableDays(new Date(rental.start_at), requestedEndAt, billingGraceHours));
     // Keep the already agreed rental price intact. Charge only the extra billed days,
     // using the same declining daily discounts as the normal rental price list.
-    const additionalPrice = calculateAdditionalPrice(
+    const additionalPrice = calculateRentalAdditionalPrice(
+      new Date(rental.start_at),
       currentDays,
       newDays,
       Number(rental.daily_price),
-      product,
+      product.weekday_prices || {},
+      {
+        day2: product.day2_discount_percent,
+        day3: product.day3_discount_percent,
+        day4plus: product.day4plus_discount_percent,
+      },
       rental.coupon_discount_percent === null ? null : Number(rental.coupon_discount_percent),
-    );
+    ).total;
     const proposedTotal = roundMoney(Number(rental.total_price) + additionalPrice);
 
     // Re-check immediately before inserting: availability checks may take long enough

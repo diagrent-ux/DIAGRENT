@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { rentalBillableDays, rentalCalendarDays } from "./rental-duration.ts";
+import { calculateRentalAdditionalPrice, calculateRentalPrice, rentalBillableDays, rentalCalendarDays } from "./rental-duration.ts";
 
 Deno.test("elapsed-time limit counts a duration over 24 hours as two started days", () => {
   assertEquals(rentalCalendarDays(new Date("2026-12-20T13:36:00.000Z"), new Date("2026-12-21T22:59:00.000Z")), 2);
@@ -84,4 +84,59 @@ Deno.test("when the next day is closed, the first available return day is used o
   const start = new Date("2026-12-27T12:00:00.000Z"); // Sunday 13:00
   assertEquals(rentalBillableDays(start, new Date("2026-12-29T18:30:00.000Z"), 2, weeklyHours), 1); // Tuesday 19:30
   assertEquals(rentalBillableDays(start, new Date("2026-12-30T18:30:00.000Z"), 2, weeklyHours), 2); // Wednesday 19:30
+});
+
+
+Deno.test("weekday rental prices are applied to each calendar date in Warsaw", () => {
+  const result = calculateRentalPrice(
+    new Date("2026-12-25T09:00:00.000Z"), // Friday 10:00 in Warsaw
+    3,
+    100,
+    { "6": 200, "7": 300 },
+    { day2: 10, day3: 20 },
+  );
+  assertEquals(result.dailyRates, [100, 200, 300]);
+  assertEquals(result.total, 100 + 180 + 240);
+});
+
+Deno.test("extension pricing uses weekday prices and existing rental-day discount tiers", () => {
+  const result = calculateRentalAdditionalPrice(
+    new Date("2026-12-25T09:00:00.000Z"), // Friday 10:00 in Warsaw
+    1,
+    4,
+    100,
+    { "6": 200, "7": 300, "1": 400 },
+    { day2: 10, day3: 20, day4plus: 30 },
+  );
+  assertEquals(result.dailyRates, [200, 300, 400]);
+  assertEquals(result.undiscounted, 900);
+  assertEquals(result.total, 700);
+});
+
+Deno.test("extension coupon replaces tier discounts and applies to weekday-specific rates", () => {
+  const result = calculateRentalAdditionalPrice(
+    new Date("2026-12-25T09:00:00.000Z"), // Friday 10:00 in Warsaw
+    1,
+    4,
+    100,
+    { "6": 200, "7": 300, "1": 400 },
+    { day2: 10, day3: 20, day4plus: 30 },
+    10,
+  );
+  assertEquals(result.dailyRates, [200, 300, 400]);
+  assertEquals(result.undiscounted, 900);
+  assertEquals(result.total, 810);
+});
+
+Deno.test("empty weekday prices fall back to the product base price for extension days", () => {
+  const result = calculateRentalAdditionalPrice(
+    new Date("2026-12-25T09:00:00.000Z"),
+    1,
+    3,
+    125,
+    {},
+    { day2: 10, day3: 20 },
+  );
+  assertEquals(result.dailyRates, [125, 125]);
+  assertEquals(result.total, 125 * 0.9 + 125 * 0.8);
 });

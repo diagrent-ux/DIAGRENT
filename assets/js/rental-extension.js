@@ -88,21 +88,33 @@
     if (last >= 2 && last <= 4) return value + " doby";
     return value + " dób";
   };
-  const calculateAdditionalPrice = (currentDays, newDays) => {
+  const calculateAdditionalPricing = (currentDays, newDays) => {
     let total = 0;
+    let undiscounted = 0;
     const couponPercent = Number(rental.coupon_discount_percent || 0);
+    const startDate = warsawParts(rental.start_at)?.date;
+    if (!startDate) throw new Error("Nie udało się ustalić daty rozpoczęcia wynajmu.");
     for (let day = currentDays + 1; day <= newDays; day++) {
-      // A promo code replaces the long-rental discount for added days;
-      // discounts are not stacked.
+      const key = addDaysToKey(startDate, day - 1);
+      const [year, month, dayOfMonth] = key.split("-").map(Number);
+      const weekday = new Date(Date.UTC(year, month - 1, dayOfMonth)).getUTCDay() || 7;
+      const rate = Number(rental.weekday_prices?.[String(weekday)] ?? rental.daily_price);
+      if (!Number.isFinite(rate) || rate < 0) throw new Error("Nieprawidłowa cena wynajmu dla dnia tygodnia.");
+      undiscounted += rate;
+      // A coupon replaces the long-rental tier discount; it is applied to the
+      // weekday-specific rate for the added day.
       const discount = couponPercent > 0
         ? couponPercent
         : day === 1 ? 0
           : day === 2 ? Number(rental.day2_discount_percent ?? 10)
           : day === 3 ? Number(rental.day3_discount_percent ?? 20)
           : Number(rental.day4plus_discount_percent ?? 30);
-      total += Number(rental.daily_price) * (1 - discount / 100);
+      total += rate * (1 - discount / 100);
     }
-    return Math.round((total + Number.EPSILON) * 100) / 100;
+    return {
+      total: Math.round((total + Number.EPSILON) * 100) / 100,
+      undiscounted: Math.round((undiscounted + Number.EPSILON) * 100) / 100,
+    };
   };
 
   function getDb() {
@@ -544,20 +556,21 @@
       return;
     }
     const newDays = Math.max(Number(rental.rental_days), rentalBillableDays(new Date(rental.start_at), end, Number(rental.billing_grace_hours ?? 2)));
-    const extra = Math.max(0, calculateAdditionalPrice(Number(rental.rental_days), newDays));
+    const extensionPricing = calculateAdditionalPricing(Number(rental.rental_days), newDays);
+    const extra = Math.max(0, extensionPricing.total);
     const newTotal = Math.round((Number(rental.total_price) + extra + Number.EPSILON) * 100) / 100;
     setText("ext-additional-price", money(extra));
     const couponPercent = Number(rental.coupon_discount_percent || 0);
     if (couponPercent > 0) {
       const addedRentalDays = Math.max(0, newDays - Number(rental.rental_days));
       const couponSavings = Math.round(
-        Number(rental.daily_price) * addedRentalDays * couponPercent / 100 * 100
+        extensionPricing.undiscounted * couponPercent / 100 * 100
       ) / 100;
       setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
         ". Dzięki kodowi rabatowemu z pierwotnego zamówienia oszczędzasz " + money(couponSavings) + " na przedłużeniu.");
     } else {
       const addedRentalDays = Math.max(0, newDays - Number(rental.rental_days));
-      const extensionDiscount = Math.max(0, Number(rental.daily_price) * addedRentalDays - extra);
+      const extensionDiscount = Math.max(0, extensionPricing.undiscounted - extra);
       setText("ext-price-detail", "Szacunkowa łączna cena po przedłużeniu: " + money(newTotal) +
         ". Oszczędzasz " + money(extensionDiscount) + " dzięki rabatowi za dłuższy najem.");
     }
