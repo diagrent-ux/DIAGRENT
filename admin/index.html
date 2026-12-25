@@ -2181,7 +2181,7 @@ async function saveRentalPdf(meta,element){
   const htmlSource=meta.windowRef?.document?.documentElement?.outerHTML;
   if(!htmlSource)throw new Error('Nie udało się odczytać źródłowego HTML dokumentu.');
   const htmlPath=meta.inquiryId+'/'+meta.documentType+'/'+safeNumber+'/v'+version+'-'+uniqueSuffix+'.html';
-  const htmlBlob=new Blob(['<!doctype html>\\n',htmlSource],{type:'text/html;charset=utf-8'});
+  const htmlBlob=new Blob(['<!doctype html>\n',htmlSource],{type:'text/html;charset=utf-8'});
   const {error:htmlUploadError}=await db.storage.from('rental-documents').upload(htmlPath,htmlBlob,{contentType:'text/html; charset=utf-8',upsert:false});
   if(htmlUploadError)throw htmlUploadError;
   uploadedHtmlPath=htmlPath;
