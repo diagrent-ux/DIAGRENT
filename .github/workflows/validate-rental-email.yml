@@ -68,7 +68,7 @@ jobs:
           PY
       - name: Test rental email functions
         run: |
-          deno test --allow-env --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org \
+          deno test --allow-env --allow-net=raw.githubusercontent.com,pdf-lib.js.org,registry.npmjs.org,deno.land \
             supabase/functions/_shared/http.test.ts \
             supabase/functions/_shared/rental-documents-pdf.test.ts \
             supabase/functions/_shared/rental-emails.test.ts \
