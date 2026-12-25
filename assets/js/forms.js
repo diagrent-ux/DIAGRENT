@@ -385,14 +385,14 @@
   };
   async function loadReferenceData() {
     try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; rentalCalendarPickers.forEach(picker => picker.refresh()); console.error("DIAGRENT weekly rental hours could not be loaded", error); }
-    let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("active", true).order("created_at", { ascending: true });
+    let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
     if (pe) {
       const fallback = await db.from("products").select("id,name,daily_price,deposit").eq("active", true).order("created_at", { ascending: true });
       p = fallback.data;
       pe = fallback.error;
     }
-    if (!pe) products = (p || []).map(item => ({ day2_discount_percent: 10, day3_discount_percent: 20, day4plus_discount_percent: 30, ...item }));
+    if (!pe) products = (p || []).map(item => ({ day2_discount_percent: 10, day3_discount_percent: 20, day4plus_discount_percent: 30, weekday_prices: {}, ...item }));
     if (productSelect) {
       productSelect.innerHTML = '<option value="">Wybierz produkt</option>' + products.map(item => '<option value="' + item.id + '">' + String(item.name).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</option>').join('');
       const requestedProductId = pendingRentalProductId || window.DIAGRENT_SELECTED_PRODUCT_ID;
@@ -668,16 +668,25 @@
       : 0;
     if (daysEl) { const lastTwo = days % 100; const last = days % 10; const unit = lastTwo >= 12 && lastTwo <= 14 ? "dni" : last === 1 ? "dzień" : "dni"; daysEl.textContent = days ? `${days} ${unit}` : "Sprawdź termin"; }
     const dailyPrice = Number(product.daily_price);
-    const undiscountedTotal = days * dailyPrice;
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone:"Europe/Warsaw", year:"numeric", month:"2-digit", day:"2-digit" }).formatToParts(startDate);
+    const part = type => parts.find(item => item.type === type)?.value || "";
+    const [year,month,dayOfMonth] = (part("year")+"-"+part("month")+"-"+part("day")).split("-").map(Number);
+    const rates = Array.from({length:days},(_,index)=>{
+      const dateKey = new Date(Date.UTC(year,month-1,dayOfMonth+index));
+      const weekday = dateKey.getUTCDay() || 7;
+      const rate = Number(product.weekday_prices?.[String(weekday)] ?? dailyPrice);
+      return Number.isFinite(rate) && rate >= 0 ? rate : dailyPrice;
+    });
+    const undiscountedTotal = rates.reduce((sum,rate)=>sum+rate,0);
     let total = 0;
     if (appliedCoupon) {
-      // Coupon replaces the multi-day discount: percentage is calculated from the full rental price.
       total = undiscountedTotal;
     } else {
-      for (let day = 1; day <= days; day++) {
-        const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
-        total += dailyPrice * (1 - discount / 100);
-      }
+      rates.forEach((rate,index)=>{
+        const day=index+1;
+        const discount=day===1?0:day===2?Number(product.day2_discount_percent??10):day===3?Number(product.day3_discount_percent??20):Number(product.day4plus_discount_percent??30);
+        total+=rate*(1-discount/100);
+      });
     }
     const savings = appliedCoupon ? 0 : Math.max(0, undiscountedTotal - total);
     const couponSavings = appliedCoupon ? Number((undiscountedTotal * appliedCoupon.discount_percent / 100).toFixed(2)) : 0;
@@ -700,7 +709,8 @@
         deposit: Number(catalogProduct.deposit || 0),
         day2_discount_percent: Number(catalogProduct.day2_discount_percent ?? 10),
         day3_discount_percent: Number(catalogProduct.day3_discount_percent ?? 20),
-        day4plus_discount_percent: Number(catalogProduct.day4plus_discount_percent ?? 30)
+        day4plus_discount_percent: Number(catalogProduct.day4plus_discount_percent ?? 30),
+        weekday_prices: catalogProduct.weekday_prices || {}
       };
     }
     window.DIAGRENT_SELECTED_PRODUCT_ID = id;
