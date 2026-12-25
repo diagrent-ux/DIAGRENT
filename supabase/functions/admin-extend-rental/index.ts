@@ -8,6 +8,7 @@ type ProductPricing = {
   day2_discount_percent: number | null;
   day3_discount_percent: number | null;
   day4plus_discount_percent: number | null;
+  weekday_prices: Record<string, number> | null;
 };
 
 function roundMoney(value: number): number {
@@ -22,14 +23,20 @@ function calculateAdditionalPrice(
   couponDiscountPercent: number | null,
 ): number {
   let total = 0;
+  const startParts = new Intl.DateTimeFormat("en-CA", { timeZone:"Europe/Warsaw", year:"numeric", month:"2-digit", day:"2-digit" }).formatToParts(startAt);
+  const part = (type:string) => startParts.find((item) => item.type === type)?.value || "";
+  const [year,month,dayOfMonth] = (part("year")+"-"+part("month")+"-"+part("day")).split("-").map(Number);
   for (let day = currentDays + 1; day <= newDays; day++) {
+    const date = new Date(Date.UTC(year,month-1,dayOfMonth+day-1));
+    const weekday = date.getUTCDay() || 7;
+    const rate = Number(product.weekday_prices?.[String(weekday)] ?? dailyPrice);
     const discount = couponDiscountPercent && couponDiscountPercent > 0
       ? couponDiscountPercent
       : day === 1 ? 0
         : day === 2 ? Number(product.day2_discount_percent ?? 10)
         : day === 3 ? Number(product.day3_discount_percent ?? 20)
         : Number(product.day4plus_discount_percent ?? 30);
-    total += dailyPrice * (1 - discount / 100);
+    total += rate * (1 - discount / 100);
   }
   return roundMoney(total);
 }
@@ -107,7 +114,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: rental, error: rentalError } = await admin.from("rental_inquiries")
-      .select("id,product_id,first_name,last_name,email,start_at,end_at,rental_days,daily_price,total_price,status,coupon_discount_percent,products(name,day2_discount_percent,day3_discount_percent,day4plus_discount_percent)")
+      .select("id,product_id,first_name,last_name,email,start_at,end_at,rental_days,daily_price,total_price,status,coupon_discount_percent,products(name,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices)")
       .eq("id", rentalId)
       .maybeSingle();
     if (rentalError) throw rentalError;
@@ -148,6 +155,7 @@ Deno.serve(async (req) => {
           day2_discount_percent: Number(product.day2_discount_percent ?? 10),
           day3_discount_percent: Number(product.day3_discount_percent ?? 20),
           day4plus_discount_percent: Number(product.day4plus_discount_percent ?? 30),
+          weekday_prices: product.weekday_prices || {},
         },
       });
     }
