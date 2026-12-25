@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
 import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
-import { getRentalBillingGraceHours, rentalBillableDays } from "../_shared/rental-duration.ts";
+import { getRentalBillingGraceHours, rentalBillableDays, calculateRentalPrice } from "../_shared/rental-duration.ts";
 
 // Supabase Edge Runtime exposes this global; declare its narrow type for Deno checks.
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
 
     const [captchaValid, productResult] = await Promise.all([
       verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined),
-      supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent").eq("id", productId).maybeSingle()
+      supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices").eq("id", productId).maybeSingle()
     ]);
     if (!captchaValid) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const { data: product, error: productError } = productResult;
@@ -146,19 +146,13 @@ Deno.serve(async (req) => {
       }, 409);
     }
     const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours, hoursRows || []);
-    const baseDailyPrice = Number(product.daily_price);
-    const undiscountedTotal = Number((rentalDays * baseDailyPrice).toFixed(2));
-    let totalPrice = 0;
-    if (couponCode) {
-      // A coupon replaces the multi-day discount and applies to the full, undiscounted rental amount.
-      totalPrice = undiscountedTotal;
-    } else {
-      for (let day = 1; day <= rentalDays; day++) {
-        const discount = day === 1 ? 0 : day === 2 ? Number(product.day2_discount_percent ?? 10) : day === 3 ? Number(product.day3_discount_percent ?? 20) : Number(product.day4plus_discount_percent ?? 30);
-        totalPrice += baseDailyPrice * (1 - discount / 100);
-      }
-    }
-    totalPrice = Number(totalPrice.toFixed(2));
+    const pricing = calculateRentalPrice(
+      startAt, rentalDays, Number(product.daily_price), product.weekday_prices || {},
+      { day2: product.day2_discount_percent, day3: product.day3_discount_percent, day4plus: product.day4plus_discount_percent },
+      couponCode ? 0 : null,
+    );
+    const undiscountedTotal = pricing.undiscounted;
+    let totalPrice = pricing.total;
     const { data: defaultPickupLocation, error: pickupLocationError } = await supabase
       .from("pickup_locations").select("id,address")
       .eq("is_default", true).eq("active", true).maybeSingle();
@@ -182,7 +176,7 @@ Deno.serve(async (req) => {
       totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
     }
 
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending", notification_next_attempt_at: new Date(Date.now() + 15 * 60000).toISOString() }).select("id").single();
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, weekday_prices: product.weekday_prices || {}, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending", notification_next_attempt_at: new Date(Date.now() + 15 * 60000).toISOString() }).select("id").single();
     if (insertError?.code === "23505") {
       const { data: duplicateInquiry, error: duplicateError } = await supabase
         .from("rental_inquiries").select("id")
