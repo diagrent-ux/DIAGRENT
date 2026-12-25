@@ -772,10 +772,10 @@ td,th{border-bottom:1px solid #eee8e0}
 </div>
 <div class="card" id="rental-billing-grace-settings">
 <h3>Tolerancja przy naliczaniu kolejnej doby</h3>
-<p class="muted">Określ, o ile godzin po upływie pełnych 24 godzin wynajem nadal będzie liczony jako ta sama doba. Ustawienie działa dla każdej kolejnej doby, również przy przedłużeniach. Nie zmienia dostępności sprzętu ani blokowania dni w kalendarzu. Wartość 0 wyłącza tolerancję.</p>
+<p class="muted">Określ dodatkowy czas po granicy rozliczeniowej. Przy wyznaczaniu granicy system uwzględnia najwcześniejszą godzinę przyjmowania zwrotów w danym dniu — nie naliczy kolejnej doby, zanim klient będzie mógł oddać sprzęt. Podstawowa granica nie może być wcześniejsza niż 24 godziny od odbioru. Ustawienie działa dla każdej kolejnej doby, również przy przedłużeniach. Nie zmienia godzin dostępności ani blokad kalendarza. Wartość 0 wyłącza dodatkowy czas.</p>
 <div class="field" style="max-width:360px"><label for="rental-billing-grace-hours">Tolerancja (godziny)</label><input id="rental-billing-grace-hours" type="number" min="0" max="12" step="0.5" value="2"></div>
 <div class="actions"><button class="btn" type="button" id="rental-billing-grace-save">Zapisz tolerancję</button></div>
-<p class="muted" id="rental-billing-grace-status" role="status">Domyślnie 2 godziny po każdej pełnej dobie. Możliwa zmiana od 0 do 12 godzin.</p>
+<p class="muted" id="rental-billing-grace-status" role="status">Domyślnie 2 godziny po granicy uwzględniającej harmonogram zwrotów. Możliwa zmiana od 0 do 12 godzin.</p>
 </div>
 <div class="card" id="rental-vacation-settings">
 <h3>Urlop i blokada przyjmowania zapytań</h3>
@@ -1148,7 +1148,7 @@ async function loadRentalBillingGraceHours(){
   const value=Number(data?.billing_grace_hours??2);
   if(!Number.isFinite(value)||value<0||value>12||Math.round(value*2)!==value*2)throw new Error('Nieprawidłowa wartość w bazie danych.');
   input.value=String(value);
-  status.textContent='Aktualne ustawienie: '+value+' godz. tolerancji po każdej pełnej dobie.';
+  status.textContent='Aktualne ustawienie: '+value+' godz. dodatkowego czasu po granicy uwzględniającej harmonogram zwrotów.';
  }catch(error){status.textContent='Nie udało się wczytać ustawienia: '+(error?.message||String(error));}
 }
 async function saveRentalBillingGraceHours(){
@@ -1163,8 +1163,8 @@ async function saveRentalBillingGraceHours(){
   if(error)throw error;
   if(!data)throw new Error('Nie znaleziono zapisanych danych wynajmującego. Zapisz najpierw dane w ustawieniach.');
   status.textContent=value===0
-   ?'Zapisano. Wyłączono tolerancję — kolejna doba będzie naliczana po każdych rozpoczętych 24 godzinach.'
-   :'Zapisano. Dodatkowe '+value+' godz. po każdej pełnej dobie nie zwiększa liczby płatnych dób.';
+   ?'Zapisano. Wyłączono dodatkowy czas po granicy uwzględniającej harmonogram zwrotów.'
+   :'Zapisano. Dodatkowe '+value+' godz. po granicy uwzględniającej harmonogram zwrotów nie zwiększa liczby płatnych dób.';
  }catch(error){status.textContent='Nie udało się zapisać ustawienia: '+(error?.message||String(error));}
  finally{button.disabled=false;}
 }
