@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
-import { renderDiagrentEmail, sendEmailWithLessorBcc } from "../_shared/rental-emails.ts";
+import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
+import { renderDiagrentEmail } from "../_shared/rental-emails.ts";
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
       "Nowa propozycja sprzętu",
       `<p><b>Imię:</b> ${escapeHtml(name)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Proponowany sprzęt:</b> ${escapeHtml(equipment)}</p><p><b>Dodatkowe informacje:</b><br>${escapeHtml(details || "Brak").replace(/\\n/g, "<br>")}</p>`
     );
-    const notificationTask = sendEmailWithLessorBcc(supabase,
+    const notificationTask = sendEmail(
       Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
       "Nowa propozycja sprzętu – DIAGRENT",
       emailHtml
