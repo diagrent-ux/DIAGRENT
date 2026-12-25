@@ -2,6 +2,132 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, validEmail } from "../_shared/http.ts";
 import { rentalCalendarDays } from "../_shared/rental-duration.ts";
 
+const BUSINESS_TIME_ZONE = "Europe/Warsaw";
+
+function businessDateKey(value: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function addDaysToDateKey(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+function businessDayRange(dateKey: string): { start: string; end: string } {
+  const startOfDay = (key: string): string => {
+    const [year, month, day] = key.split("-").map(Number);
+    const utcMidnight = Date.UTC(year, month - 1, day);
+    // Noon UTC always falls on the same local date in Europe/Warsaw.
+    const probe = new Date(utcMidnight + 12 * 60 * 60 * 1000);
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: BUSINESS_TIME_ZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(probe);
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    const representedAsUtc = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute),
+      Number(values.second),
+    );
+    const offsetMilliseconds = representedAsUtc - probe.getTime();
+    return new Date(utcMidnight - offsetMilliseconds).toISOString();
+  };
+
+  return {
+    start: startOfDay(dateKey),
+    end: startOfDay(addDaysToDateKey(dateKey, 1)),
+  };
+}
+
+async function getAvailabilityConflict(
+  admin: any,
+  productId: string,
+  startAt: Date,
+  endAt: Date,
+): Promise<{ code: string; message: string }> {
+  const pickupDay = businessDayRange(businessDateKey(startAt));
+  const returnDay = businessDayRange(businessDateKey(endAt));
+
+  const [rentals, productBlocks, pickupClosures, returnClosures] = await Promise.all([
+    admin.from("rental_inquiries")
+      .select("id")
+      .eq("product_id", productId)
+      .in("status", ["pending", "confirmed"])
+      .lt("start_at", returnDay.end)
+      .gte("end_at", pickupDay.start)
+      .limit(1)
+      .maybeSingle(),
+    admin.from("availability_blocks")
+      .select("id")
+      .eq("product_id", productId)
+      .lt("starts_at", returnDay.end)
+      .gt("ends_at", pickupDay.start)
+      .limit(1)
+      .maybeSingle(),
+    admin.from("availability_blocks")
+      .select("id")
+      .is("product_id", null)
+      .lt("starts_at", pickupDay.end)
+      .gt("ends_at", pickupDay.start)
+      .limit(1)
+      .maybeSingle(),
+    admin.from("availability_blocks")
+      .select("id")
+      .is("product_id", null)
+      .lt("starts_at", returnDay.end)
+      .gt("ends_at", returnDay.start)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  for (const result of [rentals, productBlocks, pickupClosures, returnClosures]) {
+    if (result.error) throw result.error;
+  }
+
+  if (rentals.data) {
+    return {
+      code: "RENTAL_ALREADY_RESERVED",
+      message: "Nie można dodać zamówienia. Ten produkt jest już zarezerwowany w wybranym terminie przez inne oczekujące lub potwierdzone zamówienie. Wybierz inny termin albo sprawdź Centrum obsługi.",
+    };
+  }
+
+  if (productBlocks.data) {
+    return {
+      code: "PRODUCT_BLOCKED",
+      message: "Nie można dodać zamówienia. Produkt ma aktywną blokadę w wybranym okresie. Zmień termin lub sprawdź blokady w zakładce „Zarządzanie zasobami”.",
+    };
+  }
+
+  if (pickupClosures.data || returnClosures.data) {
+    return {
+      code: "GLOBAL_CLOSURE",
+      message: "Nie można dodać zamówienia. Dzień odbioru lub zwrotu przypada na okres, w którym DIAGRENT jest nieczynny. Wybierz inny termin lub zmień blokadę urlopową.",
+    };
+  }
+
+  return {
+    code: "RENTAL_UNAVAILABLE",
+    message: "Wybrany termin jest niedostępny. Może kolidować z rezerwacją lub blokadą kalendarza. Sprawdź kalendarz i wybierz inny termin.",
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -64,14 +190,20 @@ Deno.serve(async (req) => {
       .select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent")
       .eq("id", productId).maybeSingle();
     if (productError) throw productError;
-    if (!product || !product.active) return json({ error: "Wybrany produkt jest niedostępny." }, 404);
+    if (!product || !product.active) return json({
+      code: "PRODUCT_UNAVAILABLE",
+      error: "Wybrany produkt jest obecnie nieaktywny lub niedostępny w ofercie. Aktywuj go w katalogu produktów albo wybierz inny sprzęt.",
+    }, 404);
 
     let pickupLocation: { id: string; name: string; address: string } | null = null;
     if (pickupLocationId) {
       const { data, error } = await admin.from("pickup_locations")
         .select("id,name,address").eq("id", pickupLocationId).eq("active", true).maybeSingle();
       if (error) throw error;
-      if (!data) return json({ error: "Wybrana lokalizacja odbioru jest nieaktywna lub nie istnieje." }, 400);
+      if (!data) return json({
+        code: "PICKUP_LOCATION_UNAVAILABLE",
+        error: "Wybrana lokalizacja odbioru jest nieaktywna lub została usunięta. Wybierz inną lokalizację.",
+      }, 400);
       pickupLocation = data;
     } else if (!requestedPickupPlace) {
       const { data, error } = await admin.from("pickup_locations")
@@ -93,7 +225,8 @@ Deno.serve(async (req) => {
     });
     if (availabilityError) throw availabilityError;
     if (available !== true) {
-      return json({ error: "Wybrany termin koliduje z innym wynajmem lub blokadą kalendarza. Sprawdź dostępność przed dodaniem zamówienia." }, 409);
+      const conflict = await getAvailabilityConflict(admin, product.id, startAt, endAt);
+      return json({ code: conflict.code, error: conflict.message }, 409);
     }
 
     const rentalDays = rentalCalendarDays(startAt, endAt);
@@ -193,10 +326,35 @@ Deno.serve(async (req) => {
       if (releaseError) console.error("Could not release manual rental coupon claim after error:", releaseError);
     }
     console.error("admin-create-manual-rental:", error);
-    const detail = error instanceof Error ? error.message : "";
-    if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT") || detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
-      return json({ error: "Nie można dodać zamówienia. Dzień odbioru i dzień zwrotu są blokowane w całości, a wybrany okres koliduje z innym wynajmem lub blokadą." }, 409);
+    const errorRecord = error && typeof error === "object" ? error as Record<string, unknown> : {};
+    const detail = [
+      error instanceof Error ? error.message : "",
+      typeof errorRecord.details === "string" ? errorRecord.details : "",
+      typeof errorRecord.hint === "string" ? errorRecord.hint : "",
+      typeof errorRecord.code === "string" ? errorRecord.code : "",
+    ].filter(Boolean).join(" ");
+
+    if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT")) {
+      return json({
+        code: "RENTAL_ALREADY_RESERVED",
+        error: "Nie można dodać zamówienia. Produkt został w międzyczasie zarezerwowany na co najmniej jeden z wybranych dni. Wybierz inny termin.",
+      }, 409);
     }
-    return json({ error: detail || "Nie udało się dodać zamówienia ręcznie." }, 500);
+    if (detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
+      return json({
+        code: "CALENDAR_BLOCKED",
+        error: "Nie można dodać zamówienia. Wybrany termin koliduje z blokadą kalendarza lub dniem, w którym DIAGRENT jest nieczynny. Zmień termin albo sprawdź ustawione blokady.",
+      }, 409);
+    }
+    if (detail.includes("23505")) {
+      return json({
+        code: "DUPLICATE_SUBMISSION",
+        error: "To zgłoszenie zostało już zapisane. Odśwież listę w Centrum obsługi i sprawdź, czy zamówienie już się pojawiło.",
+      }, 409);
+    }
+    return json({
+      code: "INTERNAL_ERROR",
+      error: "Wystąpił błąd podczas zapisywania zamówienia. Spróbuj ponownie. Jeśli problem się powtórzy, sprawdź logi Edge Function.",
+    }, 500);
   }
 });
