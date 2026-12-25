@@ -32,6 +32,9 @@ Deno.serve(async (req) => {
     }
   } catch(error) {
     const detail = error instanceof Error ? error.message : "";
+    if (detail.includes("GLOBAL_RENTAL_TIME_BLOCK_CONFLICT")) {
+      return json({error:"Nie można ustawić tego terminu. Godzina odbioru lub zwrotu jest zablokowana dla całego sprzętu."},409);
+    }
     if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT") || detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
       return json({error:"Nie można ustawić tego terminu. Dzień odbioru i dzień zwrotu są blokowane w całości, a wybrany okres koliduje z innym wynajmem lub blokadą."},409);
     }
