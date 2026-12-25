@@ -21,24 +21,66 @@ Deno.test("rejects invalid date ranges", () => {
   assertThrows(() => rentalCalendarDays(new Date("2026-12-21T10:00:00Z"), new Date("2026-12-20T10:00:00Z")));
 });
 
-Deno.test("2-hour grace keeps a 25-hour rental at one billable day", () => {
+Deno.test("2-hour grace keeps a 25-hour rental at one billable day without a weekly schedule", () => {
   assertEquals(rentalBillableDays(new Date("2026-12-26T15:30:00.000Z"), new Date("2026-12-27T16:30:00.000Z"), 2), 1);
 });
 
-Deno.test("2-hour grace includes the exact 26-hour threshold", () => {
+Deno.test("2-hour grace includes the exact 26-hour threshold without a weekly schedule", () => {
   assertEquals(rentalBillableDays(new Date("2026-12-26T15:30:00.000Z"), new Date("2026-12-27T17:30:00.000Z"), 2), 1);
 });
 
-Deno.test("one minute beyond the grace threshold starts the next billable day", () => {
+Deno.test("one minute beyond the grace threshold starts the next billable day without a weekly schedule", () => {
   assertEquals(rentalBillableDays(new Date("2026-12-26T15:30:00.000Z"), new Date("2026-12-27T17:31:00.000Z"), 2), 2);
 });
 
-Deno.test("grace applies at every 24-hour billing boundary", () => {
+Deno.test("grace applies at every 24-hour billing boundary without a weekly schedule", () => {
   const start = new Date("2026-12-26T15:30:00.000Z");
   assertEquals(rentalBillableDays(start, new Date("2026-12-28T17:30:00.000Z"), 2), 2);
   assertEquals(rentalBillableDays(start, new Date("2026-12-28T17:31:00.000Z"), 2), 3);
 });
 
-Deno.test("zero grace preserves the original started-24-hour calculation", () => {
+Deno.test("zero grace preserves the original started-24-hour calculation without a weekly schedule", () => {
   assertEquals(rentalBillableDays(new Date("2026-12-26T15:30:00.000Z"), new Date("2026-12-27T16:30:00.000Z"), 0), 2);
+});
+
+const everyDayOpenAt = (opensAt: string) => [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+  day_of_week: day,
+  is_open: true,
+  opens_at: opensAt,
+}));
+
+Deno.test("Sunday 13:00 pickup with Monday opening at 17:30 stays one day through 19:30 with 2-hour grace", () => {
+  const weeklyHours = everyDayOpenAt("17:30");
+  const start = new Date("2026-12-27T12:00:00.000Z"); // Sunday 13:00 in Warsaw
+  assertEquals(rentalBillableDays(start, new Date("2026-12-28T18:30:00.000Z"), 2, weeklyHours), 1); // Monday 19:30
+});
+
+Deno.test("one minute after the opening-aware grace boundary starts the second day", () => {
+  const weeklyHours = everyDayOpenAt("17:30");
+  const start = new Date("2026-12-27T12:00:00.000Z");
+  assertEquals(rentalBillableDays(start, new Date("2026-12-28T18:31:00.000Z"), 2, weeklyHours), 2); // Monday 19:31
+});
+
+Deno.test("opening-aware billing boundary also applies to every following day", () => {
+  const weeklyHours = everyDayOpenAt("17:30");
+  const start = new Date("2026-12-27T12:00:00.000Z");
+  assertEquals(rentalBillableDays(start, new Date("2026-12-29T18:30:00.000Z"), 2, weeklyHours), 2); // Tuesday 19:30
+  assertEquals(rentalBillableDays(start, new Date("2026-12-29T18:31:00.000Z"), 2, weeklyHours), 3); // Tuesday 19:31
+});
+
+Deno.test("an earlier opening does not shorten the existing 24-hour grace threshold", () => {
+  const weeklyHours = everyDayOpenAt("10:00");
+  const start = new Date("2026-12-27T12:00:00.000Z"); // Sunday 13:00
+  assertEquals(rentalBillableDays(start, new Date("2026-12-28T14:00:00.000Z"), 2, weeklyHours), 1); // Monday 15:00
+  assertEquals(rentalBillableDays(start, new Date("2026-12-28T14:01:00.000Z"), 2, weeklyHours), 2);
+});
+
+Deno.test("when the next day is closed, the first available return day is used once", () => {
+  const weeklyHours = everyDayOpenAt("17:30").map((row) => ({
+    ...row,
+    is_open: row.day_of_week !== 1,
+  }));
+  const start = new Date("2026-12-27T12:00:00.000Z"); // Sunday 13:00
+  assertEquals(rentalBillableDays(start, new Date("2026-12-29T18:30:00.000Z"), 2, weeklyHours), 1); // Tuesday 19:30
+  assertEquals(rentalBillableDays(start, new Date("2026-12-30T18:30:00.000Z"), 2, weeklyHours), 2); // Wednesday 19:30
 });
