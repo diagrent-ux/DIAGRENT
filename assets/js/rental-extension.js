@@ -504,16 +504,14 @@
     function firstDefaultSlot() {
       const base = baseParts();
       if (!base) return "";
-      // First preference: the next calendar day after the original return date,
-      // at exactly the same local business time.
+      // Choose the earliest available slot on the first available day.
+      // Earlier returns cannot increase billable duration, so this avoids
+      // defaulting to a later slot when it has exactly the same price.
       for (let offset = 1; offset <= 45; offset++) {
         const key = addDaysToKey(base.date, offset);
         const slots = slotsFor(key);
         if (!slots.length) continue;
-        const sameTime = slots.find((time) => timeToMinutes(time) === base.minutes);
-        if (sameTime) return key + "T" + sameTime;
-        const laterTime = slots.find((time) => timeToMinutes(time) >= base.minutes);
-        return key + "T" + (laterTime || slots[0]);
+        return key + "T" + slots[0];
       }
       return "";
     }
