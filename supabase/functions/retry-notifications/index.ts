@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, escapeHtml } from "../_shared/http.ts";
-import { sendRentalTemplateEmail, renderDiagrentEmail, sendEmailWithLessorBcc } from "../_shared/rental-emails.ts";
+import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml } from "../_shared/http.ts";
+import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
 
 const delays = [5, 30, 120, 360];
 const retryAt = (attempt: number) => new Date(Date.now() + delays[Math.min(attempt - 1, delays.length - 1)] * 60000).toISOString();
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
             html = `<h2>Nowe zgłoszenie usługi</h2><p>Usługa: ${escapeHtml(row.services?.name ?? "Pomiary termowizyjne")}</p><p>Klient: ${escapeHtml(row.first_name)} ${escapeHtml(row.last_name)}</p><p>Telefon: ${escapeHtml(row.phone)}</p><p>E-mail: ${escapeHtml(row.email)}</p><p>Adres nieruchomości: ${escapeHtml(row.property_address)}</p><p>Rodzaj budynku: ${escapeHtml(row.building_type)}</p><p>Preferowany termin: ${escapeHtml(row.preferred_date)}</p><p>Opis: ${escapeHtml(row.description)}</p><p>Liczba załączników: ${(row.attachment_paths ?? []).length}</p>`;
           }
           const emailTitle = table === "rental_inquiries" ? "Nowe zapytanie o wynajem" : "Nowe zgłoszenie usługi";
-          await sendEmailWithLessorBcc(admin, Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", subject, renderDiagrentEmail(emailTitle, html));
+          await sendEmail(Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com", subject, renderDiagrentEmail(emailTitle, html));
           await admin.from(table).update({ notification_status: "sent", notification_error: null, notification_next_attempt_at: null }).eq("id", row.id);
           results.push({ table, id: row.id, status: "sent" });
         } catch (mailError) {
