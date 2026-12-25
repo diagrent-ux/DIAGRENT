@@ -82,7 +82,7 @@
     return weekday === 0 ? 7 : weekday;
   };
   const businessLocalDateTimeToEpoch = (dateKey, timeValue) => {
-    const match = /^(\\d{2}):(\\d{2})$/.exec(String(timeValue || "").slice(0, 5));
+    const match = /^(\d{2}):(\d{2})$/.exec(String(timeValue || "").slice(0, 5));
     if (!match) return null;
     const hour = Number(match[1]), minute = Number(match[2]);
     if (hour > 23 || minute > 59) return null;
