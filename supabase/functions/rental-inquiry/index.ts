@@ -104,15 +104,23 @@ Deno.serve(async (req) => {
       return json({ error: "Wybrany produkt jest niedostępny.", diagnostic: !product ? "PRODUCT_ID_NOT_FOUND" : "PRODUCT_INACTIVE" }, 404);
     }
     // Independent checks run together. Availability remains authoritative on the server.
-    const [rateLimitAllowed, availabilityResult] = await Promise.all([
+    const [rateLimitAllowed, availabilityResult, hourAvailabilityResult] = await Promise.all([
       enforceRateLimit(supabase, req, "rental-inquiry", 5, 900),
       supabase.rpc("check_public_rental_availability", {
         p_product_id: product.id,
         p_from: startAt.toISOString(),
         p_until: endAt.toISOString()
+      }),
+      supabase.rpc("check_public_rental_hour_availability", {
+        p_pickup_at: startAt.toISOString(),
+        p_return_at: endAt.toISOString()
       })
     ]);
     if (!rateLimitAllowed) return json({ error: "Wysłano już kilka zapytań. Spróbuj ponownie za 15 minut." }, 429);
+    if (hourAvailabilityResult.error) throw hourAvailabilityResult.error;
+    if (hourAvailabilityResult.data !== true) {
+      return json({ error: "Wybrana godzina odbioru lub zwrotu jest zablokowana. Wybierz inną godzinę." }, 409);
+    }
     if (availabilityResult.error) throw availabilityResult.error;
     if (availabilityResult.data !== true) {
       let nextAvailableFrom: string | null = null;
@@ -253,6 +261,9 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("rental-inquiry:", error);
     const detail = error instanceof Error ? error.message : "";
+    if (detail.includes("GLOBAL_RENTAL_TIME_BLOCK_CONFLICT")) {
+      return json({ error: "Wybrana godzina odbioru lub zwrotu została właśnie zablokowana. Wybierz inną godzinę." }, 409);
+    }
     if (detail.includes("RENTAL_CALENDAR_DAY_CONFLICT") || detail.includes("RENTAL_CALENDAR_BLOCK_CONFLICT")) {
       return json({ error: "Wybrany termin jest niedostępny. Odbiór ani zwrot nie mogą przypadać w czasie blokady DIAGRENT lub niedostępności urządzenia." }, 409);
     }
