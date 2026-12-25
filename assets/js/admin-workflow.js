@@ -202,6 +202,41 @@ function closeManualOrder(){
  $('wf-manual-form').reset();
  $('wf-manual-status').textContent='';
 }
+async function getManualOrderErrorMessage(error){
+ const response=error?.context;
+ let payload=null;
+ if(response&&typeof response.clone==='function'){
+  try{
+   payload=await response.clone().json();
+  }catch{
+   try{
+    const responseText=await response.clone().text();
+    payload=JSON.parse(responseText);
+   }catch{}
+  }
+ }
+ const code=String(payload?.code||payload?.error_code||'');
+ const messages={
+  PRODUCT_UNAVAILABLE:'Ten produkt jest obecnie nieaktywny lub niedostępny w ofercie. Wybierz inny produkt albo aktywuj go w katalogu.',
+  RENTAL_ALREADY_RESERVED:'Ten produkt jest już zarezerwowany w wybranym terminie. Nie dodano drugiego zamówienia. Wybierz inny termin albo sprawdź istniejące zgłoszenie w Centrum obsługi.',
+  PRODUCT_BLOCKED:'Ten produkt ma blokadę w wybranym okresie. Zmień termin albo sprawdź blokady w zakładce „Zarządzanie zasobami”.',
+  GLOBAL_CLOSURE:'Odbiór lub zwrot przypada na dzień, w którym DIAGRENT jest nieczynny. Wybierz inny termin lub zmień blokadę urlopową.',
+  CALENDAR_BLOCKED:'Wybrany termin koliduje z blokadą kalendarza lub dniem zamknięcia DIAGRENT. Sprawdź blokady i wybierz inny termin.',
+  RENTAL_UNAVAILABLE:'Wybrany termin jest niedostępny. Sprawdź kalendarz wynajmów i blokady produktu.',
+  DUPLICATE_SUBMISSION:'To zamówienie zostało już zapisane. Odśwież Centrum obsługi i sprawdź listę zgłoszeń, aby uniknąć dodania go ponownie.',
+  PICKUP_LOCATION_UNAVAILABLE:'Wybrana lokalizacja odbioru jest nieaktywna lub została usunięta. Wybierz inną lokalizację.',
+  INTERNAL_ERROR:'Wystąpił błąd podczas zapisywania zamówienia. Spróbuj ponownie. Jeśli problem się powtórzy, sprawdź logi Edge Function.'
+ };
+ if(messages[code])return messages[code];
+ if(typeof payload?.error==='string'&&payload.error.trim())return payload.error.trim();
+ const status=Number(response?.status||error?.status||0);
+ if(status===409)return 'Nie można dodać zamówienia, ponieważ produkt jest już zarezerwowany lub zablokowany w wybranym terminie. Sprawdź kalendarz i wybierz inny termin.';
+ if(status===401||status===403)return 'Sesja administratora wygasła lub konto nie ma uprawnień do tej operacji. Zaloguj się ponownie.';
+ const raw=String(error?.message||error||'');
+ if(/edge function returned a non-2xx status code/i.test(raw))return 'Serwer odrzucił zamówienie, ale nie zwrócił szczegółów. Sprawdź dostępność produktu i spróbuj ponownie.';
+ return raw||'Nie udało się dodać zamówienia. Sprawdź dane i spróbuj ponownie.';
+}
+
 async function submitManualOrder(event){
  event.preventDefault();
  const form=$('wf-manual-form'),btn=$('wf-manual-submit'),status=$('wf-manual-status');
@@ -237,7 +272,7 @@ async function submitManualOrder(event){
   $('refresh-rentals')?.click();
   setTimeout(()=>{render();},1000);
   alert('Dodano zamówienie ręcznie. Możesz kontynuować jego obsługę w Centrum obsługi.');
- }catch(error){status.textContent='Nie udało się dodać zamówienia: '+(error.message||error);}
+ }catch(error){status.textContent=await getManualOrderErrorMessage(error);}
  finally{btn.disabled=false;btn.textContent='Dodaj zamówienie';}
 }
 
