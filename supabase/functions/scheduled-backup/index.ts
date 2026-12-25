@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import JSZip from "npm:jszip@3.10.1";
-import { type EmailAttachment } from "../_shared/http.ts";
-import { sendEmailWithLessorBcc } from "../_shared/rental-emails.ts";
+import { sendEmail, type EmailAttachment } from "../_shared/http.ts";
 
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (data: unknown, status=200) => new Response(JSON.stringify(data), {status, headers:{...corsHeaders,"Content-Type":"application/json"}});
@@ -79,7 +78,7 @@ Deno.serve(async(req)=>{
     }
     const backupRunKey = String(backup.created_at).replace(/[^A-Za-z0-9._-]/g, "-");
     const sendMail=async(subject:string,html:string,attachments:EmailAttachment[],idempotencyKey:string)=>{
-      await sendEmailWithLessorBcc(db,"diagrent@gmail.com",subject,html,{attachments,idempotencyKey});
+      await sendEmail("diagrent@gmail.com",subject,html,{attachments,idempotencyKey});
     };
     if(jsonBytes.length>15*1024*1024) throw new Error("Plik JSON przekracza bezpieczny limit 15 MB; nie wysłano kopii.");
     // Send storage parts first. The JSON email is the completion marker and is sent only
