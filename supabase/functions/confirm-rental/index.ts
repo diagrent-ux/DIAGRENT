@@ -98,5 +98,10 @@ Deno.serve(async (req) => {
       if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:"Status zmieniony, ale e-mail do klienta nie został wysłany.",email_error:emailError});
     }
     return json({success:true,status,...(status==="cancelled"?{email_sent:true}:{})});
-  }catch(error){console.error("confirm-rental:",error);return json({error:"Nie udało się zmienić statusu wynajmu."},500);}
+  }catch(error){
+    console.error("confirm-rental:",error);
+    const detail=error instanceof Error?error.message:"";
+    if(detail.includes("GLOBAL_RENTAL_TIME_BLOCK_CONFLICT"))return json({error:"Nie można potwierdzić wynajmu. Godzina odbioru lub zwrotu jest zablokowana dla całego sprzętu."},409);
+    return json({error:"Nie udało się zmienić statusu wynajmu."},500);
+  }
 });
