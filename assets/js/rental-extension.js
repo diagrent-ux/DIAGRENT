@@ -77,8 +77,77 @@
     const pad = (value) => String(value).padStart(2, "0");
     return date.getUTCFullYear() + "-" + pad(date.getUTCMonth() + 1) + "-" + pad(date.getUTCDate());
   };
+  const weekdayForKey = (dateKey) => {
+    const weekday = new Date(dateKey + "T12:00:00.000Z").getUTCDay();
+    return weekday === 0 ? 7 : weekday;
+  };
+  const businessLocalDateTimeToEpoch = (dateKey, timeValue) => {
+    const match = /^(\\d{2}):(\\d{2})$/.exec(String(timeValue || "").slice(0, 5));
+    if (!match) return null;
+    const hour = Number(match[1]), minute = Number(match[2]);
+    if (hour > 23 || minute > 59) return null;
+    const [year, month, day] = dateKey.split("-").map(Number);
+    const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute);
+    let candidate = desiredAsUtc;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Warsaw",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+      }).formatToParts(new Date(candidate));
+      const part = (type) => parts.find((item) => item.type === type)?.value || "0";
+      const representedAsUtc = Date.UTC(
+        Number(part("year")), Number(part("month")) - 1, Number(part("day")),
+        Number(part("hour")), Number(part("minute")), Number(part("second")),
+      );
+      const adjusted = desiredAsUtc - (representedAsUtc - candidate);
+      if (adjusted === candidate) break;
+      candidate = adjusted;
+    }
+    return candidate;
+  };
+  const nextAvailableReturnOpening = (fromDateKey) => {
+    for (let offset = 0; offset < 7; offset++) {
+      const dateKey = addDaysToKey(fromDateKey, offset);
+      const config = weeklyHours.get(weekdayForKey(dateKey));
+      if (!config?.is_open) continue;
+      const timestamp = businessLocalDateTimeToEpoch(dateKey, config.opens_at);
+      if (timestamp !== null && Number.isFinite(timestamp)) return { dateKey, timestamp };
+    }
+    return null;
+  };
   const rentalDays = (start, end) => Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
-  const rentalBillableDays = (start, end, graceHours = 2) => Math.max(1, Math.ceil(((end.getTime() - start.getTime()) - Number(graceHours) * 3600000) / 86400000));
+  const rentalBillableDays = (start, end, graceHours = 2) => {
+    const durationMs = end.getTime() - start.getTime();
+    const grace = Number(graceHours);
+    if (!Number.isFinite(durationMs) || durationMs <= 0 || !Number.isFinite(grace) || grace < 0 || grace > 12 || Math.round(grace * 2) !== grace * 2) {
+      throw new Error("Nieprawidłowy okres wynajmu lub ustawienie tolerancji rozliczenia.");
+    }
+    if (!weeklyHours.size) return Math.max(1, Math.ceil((durationMs - grace * 3600000) / 86400000));
+    if ([1, 2, 3, 4, 5, 6, 7].some((day) => !weeklyHours.has(day))) {
+      throw new Error("Harmonogram nie zawiera ustawień dla wszystkich siedmiu dni tygodnia.");
+    }
+    const startDateKey = warsawParts(start)?.date;
+    if (!startDateKey) throw new Error("Nie udało się ustalić daty rozpoczęcia wynajmu.");
+    const startMs = start.getTime(), endMs = end.getTime(), graceMs = grace * 3600000;
+    const maxBoundaries = Math.ceil(durationMs / 86400000) + 8;
+    let billableDays = 1, previousOpeningDateKey = "";
+    for (let boundary = 1; boundary <= maxBoundaries; boundary++) {
+      let candidateDateKey = addDaysToKey(startDateKey, boundary);
+      if (previousOpeningDateKey && candidateDateKey <= previousOpeningDateKey) {
+        candidateDateKey = addDaysToKey(previousOpeningDateKey, 1);
+      }
+      const nextOpening = nextAvailableReturnOpening(candidateDateKey);
+      let thresholdBase = startMs + boundary * 86400000;
+      if (nextOpening) {
+        thresholdBase = Math.max(thresholdBase, nextOpening.timestamp);
+        previousOpeningDateKey = nextOpening.dateKey;
+      }
+      if (endMs > thresholdBase + graceMs) billableDays++;
+      else break;
+    }
+    return billableDays;
+  };
   const dayLabel = (days) => {
     const value = Number(days);
     const lastTwo = value % 100;
