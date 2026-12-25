@@ -218,7 +218,7 @@ export function calculateRentalPrice(
   });
   const undiscounted = rates.reduce((sum, rate) => sum + rate, 0);
   let total = 0;
-  if (couponPercent !== null && couponPercent > 0) {
+  if (couponPercent !== null) {
     total = undiscounted * (1 - couponPercent / 100);
   } else {
     rates.forEach((rate, index) => {
