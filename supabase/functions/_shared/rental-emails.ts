@@ -1,4 +1,4 @@
-import { escapeHtml, sendEmail } from "./http.ts";
+import { escapeHtml, sendEmail, validEmail, type SendEmailOptions } from "./http.ts";
 
 type RentalEmailCode = "received" | "confirmation" | "documents" | "completion" | "rejection" | "date_changed" | "cancellation" | "extension_approved" | "extension_rejected";
 
@@ -296,6 +296,38 @@ export function resolveRentalPickupPlace(
     "Miejsce odbioru zostanie ustalone indywidualnie.";
 }
 
+export function lessorEmailBcc(email: unknown): string[] {
+  const address = String(email ?? "").trim();
+  return address && validEmail(address) ? [address] : [];
+}
+
+export async function sendEmailWithLessorBcc(
+  admin: any,
+  to: string,
+  subject: string,
+  html: string,
+  options: SendEmailOptions = {},
+): Promise<string> {
+  let lessorEmail = "";
+  try {
+    const { data, error } = await admin.from("lessor_settings").select("email").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    lessorEmail = String(data?.email ?? "").trim();
+  } catch (error) {
+    console.error("DIAGRENT owner BCC address could not be loaded:", describeEmailError(error));
+  }
+
+  const lessorBcc = lessorEmailBcc(lessorEmail);
+  if (!lessorBcc.length) {
+    console.warn("DIAGRENT owner BCC address is not configured or is invalid; sending without owner copy.");
+  }
+
+  return sendEmail(to, subject, html, {
+    ...options,
+    bcc: [...(options.bcc ?? []), ...lessorBcc],
+  });
+}
+
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
     admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
@@ -493,6 +525,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     const providerMessageId = await sendEmail(recipient, subject, html, {
       attachments,
       idempotencyKey: eventKey,
+      bcc: lessorEmailBcc(lessor?.email),
     });
     console.info(JSON.stringify({
       event: "RENTAL_EMAIL_PROVIDER_ACCEPTED",
