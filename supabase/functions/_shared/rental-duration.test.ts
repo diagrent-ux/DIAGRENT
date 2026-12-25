@@ -47,6 +47,7 @@ const everyDayOpenAt = (opensAt: string) => [1, 2, 3, 4, 5, 6, 7].map((day) => (
   day_of_week: day,
   is_open: true,
   opens_at: opensAt,
+  closes_at: "21:00",
 }));
 
 Deno.test("Sunday 13:00 pickup with Monday opening at 17:30 stays one day through 19:30 with 2-hour grace", () => {
