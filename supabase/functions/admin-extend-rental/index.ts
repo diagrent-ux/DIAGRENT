@@ -301,8 +301,12 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Admin rental extension failed:", error);
+    const detail = error instanceof Error ? error.message : "";
+    if (detail.includes("GLOBAL_RENTAL_TIME_BLOCK_CONFLICT")) {
+      return json({ error: "Nie można przedłużyć wynajmu do tej godziny. Zwrot przypada w zablokowanym przedziale." }, 409);
+    }
     return json({
-      error: error instanceof Error ? error.message : "Nie udało się przedłużyć wynajmu.",
+      error: detail || "Nie udało się przedłużyć wynajmu.",
     }, 500);
   }
 });
