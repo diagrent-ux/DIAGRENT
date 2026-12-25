@@ -21,6 +21,22 @@ Deno.test("Resend payload preserves the recipient, sender, subject and HTML", ()
   if ("attachments" in payload) throw new Error("Empty attachments should be omitted.");
 });
 
+Deno.test("Resend payload includes a hidden owner copy and removes duplicate recipients", () => {
+  const payload = buildResendEmailPayload(
+    "klient@example.com",
+    "Potwierdzenie wynajmu",
+    "<p>Wynajem potwierdzony.</p>",
+    "DIAGRENT <powiadomienia@mail.diagrent.pl>",
+    "",
+    [],
+    ["diagrent@example.com", "DIAGRENT@example.com", "klient@example.com"],
+  );
+
+  if (JSON.stringify(payload.bcc) !== JSON.stringify(["diagrent@example.com"])) {
+    throw new Error("BCC should contain the owner address once and exclude the main recipient.");
+  }
+});
+
 Deno.test("Resend payload preserves reply-to and Base64 document attachments", () => {
   const payload = buildResendEmailPayload(
     "klient@example.com",
