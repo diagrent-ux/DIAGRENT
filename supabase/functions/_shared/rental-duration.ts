@@ -6,6 +6,7 @@ export interface RentalWeeklyHour {
   day_of_week: number;
   is_open: boolean;
   opens_at: string;
+  closes_at: string;
 }
 
 /** Exact started 24-hour periods, used for elapsed-time limits rather than pricing. */
