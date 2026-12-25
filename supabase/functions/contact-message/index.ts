@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
-import { renderDiagrentEmail } from "../_shared/rental-emails.ts";
+import { corsHeaders, json, requiredEnv, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
+import { renderDiagrentEmail, sendEmailWithLessorBcc } from "../_shared/rental-emails.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -21,7 +21,8 @@ Deno.serve(async (req) => {
     if (!await enforceRateLimit(supabase, req, "contact-message", 5, 900)) {
       return json({ error: "Wysłano już kilka wiadomości. Spróbuj ponownie za 15 minut." }, 429);
     }
-    await sendEmail(
+    await sendEmailWithLessorBcc(
+      supabase,
       Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
       "Nowa wiadomość z formularza kontaktowego – DIAGRENT",
       renderDiagrentEmail("Nowa wiadomość z formularza kontaktowego", `<p><b>Imię:</b> ${escapeHtml(name)}</p><p><b>E-mail:</b> ${escapeHtml(email)}</p><p><b>Treść wiadomości:</b><br>${escapeHtml(message).replace(/\\n/g, "<br>")}</p>`)
