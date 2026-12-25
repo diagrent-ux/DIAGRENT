@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, validEmail } from "../_shared/http.ts";
-import { getRentalBillingGraceHours, rentalBillableDays } from "../_shared/rental-duration.ts";
+import { getRentalBillingGraceHours, getRentalWeeklyHours, rentalBillableDays } from "../_shared/rental-duration.ts";
 
 const BUSINESS_TIME_ZONE = "Europe/Warsaw";
 
@@ -240,8 +240,11 @@ Deno.serve(async (req) => {
       return json({ code: conflict.code, error: conflict.message }, 409);
     }
 
-    const billingGraceHours = await getRentalBillingGraceHours(admin);
-    const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours);
+    const [billingGraceHours, weeklyHours] = await Promise.all([
+      getRentalBillingGraceHours(admin),
+      getRentalWeeklyHours(admin),
+    ]);
+    const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours, weeklyHours);
     const dailyPrice = Number(product.daily_price);
     const undiscountedTotal = Number((rentalDays * dailyPrice).toFixed(2));
     let calculatedTotal = 0;
