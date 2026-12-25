@@ -628,11 +628,19 @@
     }
     // Calculate from the catalog product even before the reference list finishes loading.
     calculate();
+
+    // Product cards use this setter instead of the hidden select's change event.
+    // Load the selected product's blocked rental days as well, so the calendar
+    // disables the same dates that the server-side availability check rejects.
+    loadRentalBlockedDays(id);
+    checkRentalAvailability(true);
+
     requestAnimationFrame(() => {
       if (productSelect && Array.from(productSelect.options).some(option => option.value === id)) {
         productSelect.value = id;
       }
       calculate();
+      checkRentalAvailability(true);
     });
   };
   function rentalTimeMinutes(input) {
