@@ -50,6 +50,19 @@ const everyDayOpenAt = (opensAt: string) => [1, 2, 3, 4, 5, 6, 7].map((day) => (
   closes_at: "21:00",
 }));
 
+Deno.test("extension uses each next day's opening time and configured 30-minute grace", () => {
+  const weeklyHours = everyDayOpenAt("10:00").map((row) => ({
+    ...row,
+    opens_at: row.day_of_week === 1 ? "17:30" : row.day_of_week === 2 ? "16:00" : row.opens_at,
+  }));
+  const start = new Date("2026-12-27T09:00:00.000Z"); // Sunday 27 Dec, 10:00 Warsaw
+
+  assertEquals(rentalBillableDays(start, new Date("2026-12-28T17:00:00.000Z"), 0.5, weeklyHours), 1); // Monday 18:00
+  assertEquals(rentalBillableDays(start, new Date("2026-12-29T15:00:00.000Z"), 0.5, weeklyHours), 2); // Tuesday 16:00
+  assertEquals(rentalBillableDays(start, new Date("2026-12-29T15:30:00.000Z"), 0.5, weeklyHours), 2); // Tuesday 16:30
+  assertEquals(rentalBillableDays(start, new Date("2026-12-29T15:31:00.000Z"), 0.5, weeklyHours), 3); // Tuesday 16:31
+});
+
 Deno.test("Sunday 13:00 pickup with Monday opening at 17:30 stays one day through 19:30 with 2-hour grace", () => {
   const weeklyHours = everyDayOpenAt("17:30");
   const start = new Date("2026-12-27T12:00:00.000Z"); // Sunday 13:00 in Warsaw
