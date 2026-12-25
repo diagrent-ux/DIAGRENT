@@ -39,6 +39,7 @@ export type EmailAttachment = {
 export type SendEmailOptions = {
   attachments?: EmailAttachment[];
   idempotencyKey?: string;
+  bcc?: string[];
 };
 
 /** Creates the exact JSON request body expected by Resend's POST /emails API. */
@@ -49,6 +50,7 @@ export function buildResendEmailPayload(
   from: string,
   replyTo = "",
   attachments: EmailAttachment[] = [],
+  bcc: string[] = [],
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     from,
@@ -57,6 +59,18 @@ export function buildResendEmailPayload(
     html,
   };
   if (replyTo) payload.reply_to = replyTo;
+  const normalizedBcc: string[] = [];
+  const seenBcc = new Set<string>();
+  for (const rawAddress of bcc) {
+    const address = String(rawAddress ?? "").trim();
+    if (!address) continue;
+    if (!validEmail(address)) throw new Error("BCC must contain valid email addresses.");
+    const normalizedAddress = address.toLowerCase();
+    if (normalizedAddress === to.trim().toLowerCase() || seenBcc.has(normalizedAddress)) continue;
+    seenBcc.add(normalizedAddress);
+    normalizedBcc.push(address);
+  }
+  if (normalizedBcc.length) payload.bcc = normalizedBcc;
   if (attachments.length) {
     payload.attachments = attachments.map((attachment) => {
       if (!attachment.name?.trim()) throw new Error("Email attachment requires a filename.");
@@ -102,7 +116,7 @@ export async function sendEmail(
     throw new Error("Invalid email idempotency key.");
   }
 
-  const payload = buildResendEmailPayload(to, subject, html, from, replyTo, attachments);
+  const payload = buildResendEmailPayload(to, subject, html, from, replyTo, attachments, options.bcc ?? []);
   const encodedPayload = JSON.stringify(payload);
   const payloadBytes = new TextEncoder().encode(encodedPayload).length;
   if (payloadBytes > 40 * 1024 * 1024) {
