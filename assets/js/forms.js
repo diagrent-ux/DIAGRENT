@@ -603,7 +603,7 @@
     };
 
     let days = 1, previousOpeningDateKey = "";
-    const startDateKey = dateKeyInWarsaw(start);
+    const startDateKey = dateKeyInWarsaw(startValue);
     const maxBoundaries = Math.ceil((endMs - startMs) / dayMs) + 8;
     for (let boundary = 1; boundary <= maxBoundaries; boundary++) {
       let candidateDateKey = addDaysToKey(startDateKey, boundary);
