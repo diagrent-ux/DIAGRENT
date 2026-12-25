@@ -18,7 +18,7 @@ jobs:
           from pathlib import Path
           import re
           source = Path("admin/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", source, re.I)
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", source, re.I | re.S)
           scripts = [script for script in scripts if script.strip()]
           if not scripts:
               raise SystemExit("No inline admin script found")
