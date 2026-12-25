@@ -59,8 +59,7 @@ Deno.serve(async (req) => {
       return json({ error: "Odbiór musi być zaplanowany z wyprzedzeniem co najmniej " + leadHours + " godz. Najwcześniejszy możliwy termin: " + earliestLabel + "." }, 400);
     }
     const { data: hoursRows, error: hoursError } = await supabase.from("rental_weekly_hours")
-      .select("day_of_week,is_open,opens_at,closes_at")
-      .in("day_of_week", [pickupDay, returnDay]);
+      .select("day_of_week,is_open,opens_at,closes_at");
     if (hoursError) throw hoursError;
     const hoursByDay = new Map((hoursRows || []).map(row => [Number(row.day_of_week), row]));
     const validateAgainstHours = (_date: Date, minutes: number, day: number, label: string): string => {
@@ -146,7 +145,7 @@ Deno.serve(async (req) => {
         unavailable_until: unavailableUntil
       }, 409);
     }
-    const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours);
+    const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours, hoursRows || []);
     const baseDailyPrice = Number(product.daily_price);
     const undiscountedTotal = Number((rentalDays * baseDailyPrice).toFixed(2));
     let totalPrice = 0;

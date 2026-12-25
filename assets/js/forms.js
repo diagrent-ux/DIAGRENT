@@ -550,7 +550,76 @@
     }
   }
   function rentalBillableDays(startValue, endValue) {
-    return Math.max(1, Math.ceil(((endValue.getTime() - startValue.getTime()) - rentalBillingGraceHours * 3600000) / 86400000));
+    const startMs = startValue.getTime(), endMs = endValue.getTime(), dayMs = 86400000;
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
+    if (!rentalWeeklyHoursLoaded || rentalWeeklyHours.size === 0) {
+      return Math.max(1, Math.ceil(((endMs - startMs) - rentalBillingGraceHours * 3600000) / dayMs));
+    }
+
+    const dateKeyInWarsaw = value => {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(value);
+      const part = type => parts.find(item => item.type === type)?.value || "";
+      return part("year") + "-" + part("month") + "-" + part("day");
+    };
+    const addDaysToKey = (key, days) => {
+      const [year, month, day] = key.split("-").map(Number);
+      const value = new Date(Date.UTC(year, month - 1, day + days));
+      return value.getUTCFullYear() + "-" + String(value.getUTCMonth() + 1).padStart(2, "0") + "-" + String(value.getUTCDate()).padStart(2, "0");
+    };
+    const weekdayForKey = key => {
+      const weekday = new Date(key + "T12:00:00.000Z").getUTCDay();
+      return weekday === 0 ? 7 : weekday;
+    };
+    const warsawLocalTimeToMs = (key, timeValue) => {
+      const [hour, minute] = String(timeValue || "").slice(0, 5).split(":").map(Number);
+      if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+      const [year, month, day] = key.split("-").map(Number);
+      const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute);
+      let candidate = desiredAsUtc;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+        }).formatToParts(new Date(candidate));
+        const part = type => Number(parts.find(item => item.type === type)?.value);
+        const representedAsUtc = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
+        const adjusted = desiredAsUtc - (representedAsUtc - candidate);
+        if (adjusted === candidate) break;
+        candidate = adjusted;
+      }
+      return candidate;
+    };
+    const nextOpening = fromKey => {
+      for (let offset = 0; offset < 7; offset++) {
+        const key = addDaysToKey(fromKey, offset);
+        const config = rentalWeeklyHours.get(weekdayForKey(key));
+        if (!config?.is_open) continue;
+        const timestamp = warsawLocalTimeToMs(key, config.opens_at);
+        if (timestamp !== null && Number.isFinite(timestamp)) return { dateKey: key, timestamp };
+      }
+      return null;
+    };
+
+    let days = 1, previousOpeningDateKey = "";
+    const startDateKey = dateKeyInWarsaw(startValue);
+    const maxBoundaries = Math.ceil((endMs - startMs) / dayMs) + 8;
+    for (let boundary = 1; boundary <= maxBoundaries; boundary++) {
+      let candidateDateKey = addDaysToKey(startDateKey, boundary);
+      if (previousOpeningDateKey && candidateDateKey <= previousOpeningDateKey) {
+        candidateDateKey = addDaysToKey(previousOpeningDateKey, 1);
+      }
+      const opening = nextOpening(candidateDateKey);
+      let thresholdBase = startMs + boundary * dayMs;
+      if (opening) {
+        thresholdBase = Math.max(thresholdBase, opening.timestamp);
+        previousOpeningDateKey = opening.dateKey;
+      }
+      if (endMs > thresholdBase + rentalBillingGraceHours * 3600000) days++;
+      else break;
+    }
+    return days;
   }
   function calculate() {
     const product = selectedProduct();
