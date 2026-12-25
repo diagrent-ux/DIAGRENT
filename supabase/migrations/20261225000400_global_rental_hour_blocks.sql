@@ -97,6 +97,7 @@ comment on function public.check_public_rental_hour_availability(timestamptz, ti
 create or replace function public.guard_global_rental_hour_block_changes()
 returns trigger
 language plpgsql
+security definer
 set search_path = pg_catalog, public
 as $$
 begin
