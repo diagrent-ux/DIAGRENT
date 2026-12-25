@@ -234,3 +234,74 @@ export function calculateRentalPrice(
     dailyRates: rates,
   };
 }
+
+
+/**
+ * Calculate only the newly added billable days of an existing rental.
+ * Weekday prices are resolved against the original pickup date in Warsaw.
+ * A coupon replaces tier discounts, but still applies to each weekday rate.
+ */
+export function calculateRentalAdditionalPrice(
+  start: Date,
+  currentBillableDays: number,
+  newBillableDays: number,
+  dailyPrice: number,
+  weekdayPrices: WeekdayRentalPrices = {},
+  discounts: { day2?: number | null; day3?: number | null; day4plus?: number | null } = {},
+  couponPercent: number | null = null,
+): { total: number; undiscounted: number; dailyRates: number[] } {
+  if (
+    !Number.isFinite(start.getTime())
+    || !Number.isInteger(currentBillableDays)
+    || currentBillableDays < 1
+    || !Number.isInteger(newBillableDays)
+    || newBillableDays < currentBillableDays
+    || newBillableDays > 366
+  ) {
+    throw new Error("Invalid rental extension pricing dates");
+  }
+  if (couponPercent !== null && (!Number.isFinite(couponPercent) || couponPercent < 0 || couponPercent > 100)) {
+    throw new Error("Invalid rental coupon discount");
+  }
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: RENTAL_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(start);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const first = `${values.year}-${values.month}-${values.day}`;
+  const rates = Array.from({ length: newBillableDays - currentBillableDays }, (_, index) => {
+    const rentalDay = currentBillableDays + index + 1;
+    const key = addCalendarDays(first, rentalDay - 1);
+    const weekday = new Date(key + "T12:00:00.000Z").getUTCDay() || 7;
+    const rate = Number(weekdayPrices[String(weekday)] ?? dailyPrice);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 1000000) {
+      throw new Error("Invalid weekday rental price");
+    }
+    return rate;
+  });
+
+  const undiscounted = rates.reduce((sum, rate) => sum + rate, 0);
+  let total = 0;
+  rates.forEach((rate, index) => {
+    const rentalDay = currentBillableDays + index + 1;
+    const discount = couponPercent !== null
+      ? couponPercent
+      : rentalDay === 1 ? 0
+        : rentalDay === 2 ? Number(discounts.day2 ?? 10)
+        : rentalDay === 3 ? Number(discounts.day3 ?? 20)
+        : Number(discounts.day4plus ?? 30);
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+      throw new Error("Invalid rental discount");
+    }
+    total += rate * (1 - discount / 100);
+  });
+
+  return {
+    total: Math.round((total + Number.EPSILON) * 100) / 100,
+    undiscounted: Math.round((undiscounted + Number.EPSILON) * 100) / 100,
+    dailyRates: rates,
+  };
+}
