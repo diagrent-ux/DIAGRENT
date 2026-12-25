@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders, json, requiredEnv, validEmail } from "../_shared/http.ts";
-import { getRentalBillingGraceHours, getRentalWeeklyHours, rentalBillableDays } from "../_shared/rental-duration.ts";
+import { getRentalBillingGraceHours, getRentalWeeklyHours, rentalBillableDays, calculateRentalPrice } from "../_shared/rental-duration.ts";
 
 const BUSINESS_TIME_ZONE = "Europe/Warsaw";
 
@@ -246,16 +246,12 @@ Deno.serve(async (req) => {
     ]);
     const rentalDays = rentalBillableDays(startAt, endAt, billingGraceHours, weeklyHours);
     const dailyPrice = Number(product.daily_price);
-    const undiscountedTotal = Number((rentalDays * dailyPrice).toFixed(2));
-    let calculatedTotal = 0;
-    for (let day = 1; day <= rentalDays; day++) {
-      const discount = day === 1 ? 0
-        : day === 2 ? Number(product.day2_discount_percent ?? 10)
-        : day === 3 ? Number(product.day3_discount_percent ?? 20)
-        : Number(product.day4plus_discount_percent ?? 30);
-      calculatedTotal += dailyPrice * (1 - discount / 100);
-    }
-    calculatedTotal = Number(calculatedTotal.toFixed(2));
+    const pricing = calculateRentalPrice(
+      startAt, rentalDays, dailyPrice, product.weekday_prices || {},
+      { day2: product.day2_discount_percent, day3: product.day3_discount_percent, day4plus: product.day4plus_discount_percent },
+    );
+    const undiscountedTotal = pricing.undiscounted;
+    const calculatedTotal = pricing.total;
 
     const customTotal = payload.total_price === "" || payload.total_price == null ? null : Number(payload.total_price);
     const customDeposit = payload.deposit === "" || payload.deposit == null ? null : Number(payload.deposit);
