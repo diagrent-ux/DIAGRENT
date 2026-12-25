@@ -946,7 +946,9 @@
       const today = businessNow().date, pickup = kind === "return" ? parts(start) : null;
       for (let d = 1; d <= count; d++) {
         const date = new Date(year, month, d, 12), key = keyOf(date), cfg = configFor(key);
-        const blocked = rentalGlobalBlockedDaysLoading || rentalBlockedDaysLoading || rentalGlobalBlockedDays.has(key) || rentalBlockedDays.has(key);
+        const globalBlocked = rentalGlobalBlockedDays.has(key);
+        const productUnavailable = rentalBlockedDays.has(key);
+        const blocked = rentalGlobalBlockedDaysLoading || rentalBlockedDaysLoading || globalBlocked || productUnavailable;
         const closed = (rentalWeeklyHoursLoaded && (!cfg || !cfg.is_open)) || blocked;
         const button = document.createElement("button");
         button.type = "button"; button.className = "rental-calendar-day"; button.textContent = String(d);
@@ -954,7 +956,12 @@
         button.setAttribute("aria-pressed", String(key === pickedDate));
         if (key === today) button.classList.add("is-today");
         if (key === pickedDate) button.classList.add("is-selected");
-        if (closed) button.classList.add("is-closed");
+        if (globalBlocked || productUnavailable) {
+          button.classList.add("is-blocked");
+          button.setAttribute("aria-label", dateFormatter.format(date) + ", termin niedostępny");
+        } else if (closed) {
+          button.classList.add("is-closed");
+        }
         button.disabled = !rentalWeeklyHoursLoaded || closed || key < minKey() || !hasSelectableSlots(key);
         button.addEventListener("click", () => { pickedDate = key; if (!slotsFor(key).includes(pickedTime)) pickedTime = ""; render(); });
         daysEl.appendChild(button);
