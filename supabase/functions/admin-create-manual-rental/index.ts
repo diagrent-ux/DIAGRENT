@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
 
     const { data: product, error: productError } = await admin
       .from("products")
-      .select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent")
+      .select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices")
       .eq("id", productId).maybeSingle();
     if (productError) throw productError;
     if (!product || !product.active) return json({
