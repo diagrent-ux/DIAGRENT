@@ -25,8 +25,9 @@ function businessDayRange(dateKey: string): { start: string; end: string } {
   const startOfDay = (key: string): string => {
     const [year, month, day] = key.split("-").map(Number);
     const utcMidnight = Date.UTC(year, month - 1, day);
-    // Noon UTC always falls on the same local date in Europe/Warsaw.
-    const probe = new Date(utcMidnight + 12 * 60 * 60 * 1000);
+    // 00:30 UTC is still before any DST clock change in Europe/Warsaw on that local date,
+    // so the calculated offset matches the true local midnight at the start of the day.
+    const probe = new Date(utcMidnight + 30 * 60 * 1000);
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone: BUSINESS_TIME_ZONE,
       year: "numeric",
