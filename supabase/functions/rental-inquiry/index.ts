@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, json, requiredEnv, sendEmail, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
-import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
+import { corsHeaders, json, requiredEnv, verifyTurnstile, escapeHtml, validEmail, enforceRateLimit } from "../_shared/http.ts";
+import { sendRentalTemplateEmail, renderDiagrentEmail, sendEmailWithLessorBcc } from "../_shared/rental-emails.ts";
 import { getRentalBillingGraceHours, rentalBillableDays, calculateRentalPrice } from "../_shared/rental-duration.ts";
 
 // Supabase Edge Runtime exposes this global; declare its narrow type for Deno checks.
@@ -218,7 +218,8 @@ Deno.serve(async (req) => {
       '<p><b>Kaucja:</b> ' + Number(product.deposit).toFixed(2) + ' zł</p>' +
       '<p><b>Dodatkowe informacje:</b> ' + escapeHtml(notes || "Brak").replace(/\n/g, "<br>") + '</p>');
     const notificationTask = (async () => {
-      const adminEmailTask = sendEmail(
+      const adminEmailTask = sendEmailWithLessorBcc(
+        supabase,
         Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "diagrent@gmail.com",
         "Nowe zapytanie o wynajem – DIAGRENT",
         adminEmailHtml
