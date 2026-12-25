@@ -487,7 +487,9 @@
         availabilityMessage.style.color = availabilityCache.available ? "#17633a" : "#a32222";
         availabilityMessage.textContent = availabilityCache.available
           ? (showAvailable ? "Produkt jest dostępny w tym terminie." : "")
-          : unavailableRentalMessage(availabilityCache.nextAvailableFrom, availabilityCache.unavailableFrom, availabilityCache.unavailableUntil);
+          : availabilityCache.blockedByHour
+            ? "Wybrana godzina odbioru lub zwrotu jest zablokowana. Wybierz inną godzinę."
+            : unavailableRentalMessage(availabilityCache.nextAvailableFrom, availabilityCache.unavailableFrom, availabilityCache.unavailableUntil);
       }
       return availabilityCache.available;
     }
@@ -495,18 +497,26 @@
     try {
       // Public users must not read private rental inquiries or internal calendar blocks.
       // A SECURITY DEFINER RPC returns only the availability result, not booking/customer data.
-      const { data: available, error } = await db.rpc("check_public_rental_availability", {
-        p_product_id: product.id,
-        p_from: from,
-        p_until: until
-      });
-      if (error) throw error;
+      const [dateAvailability, hourAvailability] = await Promise.all([
+        db.rpc("check_public_rental_availability", {
+          p_product_id: product.id,
+          p_from: from,
+          p_until: until
+        }),
+        db.rpc("check_public_rental_hour_availability", {
+          p_pickup_at: from,
+          p_return_at: until
+        })
+      ]);
+      if (dateAvailability.error) throw dateAvailability.error;
+      if (hourAvailability.error) throw hourAvailability.error;
       if (checkId !== availabilityCheckId) return false;
-      const unavailable = available !== true;
+      const unavailableByHour = hourAvailability.data !== true;
+      const unavailable = dateAvailability.data !== true || unavailableByHour;
       let nextAvailableFrom = null;
       let unavailableFrom = null;
       let unavailableUntil = null;
-      if (unavailable) {
+      if (unavailable && !unavailableByHour) {
         // This safe public RPC returns only availability, the next free start time,
         // and the actual date interval causing the conflict (without customer details).
         const { data: details, error: detailsError } = await db.rpc("get_public_rental_availability_info", {
@@ -521,11 +531,13 @@
         } else if (detailsError) console.warn("DIAGRENT could not calculate the unavailable rental dates:", detailsError);
       }
       if (checkId !== availabilityCheckId) return false;
-      availabilityCache = { key: cacheKey, at: Date.now(), available: !unavailable, nextAvailableFrom, unavailableFrom, unavailableUntil };
+      availabilityCache = { key: cacheKey, at: Date.now(), available: !unavailable, nextAvailableFrom, unavailableFrom, unavailableUntil, blockedByHour: unavailableByHour };
       if (availabilityMessage) {
         availabilityMessage.style.color = unavailable ? "#a32222" : "#17633a";
         availabilityMessage.textContent = unavailable
-          ? unavailableRentalMessage(nextAvailableFrom, unavailableFrom, unavailableUntil)
+          ? (unavailableByHour
+            ? "Wybrana godzina odbioru lub zwrotu jest zablokowana. Wybierz inną godzinę."
+            : unavailableRentalMessage(nextAvailableFrom, unavailableFrom, unavailableUntil))
           : (showAvailable ? "Produkt jest dostępny w tym terminie." : "");
       }
       return !unavailable;
@@ -747,6 +759,9 @@
   let rentalBlockedDays = new Set();
   let rentalGlobalBlockedDays = new Set();
   let rentalGlobalBlockedDaysLoading = true;
+  let rentalGlobalTimeBlocks = [];
+  let rentalGlobalTimeBlocksLoading = true;
+  let rentalGlobalTimeBlocksError = false;
   let rentalBlockedProductId = null;
   const rentalBusinessDate = () => {
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -770,6 +785,33 @@
       // Keep booking availability protected by the server; do not silently treat global blocks as available.
     } finally {
       rentalGlobalBlockedDaysLoading = false;
+      rentalCalendarPickers.forEach(picker => picker.refresh());
+    }
+  }
+  async function loadRentalGlobalTimeBlocks() {
+    rentalGlobalTimeBlocksLoading = true;
+    rentalGlobalTimeBlocksError = false;
+    rentalCalendarPickers.forEach(picker => picker.refresh());
+    try {
+      const fromDate = new Date(rentalBusinessDate() + "T00:00:00");
+      const untilDate = new Date(fromDate.getTime());
+      untilDate.setMonth(untilDate.getMonth() + 18);
+      const { data, error } = await db.rpc("get_public_rental_global_time_blocks", {
+        p_from: fromDate.toISOString(),
+        p_until: untilDate.toISOString()
+      });
+      if (error) throw error;
+      rentalGlobalTimeBlocks = (data || []).map(block => ({
+        startMs: Date.parse(block.starts_at),
+        endMs: Date.parse(block.ends_at)
+      })).filter(block => Number.isFinite(block.startMs) && Number.isFinite(block.endMs) && block.endMs > block.startMs);
+      availabilityCache = null;
+    } catch (error) {
+      console.error("DIAGRENT global hourly blocks could not be loaded", error);
+      rentalGlobalTimeBlocks = [];
+      rentalGlobalTimeBlocksError = true;
+    } finally {
+      rentalGlobalTimeBlocksLoading = false;
       rentalCalendarPickers.forEach(picker => picker.refresh());
     }
   }
@@ -885,7 +927,7 @@
       if (!rentalWeeklyHoursLoaded || !cfg?.is_open) return [];
       const from = timeToMinutes(cfg.opens_at), until = timeToMinutes(cfg.closes_at);
       if (!Number.isFinite(from) || !Number.isFinite(until) || until < from) return [];
-      if (rentalGlobalBlockedDaysLoading || rentalBlockedDaysLoading || rentalGlobalBlockedDays.has(key) || rentalBlockedDays.has(key)) return [];
+      if (rentalGlobalBlockedDaysLoading || rentalBlockedDaysLoading || rentalGlobalTimeBlocksLoading || rentalGlobalTimeBlocksError || rentalGlobalBlockedDays.has(key) || rentalBlockedDays.has(key)) return [];
       const pickup = kind === "return" ? parts(start) : null;
       const now = businessNow();
       const result = [];
@@ -896,6 +938,9 @@
           if (candidate.getTime() < Date.now() + minimumBookingLeadHours * 3600000) continue;
         } else if (key === now.date && n <= now.minutes) continue;
         if (pickup && (key < pickup.date || (key === pickup.date && n <= timeToMinutes(pickup.time)))) continue;
+        const candidate = new Date(key + "T" + pad(Math.floor(n / 60)) + ":" + pad(n % 60));
+        const candidateMs = candidate.getTime();
+        if (rentalGlobalTimeBlocks.some(block => candidateMs >= block.startMs && candidateMs < block.endMs)) continue;
         result.push(pad(Math.floor(n / 60)) + ":" + pad(n % 60));
       }
       return result;
@@ -990,6 +1035,8 @@
       slotsEl.replaceChildren();
       let hint = "";
       if (!rentalWeeklyHoursLoaded) hint = rentalWeeklyHoursError ? "Nie udało się pobrać harmonogramu godzin. Odśwież stronę i spróbuj ponownie." : "Wczytywanie godzin obsługi…";
+      else if (rentalGlobalTimeBlocksLoading) hint = "Wczytywanie zablokowanych godzin…";
+      else if (rentalGlobalTimeBlocksError) hint = "Nie udało się pobrać zablokowanych godzin. Odśwież stronę i spróbuj ponownie.";
       else if (!pickedDate) hint = "Najpierw wybierz dzień w kalendarzu.";
       else if (!configFor(pickedDate)?.is_open) hint = "W tym dniu DIAGRENT jest zamknięty.";
       const times = pickedDate ? slotsFor(pickedDate) : [];
@@ -1302,5 +1349,6 @@
     finally { button.disabled = false; button.textContent = "Wyślij zapytanie →"; }
   });
   loadRentalGlobalBlockedDays();
+  loadRentalGlobalTimeBlocks();
   loadReferenceData();
 })();
