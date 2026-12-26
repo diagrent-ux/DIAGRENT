@@ -2242,12 +2242,16 @@ async function openRentalArchive(inquiryId){
    const items=[...(documents||[]).map(d=>({...d,label:d.document_type==='contract'?'Umowa':d.document_type==='protocol'?'Protokół':d.document_type})),...(receipt?.storage_path?[{...receipt,document_number:receipt.receipt_number,label:'Rachunek',document_type:'receipt'}]:[])];
    if(!items.length){notice('Brak zapisanych dokumentów w archiwum.');return;}
    const rows=[];
+   const archiveObjectUrls=[];
    for(const d of items){
-    const {data:link,error:linkError}=await db.storage.from('rental-documents').createSignedUrl(d.storage_path,300);
-    if(linkError)throw linkError;
-    const url=esc(link.signedUrl);
     const isPrintSource=String(d.storage_path||'').toLowerCase().endsWith('.html');
-    const directLink='<a target="_blank" rel="noopener" href="'+url+'">'+(isPrintSource?'Otwórz / Drukuj — taki sam widok jak w Centrum obsługi':'Otwórz zapisany PDF')+'</a>';
+    const {data:file,error:fileError}=await db.storage.from('rental-documents').download(d.storage_path);
+    if(fileError||!file)throw new Error('Nie udało się pobrać pliku z archiwum: '+(fileError?.message||d.file_name||d.storage_path));
+    const fileBlob=new Blob([file],{type:isPrintSource?'text/html;charset=utf-8':'application/pdf'});
+    const url=URL.createObjectURL(fileBlob);
+    archiveObjectUrls.push(url);
+    const safeUrl=esc(url);
+    const directLink='<a target="_blank" rel="noopener" href="'+safeUrl+'">'+(isPrintSource?'Otwórz / Drukuj — taki sam widok jak w Centrum obsługi':'Otwórz zapisany PDF')+'</a>';
     const freshPrintLink=['contract','protocol'].includes(d.document_type)
       ? ' <span style="color:#9aa0a6">·</span> <a href="#" data-open-print="'+esc(d.document_type)+'" data-inquiry="'+esc(inquiryId)+'">Otwórz aktualny widok do drukowania</a>'
       : '';
@@ -2256,6 +2260,7 @@ async function openRentalArchive(inquiryId){
    const w=window.open('','_blank');if(!w)throw new Error('Zezwól na wyskakujące okna.');
    w.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archiwum dokumentów DIAGRENT</title><style>body{font:16px Arial;max-width:760px;margin:40px auto;padding:0 18px;color:#292929}li{margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #e5e5e5}a{color:#b85b1b;font-weight:700}</style></head><body><h1>Archiwum dokumentów wynajmu</h1><p>Umowy i protokoły zapisane w formacie HTML używają tego samego układu i natywnego wydruku przeglądarki co Centrum obsługi. Aby uzyskać PDF, wybierz „Drukuj / Zapisz jako PDF” w otwartym dokumencie.</p><ul>'+rows.join('')+'</ul><script>document.addEventListener("click",function(event){var link=event.target.closest("[data-open-print]");if(!link)return;event.preventDefault();var opener=window.opener;if(!opener||!opener.DiagrentOpenRentalDocument){alert("Otwórz archiwum z aktywnego panelu DIAGRENT.");return;}opener.DiagrentOpenRentalDocument(link.dataset.inquiry,link.dataset.openPrint);});<\/script></body></html>');
    w.document.close();
+   w.addEventListener('beforeunload',()=>archiveObjectUrls.forEach(url=>URL.revokeObjectURL(url)),{once:true});
   }catch(e){notice('Nie udało się otworzyć archiwum: '+(e.message||e),false);}
 }
 window.saveRentalPdf=saveRentalPrintVersion;
@@ -2291,7 +2296,7 @@ const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sess
 </script>
 <script src="../assets/js/admin-categories.js?v=20261223-1"></script>
 <script src="../assets/js/admin-workflow-calendar.js?v=20261226-workflow-picker3"></script>
-<script src="../assets/js/admin-workflow.js?v=20261226-same-print1"></script>
+<script src="../assets/js/admin-workflow.js?v=20261226-same-print2"></script>
 <script src="../assets/js/admin-documents.js?v=20261226-addons1"></script>
 <script src="../assets/js/admin-demand.js?v=20261223-1"></script>
 <script src="../assets/js/admin-extensions.js?v=20261223-1"></script>
