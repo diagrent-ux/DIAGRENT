@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
 
     const [captchaValid, productResult] = await Promise.all([
       verifyTurnstile(captchaToken, req.headers.get("CF-Connecting-IP") ?? undefined),
-      supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices").eq("id", productId).maybeSingle()
+      supabase.from("products").select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices,rental_addons").eq("id", productId).maybeSingle()
     ]);
     if (!captchaValid) return json({ error: "Weryfikacja antyspamowa nie powiodła się." }, 400);
     const { data: product, error: productError } = productResult;
@@ -102,6 +102,43 @@ Deno.serve(async (req) => {
       console.warn("Rental product unavailable", { receivedProductId: productId, found: Boolean(product), active: product?.active ?? null });
       return json({ error: "Wybrany produkt jest niedostępny.", diagnostic: !product ? "PRODUCT_ID_NOT_FOUND" : "PRODUCT_INACTIVE" }, 404);
     }
+    const requestedAddons = Array.isArray(payload.selected_addons) ? payload.selected_addons : [];
+    if (requestedAddons.length > 20) return json({ error: "Wybrano zbyt wiele dodatków." }, 400);
+    const configuredAddons = Array.isArray(product.rental_addons) ? product.rental_addons : [];
+    const selectedAddons: Array<{ id: string; name: string; description: string; unit_price: number; quantity: number; total_price: number }> = [];
+    const seenAddonIds = new Set<string>();
+    for (const requestedAddon of requestedAddons) {
+      if (!requestedAddon || typeof requestedAddon !== "object" || Array.isArray(requestedAddon)) {
+        return json({ error: "Nieprawidłowe dane wybranych dodatków." }, 400);
+      }
+      const requested = requestedAddon as Record<string, unknown>;
+      const addonId = String(requested.id ?? "").trim();
+      const quantity = Number(requested.quantity);
+      if (!addonId || !Number.isInteger(quantity) || quantity < 1 || quantity > 99 || seenAddonIds.has(addonId)) {
+        return json({ error: "Nieprawidłowa ilość wybranego dodatku." }, 400);
+      }
+      seenAddonIds.add(addonId);
+      const configured = configuredAddons.find((item: any) => String(item?.id ?? "") === addonId);
+      if (!configured || configured.active === false) {
+        return json({ error: "Jeden z wybranych dodatków nie jest już dostępny. Odśwież formularz i spróbuj ponownie." }, 400);
+      }
+      const addonName = String(configured.name ?? "").trim();
+      const addonDescription = String(configured.description ?? "").trim();
+      const unitPrice = Number(configured.unit_price);
+      if (!addonName || addonName.length > 80 || addonDescription.length > 240 ||
+          !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > 1000000) {
+        throw new Error("Invalid rental add-on configuration for product " + product.id);
+      }
+      selectedAddons.push({
+        id: addonId,
+        name: addonName,
+        description: addonDescription,
+        unit_price: Number(unitPrice.toFixed(2)),
+        quantity,
+        total_price: Number((unitPrice * quantity).toFixed(2)),
+      });
+    }
+    const addonsTotal = Number(selectedAddons.reduce((sum, addon) => sum + addon.total_price, 0).toFixed(2));
     // Independent checks run together. Availability remains authoritative on the server.
     const [rateLimitAllowed, availabilityResult, hourAvailabilityResult] = await Promise.all([
       enforceRateLimit(supabase, req, "rental-inquiry", 5, 900),
@@ -175,8 +212,10 @@ Deno.serve(async (req) => {
       couponDiscountAmount = Number((undiscountedTotal * couponDiscountPercent / 100).toFixed(2));
       totalPrice = Number((totalPrice - couponDiscountAmount).toFixed(2));
     }
+    // Add-ons are priced per item and are not affected by rental/coupon discounts.
+    totalPrice = Number((totalPrice + addonsTotal).toFixed(2));
 
-    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, notes: notes || null, status: "pending", notification_status: "pending", notification_next_attempt_at: new Date(Date.now() + 15 * 60000).toISOString() }).select("id").single();
+    const { data: inquiry, error: insertError } = await supabase.from("rental_inquiries").insert({ submission_key: submissionKey, product_id: product.id, first_name: firstName, last_name: lastName, phone, email, street, house_number: houseNumber, apartment_number: apartmentNumber || null, city, start_at: startAt.toISOString(), end_at: endAt.toISOString(), rental_days: rentalDays, daily_price: product.daily_price, total_price: totalPrice, deposit: product.deposit, pickup_location_id: defaultPickupLocation?.id ?? null, pickup_place: pickupPlace, source: "website", coupon_code: couponCode || null, coupon_discount_percent: couponDiscountPercent, coupon_discount_amount: couponDiscountAmount, selected_addons: selectedAddons, notes: notes || null, status: "pending", notification_status: "pending", notification_next_attempt_at: new Date(Date.now() + 15 * 60000).toISOString() }).select("id").single();
     if (insertError?.code === "23505") {
       const { data: duplicateInquiry, error: duplicateError } = await supabase
         .from("rental_inquiries").select("id")
@@ -214,7 +253,14 @@ Deno.serve(async (req) => {
       '<p><b>Termin:</b> ' + escapeHtml(startAt.toLocaleString("pl-PL")) + ' – ' +
         escapeHtml(endAt.toLocaleString("pl-PL")) + '</p>' +
       '<p><b>Liczba dni:</b> ' + rentalDays + '</p>' +
-      '<p><b>Cena:</b> ' + totalPrice.toFixed(2) + ' zł</p>' +
+      '<p><b>Cena wynajmu (po rabacie):</b> ' + Number((totalPrice - addonsTotal).toFixed(2)).toFixed(2) + ' zł</p>' +
+      (selectedAddons.length
+        ? '<p><b>Dodatki:</b></p><ul>' + selectedAddons.map(addon =>
+            '<li>' + escapeHtml(addon.name) + ' — ' + addon.quantity + ' × ' + addon.unit_price.toFixed(2) +
+            ' zł = ' + addon.total_price.toFixed(2) + ' zł</li>'
+          ).join('') + '</ul>'
+        : '') +
+      '<p><b>Kwota łącznie:</b> ' + totalPrice.toFixed(2) + ' zł</p>' +
       '<p><b>Kaucja:</b> ' + Number(product.deposit).toFixed(2) + ' zł</p>' +
       '<p><b>Dodatkowe informacje:</b> ' + escapeHtml(notes || "Brak").replace(/\n/g, "<br>") + '</p>');
     const notificationTask = (async () => {
