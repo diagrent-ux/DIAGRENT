@@ -2219,7 +2219,7 @@ async function saveRentalPrintVersion(meta,element){
   const {data:{user},error:authError}=await db.auth.getUser();if(authError)throw authError;if(!user)throw new Error('Sesja administratora wygasła.');
   const safeNumber=String(meta.documentNumber||'document').replace(/[^a-zA-Z0-9._-]/g,'_');
   const path=meta.inquiryId+'/'+meta.documentType+'/'+safeNumber+'.html';
-  const {error:uploadError}=await db.storage.from('rental-documents').upload(path,blob,{contentType:'text/html; charset=utf-8',cacheControl:'3600',upsert:true});
+  const {error:uploadError}=await db.storage.from('rental-documents').upload(path,blob,{contentType:'text/html',cacheControl:'3600',upsert:true});
   if(uploadError)throw uploadError;
   const row={inquiry_id:meta.inquiryId,document_type:meta.documentType,document_number:String(meta.documentNumber||''),storage_path:path,file_name:(meta.documentType==='contract'?'Umowa ':'Protokół ')+safeNumber+'.html',created_by:user.id};
   const {error:dbError}=existing?.id
