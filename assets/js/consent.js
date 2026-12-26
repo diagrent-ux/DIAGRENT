@@ -31,7 +31,7 @@
   root.setAttribute("aria-labelledby","dc-title");
   root.innerHTML = `
     <h2 id="dc-title">Ustawienia prywatności</h2>
-    <p>Używamy niezbędnych technologii do działania strony. Za Twoją zgodą możemy również prowadzić pseudonimizowane statystyki odwiedzin i korzystania z katalogu. Wybór możesz zmienić w dowolnym momencie.</p>
+    <p>Używamy niezbędnych technologii do działania strony. Za Twoją zgodą możemy również prowadzić pseudonimizowane statystyki odwiedzin i korzystania z katalogu. Wybór możesz zmienić w dowolnym momencie. Szczegóły: <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityka prywatności</a> · <a href="polityka-cookies.html" target="_blank" rel="noopener">Polityka cookies</a>.</p>
     <div class="dc-actions">
       <button type="button" class="primary" data-dc="all">Akceptuję wszystkie</button>
       <button type="button" data-dc="reject">Odrzucam opcjonalne</button>
