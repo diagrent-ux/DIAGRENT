@@ -88,6 +88,20 @@
 <meta property="og:title" content="Wynajem sprzętu – katalog | Grodzisk Wielkopolski | DIAGRENT">
 <meta property="og:description" content="Wynajem sprzętu w Grodzisku Wielkopolskim: urządzenia pomiarowe, elektronarzędzia, sprzęt budowlany, czyszczący, ogrodowy i techniczny.">
 <meta property="og:url" content="https://diagrent.pl/katalog.html">
+<style id="rental-addons-style">
+#rental-addons-section[hidden]{display:none!important}
+.rental-addons-panel{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.rental-addons-panel h3{margin:0 0 5px;font:700 16px Manrope,Arial,sans-serif;color:var(--ink)}
+.rental-addons-intro{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
+.rental-addons-list{display:grid;gap:9px}
+.rental-addon-card{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.rental-addon-name{display:block;font-weight:700;color:var(--ink)}
+.rental-addon-description{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.4}
+.rental-addon-price{display:block;margin-top:5px;font-size:13px;font-weight:700;color:var(--ink)}
+.rental-addon-quantity label{display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:var(--muted)}
+.rental-addon-quantity input{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;text-align:center}
+@media(max-width:560px){.rental-addons-panel{padding:13px}.rental-addon-card{grid-template-columns:minmax(0,1fr) 82px;padding:10px}.rental-addon-quantity input{padding:8px 4px}}
+</style>
 </head>
 <body>
 
@@ -105,6 +119,7 @@
 <select id="rental-product" name="product_id" aria-hidden="true" tabindex="-1" hidden><option value="">Wybierz produkt</option></select>
 <div class="field"><label for="rental-start">Data i godzina odbioru</label><input id="rental-start" name="start_at" type="datetime-local" required></div>
 <div class="field"><label for="rental-end">Data i godzina zwrotu</label><input id="rental-end" name="end_at" type="datetime-local" required></div>
+<div class="field full" id="rental-addons-section" hidden><div class="rental-addons-panel"><h3>Dodaj więcej do tego wynajmu</h3><p class="rental-addons-intro">Wybierz dodatkowe produkty i określ ich ilość. Cena jest naliczana za sztukę, jednorazowo do całego wynajmu. Rabat z kodu obejmuje cenę wynajmu, nie dodatki.</p><div id="rental-addons-list" class="rental-addons-list"></div></div></div>
 <div class="field"><label for="rental-first-name">Imię</label><input id="rental-first-name" name="first_name" autocomplete="given-name" required></div>
 <div class="field"><label for="rental-last-name">Nazwisko</label><input id="rental-last-name" name="last_name" autocomplete="family-name" required></div>
 <div class="field"><label for="rental-phone">Telefon</label><input id="rental-phone" name="phone" type="tel" autocomplete="tel" required></div>
@@ -113,7 +128,7 @@
 <div class="field"><label for="rental-house-number">Numer domu</label><input id="rental-house-number" name="house_number" autocomplete="address-line2" maxlength="20" required></div>
 <div class="field"><label for="rental-apartment-number">Numer mieszkania (opcjonalnie)</label><input id="rental-apartment-number" name="apartment_number" autocomplete="address-line2" maxlength="20" ></div>
 <div class="field"><label for="rental-city">Miejscowość</label><input id="rental-city" name="city" autocomplete="address-level2" maxlength="100" required></div>
-<div class="field full"><label for="rental-coupon-code">Kod rabatowy (opcjonalnie)</label><div class="coupon-entry" style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:100%"><input id="rental-coupon-code" name="coupon_code" maxlength="24" placeholder="Wpisz kod rabatowy" style="width:100%;min-width:0"><button class="btn secondary" id="apply-rental-coupon" type="button" style="display:inline-flex;width:auto;max-width:100%;margin:0;align-self:flex-start">Zastosuj kod</button></div><p id="rental-coupon-message" class="notice coupon-feedback" role="status" aria-live="polite" hidden></p></div><div class="field full"><div style="background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Czas wynajmu</span><strong id="rental-days">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Cena wynajmu</span><strong id="rental-total">—</strong></div><div id="rental-savings-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#27804a"><span>Oszczędzasz</span><strong id="rental-savings">—</strong></div><div id="rental-coupon-savings-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#27804a"><span>Rabat z kodu</span><strong id="rental-coupon-savings">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Kaucja zwrotna</span><strong id="rental-deposit">—</strong></div><p class="notice" style="margin-bottom:0">Każde rozpoczęte 24 godziny to pełna doba. Kaucja nie jest wliczona w cenę wynajmu.</p></div></div>
+<div class="field full"><label for="rental-coupon-code">Kod rabatowy (opcjonalnie)</label><div class="coupon-entry" style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:100%"><input id="rental-coupon-code" name="coupon_code" maxlength="24" placeholder="Wpisz kod rabatowy" style="width:100%;min-width:0"><button class="btn secondary" id="apply-rental-coupon" type="button" style="display:inline-flex;width:auto;max-width:100%;margin:0;align-self:flex-start">Zastosuj kod</button></div><p id="rental-coupon-message" class="notice coupon-feedback" role="status" aria-live="polite" hidden></p></div><div class="field full"><div style="background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>Czas wynajmu</span><strong id="rental-days">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Cena wynajmu</span><strong id="rental-total">—</strong></div><div id="rental-savings-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#27804a"><span>Oszczędzasz</span><strong id="rental-savings">—</strong></div><div id="rental-coupon-savings-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;color:#27804a"><span>Rabat z kodu</span><strong id="rental-coupon-savings">—</strong></div><div id="rental-addons-summary-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Dodatki</span><strong id="rental-addons-total">0 zł</strong></div><div id="rental-grand-total-row" style="display:none;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;font-weight:800"><span>Łącznie z dodatkami</span><strong id="rental-grand-total">—</strong></div><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span>Kaucja zwrotna</span><strong id="rental-deposit">—</strong></div><p class="notice" style="margin-bottom:0">Każde rozpoczęte 24 godziny to pełna doba. Kaucja nie jest wliczona w cenę wynajmu.</p></div></div>
 <div class="field full"><label for="rental-notes">Dodatkowe informacje (opcjonalnie)</label><textarea id="rental-notes" name="notes" placeholder="Jeśli chcesz, dopisz dodatkowe informacje."></textarea></div>
 <div class="field full"><p class="notice">Administratorem danych jest osoba prowadząca DIAGRENT. Dane z formularza wykorzystamy do obsługi zapytania i kontaktu w sprawie wynajmu. Szczegóły, w tym informacje o prawach i odbiorcach danych, znajdziesz w <a href="polityka-prywatnosci.html" target="_blank" rel="noopener">Polityce prywatności</a>.</p><button class="btn" type="submit">Wynajmij</button><p class="notice">Wysłanie formularza oznacza zapytanie, a nie rezerwację terminu. Dostępność potwierdzimy po kontakcie.</p><p id="rental-form-message" class="notice" role="status" aria-live="polite"></p></div>
 </div></form></section>
@@ -143,6 +158,6 @@
   fixRentalDays();
 })();
 </script>
-<script src="assets/js/forms.js?v=20261225-weekday-pricing3"></script>
-<script src="assets/js/catalog.js?v=20261225-weekday-pricing3"></script>
+<script src="assets/js/forms.js?v=20261226-addons1"></script>
+<script src="assets/js/catalog.js?v=20261226-addons1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/js/supabase-config.js"></script><script src="assets/js/public-lessor.js?v=20261223-no-missing-fields"></script></body></html>
