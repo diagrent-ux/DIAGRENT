@@ -217,11 +217,13 @@ function updateManualPricePreview(){
 }
 function openManualOrder(){
  $('wf-manual-modal').classList.remove('hidden');
+ window.DiagRENTRefreshWorkflowCalendarAvailability?.();
  loadManualOrderOptions();
  window.__wfManualDatePickers?.refresh();
 }
 function openChangeDateModal(rental){
  changeDateRental=rental;
+ window.DiagRENTRefreshWorkflowCalendarAvailability?.();
  $('wf-change-date-start').value=localDateTimeValue(rental.start_at);
  $('wf-change-date-end').value=localDateTimeValue(rental.end_at);
  $('wf-change-date-status').textContent='Wybierz nowy termin. Dostępność zostanie sprawdzona ponownie przy zapisie.';
@@ -247,6 +249,7 @@ async function submitChangeDate(event){
   if(!session?.access_token)throw new Error('Sesja administratora wygasła. Zaloguj się ponownie.');
   const {data,error}=await window.diagrentSupabase.functions.invoke('change-rental-date',{body:{inquiry_id:rental.id,start_at:startAt.toISOString(),end_at:endAt.toISOString()},headers:{Authorization:'Bearer '+session.access_token}});
   if(error)throw error;if(data?.error)throw new Error(data.error);
+  window.DiagRENTRefreshWorkflowCalendarAvailability?.();
   const cached=rows().find(item=>String(item.id)===String(rental.id));
   if(cached){cached.start_at=startAt.toISOString();cached.end_at=endAt.toISOString();}
   closeChangeDateModal();render();
@@ -325,6 +328,7 @@ async function submitManualOrder(event){
   const {data:result,error}=await window.diagrentSupabase.functions.invoke('admin-create-manual-rental',{body:payload});
   if(error)throw error;
   if(!result?.success)throw new Error(result?.error||'Nie udało się dodać zamówienia.');
+  window.DiagRENTRefreshWorkflowCalendarAvailability?.();
   closeManualOrder();
   filter='all';$('wf-filters').querySelectorAll('button').forEach(z=>z.classList.toggle('selected',z.dataset.filter==='all'));
   $('refresh-rentals')?.click();
