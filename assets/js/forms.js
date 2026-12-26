@@ -385,10 +385,10 @@
   };
   async function loadReferenceData() {
     try { await loadRentalWeeklyHours(); } catch (error) { rentalWeeklyHoursError = error; rentalWeeklyHoursLoaded = false; rentalCalendarPickers.forEach(picker => picker.refresh()); console.error("DIAGRENT weekly rental hours could not be loaded", error); }
-    let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices").eq("active", true).order("created_at", { ascending: true });
+    let { data: p, error: pe } = await db.from("products").select("id,name,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices,rental_addons").eq("active", true).order("created_at", { ascending: true });
     // Fallback keeps product selection available until the discount migration is applied in Supabase.
     if (pe) {
-      const fallback = await db.from("products").select("id,name,daily_price,deposit").eq("active", true).order("created_at", { ascending: true });
+      const fallback = await db.from("products").select("id,name,daily_price,deposit,rental_addons").eq("active", true).order("created_at", { ascending: true });
       p = fallback.data;
       pe = fallback.error;
     }
@@ -621,8 +621,105 @@
     }
     return days;
   }
+  const rentalAddonsSection = document.getElementById("rental-addons-section");
+  const rentalAddonsList = document.getElementById("rental-addons-list");
+  function normalizedRentalAddons(product) {
+    if (!Array.isArray(product?.rental_addons)) return [];
+    return product.rental_addons.filter(addon =>
+      addon && typeof addon === "object" &&
+      String(addon.id || "").trim() &&
+      String(addon.name || "").trim() &&
+      Number.isFinite(Number(addon.unit_price)) &&
+      Number(addon.unit_price) >= 0
+    ).slice(0, 20);
+  }
+  function renderRentalAddons(product) {
+    if (!rentalAddonsSection || !rentalAddonsList) return;
+    if (!product) {
+      rentalAddonsSection.hidden = true;
+      rentalAddonsSection.dataset.productId = "";
+      rentalAddonsList.replaceChildren();
+      return;
+    }
+    const addons = normalizedRentalAddons(product);
+    const productId = String(product.id || "");
+    if (!addons.length) {
+      rentalAddonsSection.hidden = true;
+      rentalAddonsSection.dataset.productId = productId;
+      rentalAddonsList.replaceChildren();
+      return;
+    }
+    if (rentalAddonsSection.dataset.productId === productId) {
+      rentalAddonsSection.hidden = false;
+      return;
+    }
+    rentalAddonsSection.dataset.productId = productId;
+    rentalAddonsSection.hidden = false;
+    rentalAddonsList.replaceChildren();
+    addons.forEach(addon => {
+      const card = document.createElement("article");
+      card.className = "rental-addon-card";
+      const details = document.createElement("div");
+      const name = document.createElement("span");
+      name.className = "rental-addon-name";
+      name.textContent = String(addon.name);
+      details.appendChild(name);
+      if (String(addon.description || "").trim()) {
+        const description = document.createElement("span");
+        description.className = "rental-addon-description";
+        description.textContent = String(addon.description);
+        details.appendChild(description);
+      }
+      const price = document.createElement("span");
+      price.className = "rental-addon-price";
+      price.textContent = Number(addon.unit_price).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " zł / szt.";
+      details.appendChild(price);
+      const quantityWrap = document.createElement("div");
+      quantityWrap.className = "rental-addon-quantity";
+      const label = document.createElement("label");
+      label.textContent = "Ilość";
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "0";
+      input.max = "99";
+      input.step = "1";
+      input.value = "0";
+      input.defaultValue = "0";
+      input.inputMode = "numeric";
+      input.dataset.rentalAddonQuantity = "true";
+      input.dataset.addonId = String(addon.id);
+      input.setAttribute("aria-label", "Ilość: " + String(addon.name));
+      label.appendChild(input);
+      quantityWrap.appendChild(label);
+      card.append(details, quantityWrap);
+      rentalAddonsList.appendChild(card);
+    });
+  }
+  function selectedRentalAddons(product) {
+    if (!product || !rentalAddonsList || rentalAddonsSection?.hidden) return [];
+    const configured = normalizedRentalAddons(product);
+    const configById = new Map(configured.map(addon => [String(addon.id), addon]));
+    return Array.from(rentalAddonsList.querySelectorAll("[data-rental-addon-quantity]"))
+      .map(input => {
+        const addon = configById.get(String(input.dataset.addonId || ""));
+        const quantityValue = Number(input.value || 0);
+        const quantity = Number.isFinite(quantityValue) ? Math.max(0, Math.min(99, Math.floor(quantityValue))) : 0;
+        if (!addon || quantity < 1) return null;
+        return { id: String(addon.id), quantity, unit_price: Number(addon.unit_price), total_price: Number((Number(addon.unit_price) * quantity).toFixed(2)) };
+      })
+      .filter(Boolean);
+  }
+  rentalAddonsList?.addEventListener("input", event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches("[data-rental-addon-quantity]")) return;
+    const value = Number(input.value || 0);
+    const quantity = Number.isFinite(value) ? Math.max(0, Math.min(99, Math.floor(value))) : 0;
+    if (String(quantity) !== input.value) input.value = String(quantity);
+    calculate();
+  });
   function calculate() {
     const product = selectedProduct();
+    renderRentalAddons(product);
     if (appliedCoupon && String(appliedCoupon.product_id) !== String(product?.id || "")) {
       appliedCoupon = null;
       const couponInput = document.getElementById("rental-coupon-code");
@@ -639,6 +736,14 @@
     const savingsEl = document.getElementById("rental-savings");
     const couponRow = document.getElementById("rental-coupon-savings-row");
     const couponSavingsEl = document.getElementById("rental-coupon-savings");
+    const addonsSummaryRow = document.getElementById("rental-addons-summary-row");
+    const addonsTotalEl = document.getElementById("rental-addons-total");
+    const grandTotalRow = document.getElementById("rental-grand-total-row");
+    const grandTotalEl = document.getElementById("rental-grand-total");
+    const addonsTotal = selectedRentalAddons(product).reduce((sum, addon) => sum + addon.total_price, 0);
+    if (addonsSummaryRow) addonsSummaryRow.style.display = addonsTotal > 0 ? "flex" : "none";
+    if (addonsTotalEl) addonsTotalEl.textContent = addonsTotal.toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " zł";
+    if (grandTotalRow && addonsTotal <= 0) grandTotalRow.style.display = "none";
     if (savingsRow) {
       savingsRow.querySelectorAll("*").forEach(node => {
         node.childNodes.forEach(child => {
@@ -653,6 +758,8 @@
       if(totalEl) totalEl.textContent="0 zł";
       if(depositEl) depositEl.textContent="0 zł";
       if(savingsRow) savingsRow.style.display="none";
+      if(addonsSummaryRow) addonsSummaryRow.style.display="none";
+      if(grandTotalRow) grandTotalRow.style.display="none";
       return;
     }
     if(depositEl) depositEl.textContent=Number(product.deposit).toLocaleString("pl-PL")+" zł";
@@ -660,6 +767,7 @@
       if(daysEl) daysEl.textContent="—";
       if(totalEl) totalEl.textContent="—";
       if(savingsRow) savingsRow.style.display="none";
+      if(grandTotalRow) grandTotalRow.style.display="none";
       return;
     }
     const startDate = new Date(start.value), endDate = new Date(end.value);
@@ -694,6 +802,8 @@
     if (couponRow) couponRow.style.display = couponSavings > 0 ? "flex" : "none";
     if (couponSavingsEl) couponSavingsEl.textContent = couponSavings.toLocaleString("pl-PL") + " zł";
     if (totalEl) totalEl.textContent = days ? Number(total.toFixed(2)).toLocaleString("pl-PL") + " zł" : "—";
+    if (grandTotalRow) grandTotalRow.style.display = days && addonsTotal > 0 ? "flex" : "none";
+    if (grandTotalEl) grandTotalEl.textContent = Number((total + addonsTotal).toFixed(2)).toLocaleString("pl-PL") + " zł";
     if (savingsRow) savingsRow.style.display = days && savings > 0 && !appliedCoupon ? "flex" : "none";
     if (savingsEl) savingsEl.textContent = Number(savings.toFixed(2)).toLocaleString("pl-PL") + " zł";
   }
@@ -710,7 +820,8 @@
         day2_discount_percent: Number(catalogProduct.day2_discount_percent ?? 10),
         day3_discount_percent: Number(catalogProduct.day3_discount_percent ?? 20),
         day4plus_discount_percent: Number(catalogProduct.day4plus_discount_percent ?? 30),
-        weekday_prices: catalogProduct.weekday_prices || {}
+        weekday_prices: catalogProduct.weekday_prices || {},
+        rental_addons: Array.isArray(catalogProduct.rental_addons) ? catalogProduct.rental_addons : []
       };
     }
     window.DIAGRENT_SELECTED_PRODUCT_ID = id;
@@ -1290,12 +1401,14 @@
       // Avoid a second round-trip here; the earlier on-change check is informational only.
       if (button) button.textContent = "Wysyłanie…";
       const data = new FormData(rentalForm);
-      const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), street: String(data.get("street") || "").trim(), house_number: String(data.get("house_number") || "").trim(), apartment_number: String(data.get("apartment_number") || "").trim(), city: String(data.get("city") || "").trim(), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "" };
+      const selectedAddons = selectedRentalAddons(product).map(addon => ({ id: addon.id, quantity: addon.quantity }));
+      const payload = { submission_key: rentalSubmissionKey, product_id: product.id, notes: String(data.get("notes") || "").trim(), first_name: data.get("first_name"), last_name: data.get("last_name"), phone: data.get("phone"), email: data.get("email"), street: String(data.get("street") || "").trim(), house_number: String(data.get("house_number") || "").trim(), apartment_number: String(data.get("apartment_number") || "").trim(), city: data.get("city"), start_at: new Date(data.get("start_at")).toISOString(), end_at: new Date(data.get("end_at")).toISOString(), turnstile_token: token, coupon_code: appliedCoupon?.code || "", selected_addons: selectedAddons };
       const { data: result, error } = await db.functions.invoke("rental-inquiry", { body: payload });
       if (error) throw error;
       message("rental-form-message", result?.message || "Dziękujemy za zapytanie! Wyślemy potwierdzenie jego otrzymania na podany adres e-mail. Jeśli nie otrzymasz wiadomości w ciągu 24 godzin, sprawdź folder SPAM.");
       document.dispatchEvent(new Event("diagrent:rental-success"));
       rentalForm.reset();
+      rentalAddonsList?.querySelectorAll("[data-rental-addon-quantity]").forEach(input => { input.value = "0"; });
       rentalSubmissionKey = createRentalSubmissionKey();
       resetCaptcha("rental-turnstile");
       calculate();
