@@ -36,6 +36,55 @@
   const slugify = value => String(value || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const productPageUrl = product => "produkt.html?" + new URLSearchParams({ product_id: String(product.id), slug: slugify(product.name) }).toString();
   const splitInfoLines = value => String(value ?? "").split(/\r?\n/).flatMap(line => line.split(/\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ][^:]{1,55}:)/)).map(line => line.trim()).filter(Boolean);
+  const renderSelectedProductDescription = (host, product, fallback) => {
+    let container = host;
+    if (host.tagName === "P") {
+      container = document.createElement("div");
+      container.dataset.productIntroDescription = "";
+      host.replaceWith(container);
+    } else {
+      container.replaceChildren();
+    }
+
+    const shortDescription = String(product?.rental_short_description || "").trim();
+    if (shortDescription) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "product-rental-short-description";
+      paragraph.textContent = shortDescription;
+      paragraph.style.cssText = "margin:12px 0 0;text-align:left;line-height:1.55";
+      container.appendChild(paragraph);
+    }
+
+    const rentalLines = splitInfoLines(product?.rental_description || "");
+    const legacyLines = product?.specifications && typeof product.specifications === "object"
+      ? Object.entries(product.specifications).flatMap(([key, value]) => value ? splitInfoLines(key + " — " + value) : splitInfoLines(key))
+      : [];
+    const lines = rentalLines.length ? rentalLines : legacyLines;
+
+    if (lines.length) {
+      const list = document.createElement("ul");
+      list.className = "list";
+      list.style.cssText = "margin:12px 0 0;padding-left:22px;text-align:left";
+      lines.forEach(line => {
+        const item = document.createElement("li");
+        const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
+        if (!separator) {
+          item.textContent = line;
+        } else {
+          const index = line.indexOf(separator);
+          const label = document.createElement("b");
+          label.textContent = line.slice(0, index).trim() + ":";
+          item.append(label, document.createTextNode(" " + line.slice(index + separator.length).trim()));
+        }
+        list.appendChild(item);
+      });
+      container.appendChild(list);
+    } else if (!shortDescription) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = fallback;
+      container.appendChild(paragraph);
+    }
+  };
   const inquirySection = document.getElementById("zapytanie");
   const hideHomepagePromosForRental = () => {
     const sections = [
@@ -101,7 +150,7 @@
   let categories = [];
   async function render() {
     const [{ data, error }, categoryResult] = await Promise.all([
-      db.from("products").select("id,name,category,description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices,image_path,availability_note,rental_addons").eq("active", true).order("created_at", { ascending: true }),
+      db.from("products").select("id,name,category,description,rental_short_description,rental_description,specifications,daily_price,deposit,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices,image_path,availability_note,rental_addons").eq("active", true).order("created_at", { ascending: true }),
       db.from("product_categories").select("name,sort_order").order("sort_order").order("name")
     ]);
     if (error) {
@@ -179,26 +228,10 @@
         hideHomepagePromosForRental();
         const eyebrow = inquirySection.querySelector(".intro .eyebrow");
         const heading = inquirySection.querySelector(".intro h2");
-        const description = inquirySection.querySelector(".intro p");
+        const description = inquirySection.querySelector(".intro [data-product-intro-description]") || inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = requestedProduct.name;
-        if (description) {
-          const rentalLines = splitInfoLines(requestedProduct.rental_description || "");
-          const legacyLines = requestedProduct.specifications && typeof requestedProduct.specifications === "object"
-            ? Object.entries(requestedProduct.specifications).flatMap(([key, value]) => value ? splitInfoLines(key + " — " + value) : splitInfoLines(key))
-            : [];
-          const lines = rentalLines.length ? rentalLines : legacyLines;
-          if (lines.length) {
-            description.innerHTML = '<ul class="list" style="margin:12px 0 0;padding-left:22px;text-align:left">' + lines.map(line => {
-              const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
-              if (!separator) return "<li>" + esc(line) + "</li>";
-              const index = line.indexOf(separator);
-              return "<li><b>" + esc(line.slice(0, index).trim()) + ":</b> " + esc(line.slice(index + separator.length).trim()) + "</li>";
-            }).join("") + "</ul>";
-          } else {
-            description.textContent = "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.";
-          }
-        }
+        if (description) renderSelectedProductDescription(description, requestedProduct, "Wybierz datę i godzinę odbioru oraz zwrotu, a następnie uzupełnij dane kontaktowe.");
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
@@ -259,26 +292,10 @@
         const product = normalized.find(item => item.id === button.dataset.selectProduct);
         const eyebrow = inquirySection.querySelector(".intro .eyebrow");
         const heading = inquirySection.querySelector(".intro h2");
-        const description = inquirySection.querySelector(".intro p");
+        const description = inquirySection.querySelector(".intro [data-product-intro-description]") || inquirySection.querySelector(".intro p");
         if (eyebrow) eyebrow.textContent = "Wybrany produkt";
         if (heading) heading.textContent = product ? product.name : "Wybierz produkt";
-        if (description) {
-          const rentalLines = (product?.rental_description || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-          const legacyLines = product?.specifications && typeof product.specifications === "object"
-            ? Object.entries(product.specifications).flatMap(([key, value]) => value ? splitInfoLines(key + " — " + value) : splitInfoLines(key))
-            : [];
-          const lines = rentalLines.length ? rentalLines : legacyLines;
-          if (lines.length) {
-            description.innerHTML = '<ul class="list" style="margin:12px 0 0;padding-left:22px;text-align:left">' + lines.map(line => {
-              const separator = line.includes(" — ") ? " — " : line.includes(":") ? ":" : null;
-              if (!separator) return "<li>" + esc(line) + "</li>";
-              const index = line.indexOf(separator);
-              return "<li><b>" + esc(line.slice(0, index).trim()) + ":</b> " + esc(line.slice(index + separator.length).trim()) + "</li>";
-            }).join("") + "</ul>";
-          } else {
-            description.textContent = "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.";
-          }
-        }
+        if (description) renderSelectedProductDescription(description, product, "Wybierz termin wynajmu i uzupełnij dane kontaktowe — sprawdzimy dostępność.");
         inquirySection.dataset.open = "true";
         inquirySection.hidden = false;
         inquirySection.style.display = "block";
