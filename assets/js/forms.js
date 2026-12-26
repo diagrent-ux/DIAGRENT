@@ -677,8 +677,10 @@
       const quantityWrap = document.createElement("div");
       quantityWrap.className = "rental-addon-quantity";
       const label = document.createElement("label");
-      label.textContent = "Ilość";
       const input = document.createElement("input");
+      input.id = "rental-addon-quantity-" + String(addon.id).replace(/[^a-zA-Z0-9_-]/g, "-");
+      label.htmlFor = input.id;
+      label.textContent = "Ilość";
       input.type = "number";
       input.min = "0";
       input.max = "99";
@@ -689,8 +691,7 @@
       input.dataset.rentalAddonQuantity = "true";
       input.dataset.addonId = String(addon.id);
       input.setAttribute("aria-label", "Ilość: " + String(addon.name));
-      label.appendChild(input);
-      quantityWrap.appendChild(label);
+      quantityWrap.append(label, input);
       card.append(details, quantityWrap);
       rentalAddonsList.appendChild(card);
     });
