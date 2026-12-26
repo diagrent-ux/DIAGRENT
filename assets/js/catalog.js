@@ -47,13 +47,6 @@
     }
 
     const shortDescription = String(product?.rental_short_description || "").trim();
-    if (shortDescription) {
-      const paragraph = document.createElement("p");
-      paragraph.className = "product-rental-short-description";
-      paragraph.textContent = shortDescription;
-      paragraph.style.cssText = "margin:12px 0 0;text-align:left;line-height:1.55";
-      container.appendChild(paragraph);
-    }
 
     const rentalLines = splitInfoLines(product?.rental_description || "");
     const legacyLines = product?.specifications && typeof product.specifications === "object"
@@ -79,7 +72,17 @@
         list.appendChild(item);
       });
       container.appendChild(list);
-    } else if (!shortDescription) {
+    }
+
+    if (shortDescription) {
+      const paragraph = document.createElement("p");
+      paragraph.className = "product-rental-short-description";
+      paragraph.textContent = shortDescription;
+      paragraph.style.cssText = "margin:12px 0 0;text-align:left;line-height:1.55";
+      container.appendChild(paragraph);
+    }
+
+    if (!lines.length && !shortDescription) {
       const paragraph = document.createElement("p");
       paragraph.textContent = fallback;
       container.appendChild(paragraph);
