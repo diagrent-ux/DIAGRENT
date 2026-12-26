@@ -6,6 +6,7 @@ const configuredSiteOrigin = (Deno.env.get("SITE_ORIGIN") ?? "").trim().replace(
 const allowedOrigins = new Set([
   "https://diagrent.pl",
   "https://www.diagrent.pl",
+  "https://diagrent.pages.dev",
   ...(configuredSiteOrigin ? [configuredSiteOrigin] : []),
 ]);
 
@@ -16,7 +17,7 @@ const corsHeaders = (req: Request) => {
     : configuredSiteOrigin || "https://diagrent.pl";
   return {
     "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-retry-count, traceparent, tracestate, baggage",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
