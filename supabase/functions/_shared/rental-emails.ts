@@ -248,8 +248,7 @@ export function appendPickupIdentityNotice(htmlBody: string): string {
     '<p style="margin:0;line-height:1.55">Prosimy o zabranie ze sobą dokumentu tożsamości ze zdjęciem (np. dowodu osobistego lub paszportu). Będzie on potrzebny do potwierdzenia, że sprzęt odbiera osoba wskazana w rezerwacji.</p>' +
     '</div>';
 
-  const pickupAddressBlock =
-    /(<div\\b[^>]*>\\s*<span\\b[^>]*>\\s*Adres odbioru:?\\s*<\\/span>[\\s\\S]*?{{\\s*pickup_place\\s*}}[\\s\\S]*?<\\/div>)/i;
+  const pickupAddressBlock = /(<div\b[^>]*>\s*<span\b[^>]*>\s*Adres odbioru:?\s*<\/span>[\s\S]*?{{\s*pickup_place\s*}}[\s\S]*?<\/div>)/i;
 
   if (pickupAddressBlock.test(htmlBody)) {
     return htmlBody.replace(pickupAddressBlock, "$1" + notice);
