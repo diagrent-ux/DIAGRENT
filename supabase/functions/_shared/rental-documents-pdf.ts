@@ -350,22 +350,20 @@ function rulesPdf(pdf: any, font: any, d: DocumentData): number[] {
     w.heading("Regulamin wynajmu sprzętu");
     w.paragraph("Wynajmujący: " + d.lessor + ", " + d.address + ", " + d.email + ", " + d.phone + ".");
     w.heading("1. Zapytanie i zawarcie umowy");
-    w.paragraph("Wysłanie formularza na stronie jest zapytaniem, nie rezerwuje sprzętu i nie blokuje terminu. Umowa zostaje zawarta po uzgodnieniu sprzętu, terminu, ceny, kaucji i sposobu wydania oraz zwrotu.");
-    w.heading("2. Cena i płatności");
-    w.paragraph("Czynsz i kaucja są uzgadniane i przekazywane klientowi przed zawarciem umowy. Kaucja nie jest dodatkowym czynszem ani karą. W ciągu 24 godzin od zwrotu sprzętu Wynajmujący zwraca kaucję albo przekazuje rozliczenie z podaniem podstawy i kwoty ewentualnego potrącenia. Potrącenia nie obejmują zwykłego zużycia wynikającego z prawidłowego używania.");
-    w.paragraph("Poza uzgodnionym czynszem, kaucją i ewentualnym, wcześniej uzgodnionym kosztem dostawy DIAGRENT nie pobiera dodatkowych opłat ani kar umownych. Nie naliczamy automatycznych kar za opóźnienie. Przedłużenie najmu i dodatkowy czynsz wymagają wcześniejszego uzgodnienia.");
-    w.heading("3. Rezygnacja i odstąpienie");
-    w.paragraph("Klient może bezpłatnie zrezygnować z wynajmu przed podpisaniem umowy i wydaniem sprzętu. Jeżeli umowa zostanie zawarta na odległość lub poza lokalem przedsiębiorstwa, konsumentowi może dodatkowo przysługiwać ustawowe prawo odstąpienia. Co do zasady termin wynosi 14 dni; w przypadkach wskazanych w ustawie, w szczególności nieumówionej wizyty przedsiębiorcy w miejscu zamieszkania lub zwykłego pobytu konsumenta albo wycieczki, termin może wynosić 30 dni. Uprawnienie i sposób liczenia terminu zależą od okoliczności zawarcia umowy. Sam osobisty odbiór sprzętu nie przesądza o sposobie zawarcia umowy.");
-    w.heading("4. Miejsce i wydanie sprzętu");
-    w.paragraph("Odbiór i zwrot odbywają się w Grodzisku Wielkopolskim. Dokładny adres i godziny przekazujemy klientowi indywidualnie. Klient ma możliwość obejrzenia sprzętu i sprawdzenia kompletności. Stan, wyposażenie i widoczne zastrzeżenia zapisuje się w protokole. Wynajmujący przekazuje instrukcję producenta i informacje wymagane dla danego urządzenia.");
-    w.heading("5. Użytkowanie i piecza");
-    w.paragraph("Klient używa sprzętu zgodnie z przeznaczeniem, instrukcją i przepisami, nie obchodzi zabezpieczeń, nie dokonuje samowolnych napraw i nie udostępnia sprzętu osobom trzecim bez zgody. Chroni sprzęt i zwraca go w uzgodnionym terminie.");
-    w.heading("6. Awaria, szkoda lub kradzież");
-    w.paragraph("W razie awarii lub zagrożenia klient przerywa pracę i kontaktuje się z Wynajmującym. W przypadku kradzieży lub podejrzenia przestępstwa niezwłocznie zawiadamia Policję i informuje Wynajmującego.");
-    w.heading("7. Odpowiedzialność");
-    w.paragraph("Klient odpowiada za szkody w zakresie wynikającym z umowy i przepisów prawa. Nie odpowiada za normalne zużycie ani wady, za które odpowiada Wynajmujący. Postanowienia regulaminu nie ograniczają praw konsumenta ani odpowiedzialności, której nie można wyłączyć.");
-    w.heading("8. Zwrot i reklamacje");
-    w.paragraph("Zwrot potwierdza protokół. Reklamacje można składać na adres " + d.email + " lub pisemnie na adres Wynajmującego wskazany w umowie. Konsument zachowuje wszystkie prawa wynikające z obowiązujących przepisów.");
+    w.paragraph("Wysłanie formularza jest zapytaniem, nie rezerwuje sprzętu ani nie blokuje terminu. Umowa zostaje zawarta po uzgodnieniu sprzętu, terminu, ceny, kaucji oraz miejsca wydania i zwrotu.");
+    w.heading("2. Cena i rozliczenie dni");
+    w.paragraph("Cena może zależeć od urządzenia, dnia tygodnia, długości najmu i dostępnego rabatu. Liczba dni jest ustalana na podstawie okresów 24 godzin od odbioru. Jeżeli granica wypada w dniu zamkniętym lub przed godziną otwarcia, próg przesuwa się do najbliższego dnia i godziny otwarcia. Po tym progu obowiązuje 30 minut tolerancji; kolejna doba jest naliczana po przekroczeniu go o więcej niż 30 minut. Ostateczna liczba dni i kwota są potwierdzane przed zawarciem umowy.");
+    w.paragraph("Wybrane dodatki są opcjonalne i doliczane jednorazowo według ilości oraz ceny wskazanej przy produkcie. Nie obejmuje ich rabat za kolejne dni ani kupon, chyba że warunki promocji stanowią inaczej. Ważny kupon jest rozliczany zgodnie ze swoimi warunkami i może zastępować zwykły rabat za długość najmu.");
+    w.heading("3. Płatność i kaucja");
+    w.paragraph("Płatność odbywa się gotówką albo BLIK-iem, zgodnie z wcześniejszym uzgodnieniem. Kaucja jest zabezpieczeniem, nie karą ani dodatkową opłatą za wynajem. W ciągu 24 godzin od zwrotu sprzętu Wynajmujący zwraca kaucję albo przedstawia rozliczenie z podstawą i kwotą ewentualnego potrącenia. Potrącenia nie obejmują zwykłego zużycia.");
+    w.heading("4. Wydanie, użytkowanie i zwrot");
+    w.paragraph("Odbiór i zwrot odbywają się w Grodzisku Wielkopolskim. Dokładny adres i godziny przekazujemy klientowi indywidualnie. Stan, wyposażenie i uwagi zapisuje się w protokole. Wynajmujący przekazuje instrukcję producenta i informacje wymagane dla danego urządzenia. Klient używa sprzętu zgodnie z przeznaczeniem, instrukcją i przepisami, nie dokonuje samowolnych napraw i nie udostępnia sprzętu osobom trzecim bez zgody.");
+    w.heading("5. Przedłużenie");
+    w.paragraph("Jeżeli udostępniono link do elektronicznej prośby o przedłużenie, wniosek należy złożyć najpóźniej 2 godziny przed terminem zwrotu. Sama prośba nie zmienia terminu. Przedłużenie jest skuteczne dopiero po wyraźnym zatwierdzeniu przez DIAGRENT i potwierdzeniu nowego terminu oraz ceny na trwałym nośniku. Jeżeli umowa lub przepisy wymagają szczególnej formy zmiany, strony sporządzają odpowiedni aneks lub dokument w tej formie.");
+    w.heading("6. Rezygnacja i odstąpienie");
+    w.paragraph("Klient może bezpłatnie zrezygnować przed podpisaniem umowy i wydaniem sprzętu. Jeżeli umowa została zawarta na odległość lub poza lokalem przedsiębiorstwa, konsumentowi może przysługiwać ustawowe prawo odstąpienia — co do zasady 14 dni, a w określonych ustawą przypadkach 30 dni. Sam osobisty odbiór sprzętu nie przesądza o sposobie zawarcia umowy.");
+    w.heading("7. Odpowiedzialność, zwrot i reklamacje");
+    w.paragraph("Klient odpowiada za szkody w zakresie wynikającym z umowy i przepisów prawa. Nie odpowiada za normalne zużycie ani wady, za które odpowiada Wynajmujący. Zwrot potwierdza protokół. Reklamacje można składać na adres " + d.email + " lub pisemnie na adres Wynajmującego wskazany w umowie. Poza uzgodnioną ceną wynajmu, wybranymi dodatkami, kaucją i wcześniej uzgodnioną dostawą nie są pobierane nieujawnione opłaty ani automatyczne kary. Regulamin nie ogranicza praw konsumenta.");
   });
 }
 
