@@ -54,14 +54,14 @@
       try {
         const { from, until } = rangeEnd();
         const fromDate = new Date(from + "T00:00:00");
-        const untilDate = new Date(untilDate = until + "T23:59:59");
+        const globalBlocksUntil = new Date(until + "T23:59:59");
         const [hoursResult, leadResult, globalDaysResult, timeBlocksResult] = await Promise.all([
           db().from("rental_weekly_hours").select("day_of_week,is_open,opens_at,closes_at"),
           db().rpc("get_public_rental_minimum_lead_hours"),
           db().rpc("get_public_rental_global_blocked_days", { p_from: from, p_until: until }),
           db().rpc("get_public_rental_global_time_blocks", {
             p_from: fromDate.toISOString(),
-            p_until: new Date(until + "T23:59:59").toISOString()
+            p_until: globalBlocksUntil.toISOString()
           })
         ]);
         if (hoursResult.error) throw hoursResult.error;
