@@ -198,7 +198,7 @@ function updateManualPricePreview(){
  const product=manualProductsCache.find(p=>p.id===$('wf-manual-product')?.value);
  const start=new Date($('wf-manual-start')?.value||''),end=new Date($('wf-manual-end')?.value||'');
  if(!product){$('wf-manual-price-preview').textContent='Wybierz produkt i termin, aby zobaczyć cenę z cennika.';return;}
- if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$('wf-manual-price-preview').textContent='Wybierz prawidłowy termin odbioru i zwrotu.';return;}
+ if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$('wf-manual-price-preview').textContent='Wybierz datę i godzinę odbioru oraz zwrotu w kalendarzu.';return;}
  const days=manualBillableDays(start,end);
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(start);
  const part=type=>parts.find(x=>x.type===type)?.value||'';
