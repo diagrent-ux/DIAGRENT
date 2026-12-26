@@ -188,8 +188,7 @@ async function loadManualOrderOptions(){
   const def=locations.find(x=>x.is_default);
   $('wf-manual-pickup').innerHTML='<option value="">Domyślna lokalizacja'+(def?' — '+esc(def.name):' / ustalana indywidualnie')+'</option>'+locations.map(x=>'<option value="'+esc(x.id)+'" data-address="'+esc(x.address)+'">'+esc(x.name)+(x.is_default?' (domyślna)':'')+'</option>').join('');
   if(def)$('wf-manual-pickup').value=def.id;
-  const start=new Date(Date.now()+3*3600000),end=new Date(start.getTime()+86400000);
-  $('wf-manual-start').value=localDateTimeValue(start);$('wf-manual-end').value=localDateTimeValue(end);
+  $('wf-manual-start').value='';$('wf-manual-end').value='';
   window.__wfManualDatePickers?.refresh();
   updateManualPricePreview();
   if(status)status.textContent='Uzupełnij dane klienta i zapisz zamówienie.';
@@ -258,6 +257,7 @@ async function submitChangeDate(event){
 function closeManualOrder(){
  $('wf-manual-modal').classList.add('hidden');
  $('wf-manual-form').reset();
+ window.__wfManualDatePickers?.refresh();
  $('wf-manual-status').textContent='';
 }
 async function getManualOrderErrorMessage(error){
