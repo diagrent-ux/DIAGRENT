@@ -427,6 +427,7 @@
     input.addEventListener("change", updateTrigger);
     const picker = {
       refresh: () => { loadBlocked(); render(); updateTrigger(); },
+      invalidate: () => { lastAvailabilityKey = ""; loadBlocked(); render(); updateTrigger(); },
       open, close,
       setValue: value => { input.value = value || ""; updateTrigger(); render(); }
     };
@@ -436,6 +437,11 @@
     if (getProductId()) loadBlocked();
     return picker;
   }
+
+  window.DiagRENTRefreshWorkflowCalendarAvailability = function() {
+    productBlockedCache.clear();
+    pickers.forEach(picker => picker.invalidate());
+  };
 
   window.DiagRENTInitWorkflowCalendars = function(options) {
     const start = document.getElementById(options.startInputId);
