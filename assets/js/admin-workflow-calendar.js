@@ -139,7 +139,7 @@
     if (!input || input.dataset.workflowCalendarReady === "true") return null;
     const field = input.closest(".field");
     if (!field) return null;
-    const fieldLabel = field.querySelector("small") || field.querySelector("label");
+    const fieldLabel = field.querySelector('label[for="' + input.id + '"]');
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.id = input.id + "-calendar-trigger";
@@ -155,6 +155,7 @@
     input.setAttribute("tabindex", "-1");
     input.dataset.workflowCalendarReady = "true";
     input.after(trigger);
+    if (fieldLabel) fieldLabel.htmlFor = trigger.id;
 
     const overlay = document.createElement("div");
     overlay.className = "rental-calendar-overlay";
