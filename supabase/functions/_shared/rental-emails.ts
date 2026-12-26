@@ -239,6 +239,24 @@ export function prepareRentalEmailBody(code: RentalEmailCode, htmlBody: string):
 
   return body;
 }
+export function appendPickupIdentityNotice(htmlBody: string): string {
+  if (/dokumentu tożsamości ze zdjęciem/i.test(htmlBody)) return htmlBody;
+
+  const notice =
+    '<div style="margin:14px 0 0;padding:13px 15px;border:1px solid #f0c49f;border-left:4px solid #e8792d;border-radius:8px;background:#fff8f1">' +
+    '<p style="margin:0 0 5px;font-weight:700;color:#7e4218">Ważne przy odbiorze sprzętu</p>' +
+    '<p style="margin:0;line-height:1.55">Prosimy o zabranie ze sobą dokumentu tożsamości ze zdjęciem (np. dowodu osobistego lub paszportu). Będzie on potrzebny do potwierdzenia, że sprzęt odbiera osoba wskazana w rezerwacji.</p>' +
+    '</div>';
+
+  const pickupAddressBlock =
+    /(<div\\b[^>]*>\\s*<span\\b[^>]*>\\s*Adres odbioru:?\\s*<\\/span>[\\s\\S]*?{{\\s*pickup_place\\s*}}[\\s\\S]*?<\\/div>)/i;
+
+  if (pickupAddressBlock.test(htmlBody)) {
+    return htmlBody.replace(pickupAddressBlock, "$1" + notice);
+  }
+  return htmlBody + notice;
+}
+
 export function buildRentalOrderNumberBlock(orderNumber: unknown): string {
   const number = String(orderNumber || "").trim();
   if (!number) return "";
@@ -401,6 +419,9 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
   }
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
+  }
+  if (code === "confirmation" || code === "documents") {
+    bodyTemplate = appendPickupIdentityNotice(bodyTemplate);
   }
   if (code === "completion") {
     // Remove old template-owned review blocks. A single authoritative CTA is
