@@ -94,11 +94,11 @@
 .rental-addons-intro{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
 .rental-addons-list{display:grid;gap:9px}
 .rental-addon-card{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
-.rental-addon-name{display:block;font-weight:700;color:var(--ink)}
-.rental-addon-description{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.4}
-.rental-addon-price{display:block;margin-top:5px;font-size:13px;font-weight:700;color:var(--ink)}
-.rental-addon-quantity label{display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:var(--muted)}
-.rental-addon-quantity input{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;text-align:center}
+.rental-addon-name{display:block;font-size:16px;font-weight:700;color:var(--ink)}
+.rental-addon-description{display:block;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.45}
+.rental-addon-price{display:block;margin-top:6px;font-size:15px;font-weight:700;color:var(--ink)}
+.rental-addon-quantity label{display:block;margin-bottom:5px;font-size:13px;font-weight:700;color:var(--muted)}
+.rental-addon-quantity input{width:100%;min-width:0;box-sizing:border-box;padding:10px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:15px;text-align:center}
 @media(max-width:560px){.rental-addons-panel{padding:13px}.rental-addon-card{grid-template-columns:minmax(0,1fr) 82px;padding:10px}.rental-addon-quantity input{padding:8px 4px}}
 </style>
 </head>
@@ -197,7 +197,7 @@ window.addEventListener("load", () => {
 <select id="rental-product" name="product_id" aria-hidden="true" tabindex="-1" hidden><option value="">Wybierz produkt</option></select>
 <div class="field"><label for="rental-start">Data i godzina odbioru</label><input id="rental-start" name="start_at" type="datetime-local" required></div>
 <div class="field"><label for="rental-end">Data i godzina zwrotu</label><input id="rental-end" name="end_at" type="datetime-local" required></div>
-<div class="field full" id="rental-addons-section" hidden><div class="rental-addons-panel"><h3>Dodaj więcej do tego wynajmu</h3><p class="rental-addons-intro">Wybierz dodatkowe produkty i określ ich ilość. Cena jest naliczana za sztukę, jednorazowo do całego wynajmu. Rabat z kodu obejmuje cenę wynajmu, nie dodatki.</p><div id="rental-addons-list" class="rental-addons-list"></div></div></div>
+<div class="field full" id="rental-addons-section" hidden><div class="rental-addons-panel"><h3>Dodaj więcej do tego wynajmu</h3><div id="rental-addons-list" class="rental-addons-list"></div></div></div>
 <div class="field"><label for="rental-first-name">Imię</label><input id="rental-first-name" name="first_name" autocomplete="given-name" required></div>
 <div class="field"><label for="rental-last-name">Nazwisko</label><input id="rental-last-name" name="last_name" autocomplete="family-name" required></div>
 <div class="field"><label for="rental-phone">Telefon</label><input id="rental-phone" name="phone" type="tel" autocomplete="tel" required></div>
