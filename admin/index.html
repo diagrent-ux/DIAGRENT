@@ -1755,16 +1755,12 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   rentalDocumentStatus(win,'Pobieranie numeru umowy…');
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
-  let previousContractDocument=null;
-  if(forceRegenerate){
-   const {data:previous,error:previousError}=await db.from('rental_documents')
-    .select('document_number,created_at,storage_path')
-    .eq('inquiry_id',x.id).eq('document_type','contract')
-    .order('created_at',{ascending:false}).limit(1).maybeSingle();
-   if(previousError)throw previousError;
-   previousContractDocument=previous;
-  }
-  const isAnnex=Boolean(forceRegenerate&&previousContractDocument);
+  const {data:previousContractDocument,error:previousContractError}=await db.from('rental_documents')
+   .select('document_number,created_at,storage_path')
+   .eq('inquiry_id',x.id).eq('document_type','contract')
+   .order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(previousContractError)throw previousContractError;
+  const isAnnex=Boolean(previousContractDocument);
   const previousContractNumber=String(previousContractDocument?.document_number||number||'');
   const previousContractDate=previousContractDocument?.created_at
    ? new Date(previousContractDocument.created_at).toLocaleDateString('pl-PL')
