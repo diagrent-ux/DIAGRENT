@@ -690,7 +690,8 @@
       input.setAttribute("aria-label", "Ilość: " + String(addon.name));
       label.appendChild(input);
       quantityWrap.appendChild(label);
-      card.append(details, quantityWrap, price);
+      quantityWrap.appendChild(price);
+      card.append(details, quantityWrap);
       rentalAddonsList.appendChild(card);
     });
   }
