@@ -1755,6 +1755,20 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   rentalDocumentStatus(win,'Pobieranie numeru umowy…');
   const {data:number,error:ne}=await db.rpc('get_or_create_rental_contract_number',{p_inquiry_id:x.id});
   if(ne)throw ne;
+  let previousContractDocument=null;
+  if(forceRegenerate){
+   const {data:previous,error:previousError}=await db.from('rental_documents')
+    .select('document_number,created_at,storage_path')
+    .eq('inquiry_id',x.id).eq('document_type','contract')
+    .order('created_at',{ascending:false}).limit(1).maybeSingle();
+   if(previousError)throw previousError;
+   previousContractDocument=previous;
+  }
+  const isAnnex=Boolean(forceRegenerate&&previousContractDocument);
+  const previousContractNumber=String(previousContractDocument?.document_number||number||'');
+  const previousContractDate=previousContractDocument?.created_at
+   ? new Date(previousContractDocument.created_at).toLocaleDateString('pl-PL')
+   : '';
   rentalDocumentStatus(win,'Pobieranie danych wynajmującego i produktu…');
   const {data:lessor,error:le}=await db.from('lessor_settings').select('full_name,postal_address,email,phone').eq('id',1).maybeSingle();
   if(le)throw le;
@@ -1791,9 +1805,12 @@ async function printRentalContract(x,productName,forceRegenerate=false){
   const selectedAddonsMarkup=selectedAddons.length?'<h3 style="font-size:12px;margin:12px 0 5px">Zakupione dodatki</h3><table class="addons-table" style="width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:10px"><colgroup><col style="width:55%"><col style="width:10%"><col style="width:17%"><col style="width:18%"></colgroup><tr><th style="text-align:left">Dodatek</th><th>Ilość</th><th>Cena / szt.</th><th>Wartość</th></tr>'+selectedAddons.map(addon=>'<tr><td>'+escDoc(addon.name)+(addon.description?'<br><small>'+escDoc(addon.description)+'</small>':'')+'</td><td style="text-align:center">'+Number(addon.quantity||0)+'</td><td>'+moneyDoc(addon.unit_price)+'</td><td>'+moneyDoc(addon.total_price)+'</td></tr>').join('')+'<tr><th colspan="3" style="text-align:right">Łącznie dodatki</th><td>'+moneyDoc(selectedAddons.reduce((sum,addon)=>sum+Number(addon.total_price||0),0))+'</td></tr></table>':'';
   const field=(k,v)=>'<div class="field"><small>'+k+'</small><b>'+escDoc(v)+'</b></div>';
   const start=new Date(x.start_at),end=new Date(x.end_at);
-  const html='<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Umowa — zamówienie '+escDoc(orderNumber)+'</title><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:11px/1.4 Arial,sans-serif;color:#252525}#pdf-document{display:block;width:190mm;max-width:100%;margin:0 auto;background:#fff}.head{display:flex;justify-content:space-between;border-bottom:2px solid #f28b35;padding-bottom:8px}.head h1{margin:0;font-size:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 11px}.field{border-bottom:1px solid #ddd;padding:4px 5px}.field small{display:block;color:#666;font-size:9px;line-height:1.25}.field b{display:block;font-size:10px;line-height:1.35;overflow-wrap:anywhere}h2{font-size:12.5px;line-height:1.25;margin:10px 0 5px;border-bottom:1px solid #bbb;padding-bottom:3px;break-after:avoid;page-break-after:avoid}.clause{margin:4px 0;text-align:justify;orphans:2;widows:2}.warning{padding:6px;background:#fff4e5;border:1px solid #edc58e;margin:7px 0;font-weight:bold}.sign{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-top:20px;break-inside:avoid;page-break-inside:avoid}.sign div{border-top:1px solid #333;text-align:center;padding-top:5px;font-size:9px}.foot{margin-top:11px;border-top:1px solid #ddd;padding-top:5px;color:#666;font-size:9px}.no-break,.field{break-inside:avoid;page-break-inside:avoid}#pdf-document table{display:table;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px;line-height:1.3}#pdf-document th,#pdf-document td{min-width:0;padding:4px 5px;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere;word-break:normal}#pdf-document .addons-table{width:100%!important;max-width:100%!important;table-layout:fixed!important;break-inside:avoid;page-break-inside:avoid}#pdf-document .addons-table th,#pdf-document .addons-table td{padding:4px 3px;overflow-wrap:anywhere;word-break:break-word}#pdf-document h3{font-size:11.5px;line-height:1.25;margin:8px 0 4px}button{padding:10px 16px;background:#f28b35;color:white;border:0;border-radius:6px;font-weight:bold}@media print{button{display:none}#pdf-document{width:190mm}}</style></head><body>'+
-  '<main id="pdf-document"><div class="head"><div><h1>DIAGRENT</h1>Wynajem sprzętu · Grodzisk Wielkopolski</div><div style="text-align:right"><b>UMOWA NAJMU SPRZĘTU</b><br><span style="display:inline-block;margin:5px 0;padding:5px 8px;border:1px solid #f0d2b5;border-radius:5px;background:#fff7ef;color:#8d4b18;font-weight:700">Numer zamówienia: '+escDoc(orderNumber)+'</span><br>Data zawarcia: '+escDoc(new Date().toLocaleDateString('pl-PL'))+'</div></div>'+
-
+  const annexNoticeMarkup=isAnnex
+   ? '<div class="warning" style="margin:10px 0 12px"><b>ANEKS DO POPRZEDNIEJ UMOWY NAJMU</b><br>Niniejszy dokument stanowi aneks do umowy nr '+escDoc(previousContractNumber)+' z dnia '+escDoc(previousContractDate)+'.</div>'
+   : '';
+  const html='<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>'+(isAnnex?'Aneks do umowy':'Umowa')+' — zamówienie '+escDoc(orderNumber)+'</title><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:11px/1.4 Arial,sans-serif;color:#252525}#pdf-document{display:block;width:190mm;max-width:100%;margin:0 auto;background:#fff}.head{display:flex;justify-content:space-between;border-bottom:2px solid #f28b35;padding-bottom:8px}.head h1{margin:0;font-size:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 11px}.field{border-bottom:1px solid #ddd;padding:4px 5px}.field small{display:block;color:#666;font-size:9px;line-height:1.25}.field b{display:block;font-size:10px;line-height:1.35;overflow-wrap:anywhere}h2{font-size:12.5px;line-height:1.25;margin:10px 0 5px;border-bottom:1px solid #bbb;padding-bottom:3px;break-after:avoid;page-break-after:avoid}.clause{margin:4px 0;text-align:justify;orphans:2;widows:2}.warning{padding:6px;background:#fff4e5;border:1px solid #edc58e;margin:7px 0;font-weight:bold}.sign{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-top:20px;break-inside:avoid;page-break-inside:avoid}.sign div{border-top:1px solid #333;text-align:center;padding-top:5px;font-size:9px}.foot{margin-top:11px;border-top:1px solid #ddd;padding-top:5px;color:#666;font-size:9px}.no-break,.field{break-inside:avoid;page-break-inside:avoid}#pdf-document table{display:table;width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:9px;line-height:1.3}#pdf-document th,#pdf-document td{min-width:0;padding:4px 5px;border-bottom:1px solid #ddd;vertical-align:top;overflow-wrap:anywhere;word-break:normal}#pdf-document .addons-table{width:100%!important;max-width:100%!important;table-layout:fixed!important;break-inside:avoid;page-break-inside:avoid}#pdf-document .addons-table th,#pdf-document .addons-table td{padding:4px 3px;overflow-wrap:anywhere;word-break:break-word}#pdf-document h3{font-size:11.5px;line-height:1.25;margin:8px 0 4px}button{padding:10px 16px;background:#f28b35;color:white;border:0;border-radius:6px;font-weight:bold}@media print{button{display:none}#pdf-document{width:190mm}}</style></head><body>'+
+  '<main id="pdf-document"><div class="head"><div><h1>DIAGRENT</h1>Wynajem sprzętu · Grodzisk Wielkopolski</div><div style="text-align:right"><b>'+(isAnnex?'ANEKS DO UMOWY NAJMU SPRZĘTU':'UMOWA NAJMU SPRZĘTU')+'</b><br><span style="display:inline-block;margin:5px 0;padding:5px 8px;border:1px solid #f0d2b5;border-radius:5px;background:#fff7ef;color:#8d4b18;font-weight:700">Numer zamówienia: '+escDoc(orderNumber)+'</span><br>Data zawarcia: '+escDoc(new Date().toLocaleDateString('pl-PL'))+'</div></div>'+
+  annexNoticeMarkup+
   '<h2>§ 1. Strony umowy</h2><div class="grid">'+field('Wynajmujący',lessor.full_name)+field('Adres wynajmującego',lessor.postal_address)+field('E-mail / telefon wynajmującego',(lessor.email||'')+' / '+(lessor.phone||''))+field('Najemca',customerName)+field('Adres najemcy',customerAddress)+field('NIP najemcy',customerTaxId)+field('Telefon najemcy',x.phone||'Nie podano')+field('E-mail najemcy',x.email||'Nie podano')+'</div>'+
   '<h2>§ 2. Przedmiot i czas najmu</h2><div class="grid">'+field('Przedmiot najmu',productTitle)+field('Numer seryjny / identyfikator','Do uzupełnienia w protokole wydania')+field('Termin wydania',start.toLocaleString('pl-PL'))+field('Termin zwrotu',end.toLocaleString('pl-PL'))+field('Liczba dni',x.rental_days)+field('Miejsce wydania i zwrotu',pickupPlace)+'</div>'+
   '<p class="clause">1. Wynajmujący oddaje Najemcy wskazany sprzęt do używania na czas określony w umowie, a Najemca zobowiązuje się zapłacić czynsz i zwrócić sprzęt w uzgodnionym terminie.</p><p class="clause">2. Sprzęt pozostaje własnością Wynajmującego. Najemca nie może go podnajmować, użyczać ani przekazywać osobom trzecim bez uprzedniej zgody Wynajmującego.</p>'+
@@ -1872,7 +1889,10 @@ window.DiagrentRegenerateRentalDocument=async function(inquiryId,documentType){
  if(!x){notice('Nie znaleziono wynajmu. Odśwież Centrum obsługi i spróbuj ponownie.',false);return;}
  if(!['contract','protocol'].includes(documentType)){notice('Nieprawidłowy typ dokumentu.',false);return;}
  const label=documentType==='contract'?'umowę':'protokół';
- if(!window.confirm('Wygenerować kolejną wersję '+label+'? Poprzednie wersje pozostaną zapisane w archiwum i nie zostaną nadpisane.'))return;
+ const confirmation=documentType==='contract'
+  ? 'Wygenerować kolejną wersję umowy jako aneks do poprzedniej umowy? W dokumencie pojawi się numer i data poprzedniej wersji. Poprzednie wersje pozostaną w archiwum.'
+  : 'Wygenerować kolejną wersję protokołu? Poprzednie wersje pozostaną w archiwum i nie zostaną nadpisane.';
+ if(!window.confirm(confirmation))return;
  if(documentType==='contract')return printRentalContract(x,x.product_name||'Sprzęt',true);
  return printRentalProtocol(x,x.product_name||'Sprzęt',true);
 };
@@ -2324,7 +2344,7 @@ const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sess
 </script>
 <script src="../assets/js/admin-categories.js?v=20261223-1"></script>
 <script src="../assets/js/admin-workflow-calendar.js?v=20261226-workflow-picker3"></script>
-<script src="../assets/js/admin-workflow.js?v=20261226-manual-addons2"></script>
+<script src="../assets/js/admin-workflow.js?v=20261226-contract-annex1"></script>
 <script src="../assets/js/admin-documents.js?v=20261226-addons1"></script>
 <script src="../assets/js/admin-demand.js?v=20261223-1"></script>
 <script src="../assets/js/admin-extensions.js?v=20261223-1"></script>
