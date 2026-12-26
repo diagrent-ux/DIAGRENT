@@ -673,9 +673,9 @@
       const price = document.createElement("span");
       price.className = "rental-addon-price";
       price.textContent = Number(addon.unit_price).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " zł / szt.";
-      details.appendChild(price);
       const quantityWrap = document.createElement("div");
       quantityWrap.className = "rental-addon-quantity";
+      quantityWrap.appendChild(price);
       const label = document.createElement("label");
       label.textContent = "Ilość";
       const input = document.createElement("input");
