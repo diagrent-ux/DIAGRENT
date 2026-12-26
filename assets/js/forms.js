@@ -660,6 +660,7 @@
       const card = document.createElement("article");
       card.className = "rental-addon-card";
       const details = document.createElement("div");
+      details.className = "rental-addon-copy";
       const name = document.createElement("span");
       name.className = "rental-addon-name";
       name.textContent = String(addon.name);
