@@ -673,6 +673,7 @@
       const price = document.createElement("span");
       price.className = "rental-addon-price";
       price.textContent = Number(addon.unit_price).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + " zł / szt.";
+      details.appendChild(price);
       const quantityWrap = document.createElement("div");
       quantityWrap.className = "rental-addon-quantity";
       const label = document.createElement("label");
@@ -690,7 +691,6 @@
       input.setAttribute("aria-label", "Ilość: " + String(addon.name));
       label.appendChild(input);
       quantityWrap.appendChild(label);
-      quantityWrap.appendChild(price);
       card.append(details, quantityWrap);
       rentalAddonsList.appendChild(card);
     });
