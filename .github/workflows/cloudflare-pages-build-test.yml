@@ -1,0 +1,68 @@
+name: Verify Cloudflare Pages artifact
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "*.html"
+      - "admin/**"
+      - "assets/**"
+      - "_headers"
+      - "favicon.svg"
+      - "robots.txt"
+      - "sitemap.xml"
+      - "scripts/build-cloudflare-pages.sh"
+      - ".github/workflows/cloudflare-pages-build-test.yml"
+  push:
+    branches: [main, migration/cloudflare-pages]
+    paths:
+      - "*.html"
+      - "admin/**"
+      - "assets/**"
+      - "_headers"
+      - "favicon.svg"
+      - "robots.txt"
+      - "sitemap.xml"
+      - "scripts/build-cloudflare-pages.sh"
+      - ".github/workflows/cloudflare-pages-build-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Build public Cloudflare Pages directory
+        run: bash scripts/build-cloudflare-pages.sh
+
+      - name: Verify essential website files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/katalog.html
+          test -s dist/produkt.html
+          test -s dist/admin/index.html
+          test -s dist/assets/js/supabase-config.js
+          test -s dist/assets/js/forms.js
+          test -s dist/assets/css/site.css
+          test -s dist/_headers
+
+      - name: Verify backend and internal files are excluded
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e dist/supabase
+          test ! -e dist/.github
+          test ! -e dist/AUDYT-FORMALNY-DIAGRENT.md
+          test ! -e dist/README.md
+          test ! -e dist/CNAME
+          if find dist -type f -size +25M -print -quit | grep -q .; then
+            echo "Cloudflare Pages artifact contains a file larger than 25 MB." >&2
+            exit 1
+          fi
