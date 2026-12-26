@@ -739,6 +739,7 @@ td,th{border-bottom:1px solid #eee8e0}
  <button type="button" role="tab" id="settings-tab-email" aria-controls="settings-pane-email" aria-selected="false" tabindex="-1" data-settings-tab="email">E-mail</button>
  <button type="button" role="tab" id="settings-tab-security" aria-controls="settings-pane-security" aria-selected="false" tabindex="-1" data-settings-tab="security">Bezpieczeństwo</button>
  <button type="button" role="tab" id="settings-tab-backups" aria-controls="settings-pane-backups" aria-selected="false" tabindex="-1" data-settings-tab="backups">Kopie i retencja</button>
+ <button type="button" role="tab" id="settings-tab-privacy" aria-controls="settings-pane-privacy" aria-selected="false" tabindex="-1" data-settings-tab="privacy">Prywatność / RODO</button>
 </div>
 <div class="settings-subpane" id="settings-pane-categories" role="tabpanel" aria-labelledby="settings-tab-categories" data-settings-pane="categories">
 <div class="card" id="product-category-manager">
@@ -859,6 +860,36 @@ td,th{border-bottom:1px solid #eee8e0}
 <p class="muted">Termin wyliczany jest jako 12 miesięcy od pola <code>closed_at</code>. Zadanie automatyczne sprawdza rekordy codziennie o 03:17 czasu serwera Supabase. Jeśli termin już minął, rekord powinien zostać usunięty przy najbliższym wykonaniu zadania. Lista nie obejmuje plików w Storage ani dokumentów umów i protokołów.</p>
 </div>
 <div class="card"><h3>Ważne informacje</h3><p>Strona publiczna: <a href="../index.html">DIAGRENT</a></p><p>Powiadomienia e-mail: diagrent@gmail.com</p><p class="muted">Nie udostępniaj nikomu hasła administratora ani kluczy Supabase.</p></div>
+</div>
+<div class="settings-subpane" id="settings-pane-privacy" role="tabpanel" aria-labelledby="settings-tab-privacy" data-settings-pane="privacy">
+<div class="card">
+<h3>Wnioski o usunięcie danych (RODO)</h3>
+<p class="muted">Wyszukaj klienta po adresie e-mail lub numerze telefonu. System pokaże powiązane wynajmy i zapytania. Najpierw potwierdź tożsamość klienta, a dopiero potem wykonaj operację. Nie usuwaj dokumentów, których DIAGRENT musi przechowywać ze względów prawnych lub księgowych.</p>
+<div class="formrow">
+<div class="field"><label for="gdpr-name">Imię i nazwisko (opcjonalnie)</label><input id="gdpr-name" maxlength="200"></div>
+<div class="field"><label for="gdpr-email">E-mail klienta</label><input id="gdpr-email" type="email" autocomplete="off"></div>
+<div class="field"><label for="gdpr-phone">Telefon klienta</label><input id="gdpr-phone" type="tel" autocomplete="off"></div>
+</div>
+<div class="actions"><button class="btn" type="button" id="gdpr-search">Wyszukaj powiązane dane</button><button class="btn secondary" type="button" id="gdpr-clear">Wyczyść</button></div>
+<p id="gdpr-status" class="muted" role="status">Wyszukiwanie nie zostało jeszcze uruchomione.</p>
+<div id="gdpr-preview" class="notice hidden"></div>
+<div class="actions"><button class="btn" type="button" id="gdpr-create" disabled>Zarejestruj wniosek</button></div>
+</div>
+<div class="card">
+<div class="sectionhead"><h3>Rejestr wniosków</h3><button class="btn secondary" type="button" id="gdpr-refresh">Odśwież</button></div>
+<div class="tablewrap"><table><thead><tr><th>Otrzymano</th><th>Klient</th><th>Termin odpowiedzi</th><th>Status</th><th>Zakres</th><th>Akcje</th></tr></thead><tbody id="gdpr-requests"><tr><td colspan="6">Wczytywanie…</td></tr></tbody></table></div>
+<p class="muted">Dane kontaktowe w rejestrze są usuwane po zamknięciu wniosku. Zostaje wyłącznie minimalne podsumowanie i pseudonimizowany identyfikator.</p>
+</div>
+<div class="card">
+<h3>Wykonanie wniosku</h3>
+<p class="muted">Po zweryfikowaniu tożsamości wybierz wniosek z rejestru. Wykonanie usuwa kwalifikujące się zapytania i załączniki, anonimizuje dane w rekordach, których dokumentację trzeba zachować, oraz pozostawia faktury, rachunki i ewidencję sprzedaży.</p>
+<div class="field"><label for="gdpr-execute-id">Identyfikator wniosku</label><input id="gdpr-execute-id" readonly placeholder="Wybierz wniosek z listy powyżej"></div>
+<div class="field"><label for="gdpr-confirmation">Wpisz dokładnie: USUWAM DANE</label><input id="gdpr-confirmation" autocomplete="off" placeholder="USUWAM DANE"></div>
+<div class="field"><label for="gdpr-admin-notes">Notatka administratora (opcjonalnie)</label><textarea id="gdpr-admin-notes" maxlength="2000" rows="3"></textarea></div>
+<button class="btn danger" type="button" id="gdpr-execute" disabled>Wykonaj usunięcie / anonimizację</button>
+<p id="gdpr-execute-status" class="muted" role="status">Wybierz i zweryfikuj wniosek.</p>
+</div>
+</div>
 </div></section>
 
 </section></main>
@@ -2347,6 +2378,7 @@ const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sess
 <script src="../assets/js/admin-rental-extension.js?v=20261225-weekday-pricing3"></script>
 <script src="../assets/js/admin-resources.js?v=20261223-4"></script>
 <script src="../assets/js/admin-vacation-notice.js?v=20261223-1"></script>
+<script src="../assets/js/admin-gdpr.js?v=20261226-2"></script>
 <script id="admin-responsive-table-labels">
 (function(){
   const root=document.getElementById('dashboard');
