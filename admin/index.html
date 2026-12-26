@@ -2242,26 +2242,25 @@ async function openRentalArchive(inquiryId){
     db.from('rental_documents').select('id,document_type,document_number,file_name,storage_path,created_at').eq('inquiry_id',inquiryId).order('created_at',{ascending:false}),
     db.from('rental_receipts').select('receipt_number,file_name,storage_path,created_at').eq('inquiry_id',inquiryId).maybeSingle()
    ]);
-   if(documentsError)throw documentsError;if(receiptError)throw receiptError;
-   const items=[...(documents||[]).map(d=>({...d,label:d.document_type==='contract'?'Umowa':d.document_type==='protocol'?'Protokół':d.document_type})),...(receipt?.storage_path?[{...receipt,document_number:receipt.receipt_number,label:'Rachunek',document_type:'receipt'}]:[])];
+   if(documentsError)throw documentsError;
+   if(receiptError)throw receiptError;
+   const items=[
+    ...(documents||[]).map(d=>({
+     ...d,
+     label:d.document_type==='contract'?'Umowa':d.document_type==='protocol'?'Protokół':d.document_type
+    })),
+    ...(receipt?.storage_path?[{
+     ...receipt,
+     document_number:receipt.receipt_number,
+     label:'Rachunek',
+     document_type:'receipt'
+    }]:[])
+   ];
    if(!items.length){notice('Brak zapisanych dokumentów w archiwum.');return;}
    const versionTotals=new Map();
    const versionSeen=new Map();
    (documents||[]).forEach(d=>versionTotals.set(d.document_type,(versionTotals.get(d.document_type)||0)+1));
-   const rows=[];
-   const archiveObjectUrls=[];
-   for(const d of items){
-    const isPrintSource=String(d.storage_path||'').toLowerCase().endsWith('.html');
-    const {data:file,error:fileError}=await db.storage.from('rental-documents').download(d.storage_path);
-    if(fileError||!file)throw new Error('Nie udało się pobrać pliku z archiwum: '+(fileError?.message||d.file_name||d.storage_path));
-    const fileBlob=new Blob([file],{type:isPrintSource?'text/html;charset=utf-8':'application/pdf'});
-    const url=URL.createObjectURL(fileBlob);
-    archiveObjectUrls.push(url);
-    const safeUrl=esc(url);
-    const directLink='<a target="_blank" rel="noopener" href="'+safeUrl+'">'+(isPrintSource?'Otwórz / Drukuj — taki sam widok jak w Centrum obsługi':'Otwórz zapisany PDF')+'</a>';
-    const freshPrintLink=['contract','protocol'].includes(d.document_type)
-      ? ' <span style="color:#9aa0a6">·</span> <a href="#" data-open-print="'+esc(d.document_type)+'" data-inquiry="'+esc(inquiryId)+'">Otwórz aktualny widok do drukowania</a>'
-      : '';
+   const rows=items.map(d=>{
     let versionLabel='';
     if(['contract','protocol'].includes(d.document_type)){
      const seen=versionSeen.get(d.document_type)||0;
@@ -2269,12 +2268,15 @@ async function openRentalArchive(inquiryId){
      versionLabel=' · wersja '+(total-seen);
      versionSeen.set(d.document_type,seen+1);
     }
-    rows.push('<li><b>'+esc(d.label)+' · numer: '+esc(d.document_number)+esc(versionLabel)+'</b> · '+esc(date(d.created_at))+'<br>'+directLink+freshPrintLink+'</li>');
-   }
-   const w=window.open('','_blank');if(!w)throw new Error('Zezwól na wyskakujące okna.');
-   w.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archiwum dokumentów DIAGRENT</title><style>body{font:16px Arial;max-width:760px;margin:40px auto;padding:0 18px;color:#292929}li{margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #e5e5e5}a{color:#b85b1b;font-weight:700}</style></head><body><h1>Archiwum dokumentów wynajmu</h1><p>Umowy i protokoły zapisane w formacie HTML używają tego samego układu i natywnego wydruku przeglądarki co Centrum obsługi. Aby uzyskać PDF, wybierz „Drukuj / Zapisz jako PDF” w otwartym dokumencie.</p><ul>'+rows.join('')+'</ul><script>document.addEventListener("click",function(event){var link=event.target.closest("[data-open-print]");if(!link)return;event.preventDefault();var opener=window.opener;if(!opener||!opener.DiagrentOpenRentalDocument){alert("Otwórz archiwum z aktywnego panelu DIAGRENT.");return;}opener.DiagrentOpenRentalDocument(link.dataset.inquiry,link.dataset.openPrint);});<\/script></body></html>');
+    return '<li><div class="archive-type">'+esc(d.label)+versionLabel+'</div>'+
+     '<div class="archive-meta">Numer: '+esc(d.document_number||'—')+'</div>'+
+     '<div class="archive-meta">Zapisano: '+esc(date(d.created_at))+'</div>'+
+     '<div class="archive-file">'+esc(d.file_name||'Dokument archiwalny')+'</div></li>';
+   });
+   const w=window.open('','_blank');
+   if(!w)throw new Error('Zezwól na wyskakujące okna.');
+   w.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archiwum dokumentów DIAGRENT</title><style>*{box-sizing:border-box}body{font:16px/1.45 Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 18px;color:#292929;background:#fff}h1{font-size:25px;margin:0 0 24px}ul{list-style:none;padding:0;margin:0}li{margin:0 0 14px;padding:0 0 14px;border-bottom:1px solid #e5e5e5}.archive-type{font-size:17px;font-weight:700;margin-bottom:5px}.archive-meta{color:#555;font-size:14px;margin-top:2px}.archive-file{color:#777;font-size:12px;margin-top:4px;overflow-wrap:anywhere}</style></head><body><h1>Archiwum dokumentów wynajmu</h1><ul>'+rows.join('')+'</ul></body></html>');
    w.document.close();
-   w.addEventListener('beforeunload',()=>archiveObjectUrls.forEach(url=>URL.revokeObjectURL(url)),{once:true});
   }catch(e){notice('Nie udało się otworzyć archiwum: '+(e.message||e),false);}
 }
 window.saveRentalPdf=saveRentalPrintVersion;
