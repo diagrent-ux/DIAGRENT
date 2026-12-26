@@ -2270,7 +2270,7 @@ async function openRentalArchive(inquiryId){
     const url=URL.createObjectURL(fileBlob);
     archiveObjectUrls.push(url);
     const safeUrl=esc(url);
-    const openLink='<a class="archive-open" target="_blank" rel="noopener" href="'+safeUrl+'">'+(isPrintSource?'Otwórz / Drukuj — taki sam widok jak w Centrum obsługi':'Otwórz zapisany PDF')+'</a>';
+    const openLink='<a class="archive-open" target="_blank" rel="noopener" href="'+safeUrl+'">'+(isPrintSource?'Otwórz / Drukuj':'Otwórz zapisany PDF')+'</a>';
     let versionLabel='';
     if(['contract','protocol'].includes(d.document_type)){
      const seen=versionSeen.get(d.document_type)||0;
