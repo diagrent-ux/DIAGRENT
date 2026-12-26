@@ -188,13 +188,60 @@ Deno.serve(async (req) => {
 
     const { data: product, error: productError } = await admin
       .from("products")
-      .select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices")
+      .select("id,name,daily_price,deposit,active,day2_discount_percent,day3_discount_percent,day4plus_discount_percent,weekday_prices,rental_addons")
       .eq("id", productId).maybeSingle();
     if (productError) throw productError;
     if (!product || !product.active) return json({
       code: "PRODUCT_UNAVAILABLE",
       error: "Wybrany produkt jest obecnie nieaktywny lub niedostępny w ofercie. Aktywuj go w katalogu produktów albo wybierz inny sprzęt.",
     }, 404);
+
+    const requestedAddons = payload.selected_addons == null ? [] : payload.selected_addons;
+    if (!Array.isArray(requestedAddons) || requestedAddons.length > 20) {
+      return json({ error: "Nieprawidłowa lista dodatków. Można wybrać maksymalnie 20 pozycji." }, 400);
+    }
+    const configuredAddons = Array.isArray(product.rental_addons) ? product.rental_addons : [];
+    const selectedAddons: Array<{
+      id: string;
+      name: string;
+      description: string;
+      unit_price: number;
+      quantity: number;
+      total_price: number;
+    }> = [];
+    const seenAddonIds = new Set<string>();
+    for (const requestedAddon of requestedAddons) {
+      if (!requestedAddon || typeof requestedAddon !== "object" || Array.isArray(requestedAddon)) {
+        return json({ error: "Nieprawidłowe dane wybranych dodatków." }, 400);
+      }
+      const requested = requestedAddon as Record<string, unknown>;
+      const addonId = String(requested.id ?? "").trim();
+      const quantity = Number(requested.quantity);
+      if (!addonId || !Number.isInteger(quantity) || quantity < 1 || quantity > 99 || seenAddonIds.has(addonId)) {
+        return json({ error: "Nieprawidłowa ilość wybranego dodatku." }, 400);
+      }
+      seenAddonIds.add(addonId);
+      const configured = configuredAddons.find((item: any) => String(item?.id ?? "") === addonId);
+      if (!configured || configured.active === false) {
+        return json({ error: "Jeden z wybranych dodatków nie jest już dostępny. Odśwież formularz i spróbuj ponownie." }, 400);
+      }
+      const addonName = String(configured.name ?? "").trim();
+      const addonDescription = String(configured.description ?? "").trim();
+      const unitPrice = Number(configured.unit_price);
+      if (!addonName || addonName.length > 80 || addonDescription.length > 240 ||
+        !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > 1000000) {
+        throw new Error("Invalid rental add-on configuration for product " + product.id);
+      }
+      selectedAddons.push({
+        id: addonId,
+        name: addonName,
+        description: addonDescription,
+        unit_price: Number(unitPrice.toFixed(2)),
+        quantity,
+        total_price: Number((unitPrice * quantity).toFixed(2)),
+      });
+    }
+    const addonsTotal = Number(selectedAddons.reduce((sum, addon) => sum + addon.total_price, 0).toFixed(2));
 
     let pickupLocation: { id: string; name: string; address: string } | null = null;
     if (pickupLocationId) {
@@ -282,6 +329,9 @@ Deno.serve(async (req) => {
       totalPrice = Number((couponBase - couponDiscountAmount).toFixed(2));
     }
 
+    // Add-ons are charged once per selected item and are not reduced by the rental coupon.
+    totalPrice = Number((totalPrice + addonsTotal).toFixed(2));
+
     const { data: inquiry, error: insertError } = await admin.from("rental_inquiries").insert({
       submission_key: submissionKey,
       product_id: product.id,
@@ -298,6 +348,7 @@ Deno.serve(async (req) => {
       rental_days: rentalDays,
       daily_price: dailyPrice,
       total_price: totalPrice,
+      selected_addons: selectedAddons,
       deposit,
       coupon_code: couponCode || null,
       coupon_discount_percent: couponDiscountPercent,
