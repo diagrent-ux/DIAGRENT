@@ -168,21 +168,9 @@
       return result;
     }, {});
     const todayWarsaw = todayParts.year + "-" + todayParts.month + "-" + todayParts.day;
-    const productsWithStatus = await Promise.all((data || []).map(async product => {
-      try {
-        const { data: manuallyBlocked, error: availabilityError } = await db.rpc("has_manual_product_availability_block", {
-          p_product_id: product.id,
-          p_day: todayWarsaw
-        });
-        return {
-          ...product,
-          unavailableToday: !availabilityError && manuallyBlocked === true
-        };
-      } catch (_) {
-        return { ...product, unavailableToday: false };
-      }
-    }));
-    const normalized = productsWithStatus.map(product => ({
+    // Renderuj katalog niezależnie od sprawdzania ręcznych blokad.
+    // Statusy pobieramy jednym, publicznym RPC po wyrenderowaniu kart.
+    const normalized = (data || []).map(product => ({
       ...product,
       displayCategory: String(product.category || "").trim() || "Pozostały sprzęt"
     }));
@@ -195,6 +183,9 @@
       target.innerHTML = '<p class="notice">Obecnie nie ma aktywnych produktów w katalogu. Skontaktuj się z nami, aby zapytać o ofertę.</p>';
       return;
     }
+    const availabilityPromise = db.rpc("get_public_manual_product_availability_blocks", {
+      p_day: todayWarsaw
+    });
     target.innerHTML = normalized.map((product, productIndex) => {
       const specs = splitInfoLines(product.rental_description || "")
         .map(line => {
@@ -222,7 +213,7 @@
         '<div><div class="eyebrow">Cena wynajmu</div><strong>' + money(product.daily_price) + ' <small>/ doba</small></strong></div>' +
         '<div><div class="eyebrow">Kaucja zwrotna</div><strong>' + money(product.deposit) + '</strong></div></div>' +
         (product.availability_note ? '<p class="notice product-availability">' + esc(product.availability_note) + '</p>' : '') +
-        '<button class="btn product-card-button' + (product.unavailableToday ? ' is-unavailable' : '') + '" type="button" id="' + (productIndex === 0 ? "first-product-rent" : "") + '" data-select-product="' + esc(product.id) + '"' + (product.unavailableToday ? ' disabled aria-disabled="true" title="Produkt jest obecnie niedostępny z powodu ręcznej blokady."' : '') + '>Wynajmij →</button></article>';
+        '<button class="btn product-card-button is-availability-pending" type="button" id="' + (productIndex === 0 ? "first-product-rent" : "") + '" data-select-product="' + esc(product.id) + '" disabled aria-disabled="true" title="Sprawdzamy dostępność produktu.">Wynajmij →</button></article>';
     }).join("");
     const requestedProductId = new URLSearchParams(window.location.search).get("product_id");
     if (requestedProductId) {
@@ -305,6 +296,48 @@
         requestAnimationFrame(() => inquirySection.scrollIntoView({ behavior: "smooth", block: "start" }));
       }
     }));
+
+    // Karty są już widoczne, ale przyciski pozostają zablokowane do czasu
+    // potwierdzenia statusów. Błąd RPC zachowuje dotychczasowe zachowanie:
+    // nie oznaczamy produktu jako ręcznie zablokowanego bez potwierdzenia.
+    let availabilityResult = null;
+    try {
+      availabilityResult = await availabilityPromise;
+    } catch (_) {
+      availabilityResult = null;
+    }
+    const blockedIds = !availabilityResult?.error && Array.isArray(availabilityResult?.data)
+      ? new Set(availabilityResult.data.map(item => String(item.product_id)))
+      : new Set();
+
+    normalized.forEach(product => {
+      const card = Array.from(target.querySelectorAll("[data-product-id]"))
+        .find(item => item.dataset.productId === String(product.id));
+      const button = card?.querySelector("[data-select-product]");
+      if (!button) return;
+
+      button.classList.remove("is-availability-pending");
+      button.removeAttribute("title");
+
+      if (blockedIds.has(String(product.id))) {
+        button.classList.add("is-unavailable");
+        button.disabled = true;
+        button.setAttribute("aria-disabled", "true");
+        button.title = "Produkt jest obecnie niedostępny z powodu ręcznej blokady.";
+
+        const visual = card.querySelector(".product-card-visual");
+        if (visual && !visual.querySelector(".product-unavailable-status--card")) {
+          const status = document.createElement("p");
+          status.className = "product-unavailable-status product-unavailable-status--card";
+          status.setAttribute("role", "status");
+          status.innerHTML = "Produkt<br>niedostępny";
+          visual.appendChild(status);
+        }
+      } else {
+        button.disabled = false;
+        button.removeAttribute("aria-disabled");
+      }
+    });
   }
   catalogRenderPromise = render();
 })();
