@@ -1,32 +1,52 @@
 # DIAGRENT
 
-Public website for DIAGRENT, hosted on GitHub Pages.
+Publiczny serwis DIAGRENT — katalog sprzętu, zapytania o wynajem, panel administracyjny i obsługa dokumentów.
 
-## Current state
-- Public landing page rebuilt with responsive navigation and the agreed navy / white / yellow visual identity.
-- Correct public contact details: diagrent@gmail.com, 536 277 162, Grodzisk Wielkopolski.
-- Sections: home, equipment categories, thermal imaging service, rental rules, about, FAQ and contact.
-- No fake products, invented prices or fabricated availability are displayed.
-- Rental/service request back end, administrator panel, calendar and automatic emails are not activated yet. They require a Supabase project and secure server-side configuration.
+**Adres produkcyjny:** https://diagrent.pl  
+**Adres alternatywny:** https://www.diagrent.pl (przekierowanie 301 na domenę główną)
 
-## Publish
-Merge the reviewed changes into `main`. GitHub Pages should deploy the main branch from the repository root.
+## Hosting i publikacja
 
-## Backend setup (next implementation stage)
-1. Create a Supabase project on the free tier.
-2. Run `supabase/schema.sql` in Supabase SQL Editor.
-3. Create a private Storage bucket named `service-attachments`.
-4. Create the first admin user in Supabase Auth, then insert that user's UUID into `public.profiles` with role `admin` using SQL Editor. Never allow public self-registration as admin.
-5. Configure server-side Edge Function secrets for the Supabase service role, CAPTCHA verification and email provider. Secrets must never be committed to this repository.
-6. Deploy Edge Functions for rental and service inquiry intake, admin status changes and email notifications.
-7. Configure Cloudflare Turnstile and test spam protection, RLS, private attachment access and email delivery before enabling public forms.
+Frontend produkcyjny jest hostowany w **Cloudflare Pages**:
 
-## Business rules
-- A rental inquiry is not a reservation and does not block a date.
-- Every started 24-hour period counts as one full rental day.
-- Rental confirmation is sent only after an administrator checks availability and changes the inquiry status to confirmed.
-- Equipment handover and return are in person in Grodzisk Wielkopolski. Exact pickup address is disclosed only after confirmation.
-- Thermal imaging service inquiries are reviewed manually; price is individually quoted.
+| Ustawienie | Wartość |
+|---|---|
+| Projekt Cloudflare Pages | `diagrent` |
+| Domena główna | `diagrent.pl` |
+| Domena `www` | `www.diagrent.pl` → przekierowanie 301 na `diagrent.pl` |
+| Gałąź produkcyjna | `main` |
+| Polecenie build | `bash scripts/build-cloudflare-pages.sh` |
+| Katalog publikacji | `dist` |
 
-## Safety
-Never put Supabase service-role keys, Resend API keys or other secrets in frontend files or public GitHub. Use server-side Edge Function secrets only.
+Cloudflare Pages korzysta z integracji Git z repozytorium `diagrent-ux/DIAGRENT`. GitHub jest wykorzystywany do przechowywania kodu źródłowego, historii zmian i automatyzacji developerskich; **nie jest już hostingiem strony produkcyjnej**.
+
+Pliki przeznaczone do publikacji są składane przez `scripts/build-cloudflare-pages.sh`. Katalog `dist/` zawiera wyłącznie publiczny frontend, panel administratora i wymagane zasoby. Źródła Supabase, migracje SQL, notatki audytowe i workflowy nie trafiają do publicznego katalogu.
+
+## Architektura usług
+
+- **Cloudflare Pages, DNS i proxy/CDN** — hosting frontendu, obsługa domeny i ruchu HTTP/HTTPS.
+- **Cloudflare Turnstile** — ochrona formularzy przed automatycznym spamem.
+- **Supabase** — baza danych, Auth, Storage, Edge Functions i zadania harmonogramu.
+- **Resend** — transakcyjna wysyłka wiadomości e-mail i dokumentów.
+- **GitHub** — repozytorium kodu źródłowego oraz automatyzacje CI/CD, w tym wdrażanie Edge Functions Supabase.
+
+Zmiana hostingu frontendu nie wymaga przenoszenia ani przebudowy bazy Supabase, Storage, Edge Functions, harmonogramów ani konfiguracji Resend.
+
+## Kontrole i automatyzacje
+
+- `.github/workflows/cloudflare-pages-build-test.yml` — budowa i sprawdzenie artefaktu `dist`.
+- `.github/workflows/deploy-supabase-functions.yml` — wdrażanie funkcji Supabase.
+- Pozostałe workflowy walidują kod i testy związane z obsługą wynajmu, dokumentów oraz retencją.
+
+Nie usuwaj integracji GitHub z Cloudflare Pages ani workflowów używanych do wdrażania Supabase bez uprzedniej zmiany procesu publikacji.
+
+## Zasady biznesowe
+
+- Wysłanie zapytania o wynajem nie jest rezerwacją i samo w sobie nie blokuje terminu.
+- Potwierdzenie wynajmu następuje po sprawdzeniu dostępności przez administratora.
+- Wydanie i zwrot sprzętu odbywają się osobiście w Grodzisku Wielkopolskim; dokładny adres jest przekazywany po uzgodnieniu wynajmu.
+- Zapytania o usługi dodatkowe są rozpatrywane indywidualnie.
+
+## Bezpieczeństwo
+
+Nigdy nie umieszczaj w frontendzie ani w publicznym repozytorium kluczy Supabase service role, kluczy API Resend, sekretu Turnstile ani innych sekretów. Sekrety przechowuj w ustawieniach odpowiednich usług i w sekretach GitHub Actions tylko wtedy, gdy dany workflow ich wymaga.
