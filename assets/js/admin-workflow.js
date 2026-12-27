@@ -529,28 +529,7 @@ async function saveWorkflowPayment(x,button){
   const cached=rows().find(item=>String(item.id)===String(x.id));
   if(cached)Object.assign(cached,saved);
 
-  let ledgerWarning='';
-  const ledgerData={
-   record_type:'income',
-   event_date:String(x.start_at||x.created_at||new Date().toISOString()).slice(0,10),
-   description:'Wynajem: '+(x.product_name||'sprzęt'),
-   customer_name:[x.first_name,x.last_name].filter(Boolean).join(' '),
-   amount:Number(x.total_price||0),
-   amount_received:amount,
-   payment_date:paymentDate,
-   deposit_amount:Number(x.deposit||0),
-   payment_method:method,
-   document_number:x.contract_number||null,
-   document_requested:false,
-   document_type:null,
-   document_issued_at:null,
-   notes:'Rozliczenie automatycznie powiązane z umową '+x.id,
-   rental_inquiry_id:x.id,
-   customer_type:customerType
-  };
-  const {error:ledgerError}=await window.diagrentSupabase.from('dn_records').upsert(ledgerData,{onConflict:'rental_inquiry_id'});
-  if(ledgerError)ledgerWarning=' Płatność zapisano w wynajmie, ale nie udało się zaktualizować ewidencji sprzedaży: '+ledgerError.message;
-
+  if(saved.ledger_saved!==true)throw new Error('Baza nie potwierdziła atomowego zapisu ewidencji sprzedaży.');
   paymentFeedback={
    id:String(x.id),
    text:ledgerWarning
