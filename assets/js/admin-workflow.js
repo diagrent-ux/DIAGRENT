@@ -103,13 +103,23 @@ function render(){
  setMobileView(mobileView);
 }
 
-function dateKey(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dateKey(value){
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return '';
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+ const part=type=>parts.find(item=>item.type===type)?.value||'';
+ return part('year')+'-'+part('month')+'-'+part('day');
+}
 function availabilityData(x){
  const s=dateKey(x.start_at),e=dateKey(x.end_at),active=window.__diagrentActiveRentals||[],blocks=window.__diagrentAvailabilityBlocks||[];
- const overlaps=(a,b)=>dateKey(a)<=e&&dateKey(b)>=s;
- const booked=active.filter(r=>r.id!==x.id&&r.product_id===x.product_id&&r.status==='confirmed'&&overlaps(r.start_at,r.end_at));
- const pendingOther=active.filter(r=>r.id!==x.id&&r.product_id===x.product_id&&r.status==='pending'&&overlaps(r.start_at,r.end_at));
- const blocked=blocks.filter(b=>(!b.product_id||b.product_id===x.product_id)&&overlaps(b.starts_at,b.ends_at));
+ // Rental dates keep their existing inclusive calendar-day conflict rule.
+ const rentalOverlaps=(a,b)=>{const from=dateKey(a),until=dateKey(b);return !!from&&!!until&&from<=e&&until>=s;};
+ // Availability blocks use a half-open interval: ends_at is the first available instant.
+ // Subtract 1 ms to identify the final calendar day actually covered by the block.
+ const blockEndDateKey=value=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return '';d.setMilliseconds(d.getMilliseconds()-1);return dateKey(d);};
+ const blockOverlaps=(a,b)=>{const from=dateKey(a),until=blockEndDateKey(b);return !!from&&!!until&&from<=e&&until>=s;};
+ const booked=active.filter(r=>r.id!==x.id&&r.product_id===x.product_id&&r.status==='confirmed'&&rentalOverlaps(r.start_at,r.end_at));
+ const pendingOther=active.filter(r=>r.id!==x.id&&r.product_id===x.product_id&&r.status==='pending'&&rentalOverlaps(r.start_at,r.end_at));
+ const blocked=blocks.filter(b=>(!b.product_id||b.product_id===x.product_id)&&blockOverlaps(b.starts_at,b.ends_at));
  const next=active.filter(r=>r.id!==x.id&&r.product_id===x.product_id&&['pending','confirmed'].includes(r.status)&&dateKey(r.start_at)>e).sort((a,b)=>new Date(a.start_at)-new Date(b.start_at))[0];
  const nextBlock=blocks.filter(b=>(!b.product_id||b.product_id===x.product_id)&&dateKey(b.starts_at)>e).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
  const nextDate=next&&nextBlock?(new Date(next.start_at)<new Date(nextBlock.starts_at)?next.start_at:nextBlock.starts_at):(next?.start_at||nextBlock?.starts_at);
