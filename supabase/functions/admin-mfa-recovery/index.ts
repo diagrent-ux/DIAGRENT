@@ -16,7 +16,7 @@ function jwtClaims(token: string): Record<string, unknown> {
 function makeCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-  return hex.match(/.{1,4}/g)!.join("-");
+  return hex.match(/.{1,8}/g)!.join("-");
 }
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
