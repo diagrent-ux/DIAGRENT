@@ -35,7 +35,7 @@ export function renderDiagrentEmail(title: string, content: string, companyPhone
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin-top:22px">
             <tr><td style="border-top:1px solid #eee8e0;padding-top:16px">
               <p style="margin:0 0 8px;font-size:14px;line-height:1.4;font-weight:700;color:#292929">Kontakt</p>
-              <p style="margin:0;font-size:14px;line-height:1.7;color:#625b53">Telefon: <a href="tel:${safePhone.replace(/[^+0-9]/g, "")}" style="color:#a9531e;text-decoration:none">${safePhone}</a><br>Mail: <a href="mailto:${safeEmail}" style="color:#a9531e;text-decoration:none">${safeEmail}</a></p>
+              <p style="margin:0;font-size:14px;line-height:1.7;color:#625b53">Telefon: <a href="tel:${safePhone.replace(/[^+0-9]/g, "")}" style="color:#a9531e;text-decoration:none">${safePhone}</a><br>E-mail: <a href="mailto:${safeEmail}" style="color:#a9531e;text-decoration:none">${safeEmail}</a></p>
             </td></tr>
           </table>
           <p style="margin:18px 0 0;font-size:14px;line-height:1.5">Pozdrawiamy,<br><b>Zespół DIAGRENT</b></p>
