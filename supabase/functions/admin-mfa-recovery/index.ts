@@ -22,7 +22,7 @@ Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   try {
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return json({ error: "Brak autoryzacji." }, 401);
     const url = requiredEnv("SUPABASE_URL");
     const anon = requiredEnv("SUPABASE_ANON_KEY");
