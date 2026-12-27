@@ -1,6 +1,38 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requireAdminAal2 } from "../_shared/admin-auth.ts";
-import { corsHeaders, json, requiredEnv } from "../_shared/http.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+function requiredEnv(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing environment variable: ${name}`);
+  return value;
+}
+async function requireAdminAal2(authClient: any, adminClient: any, token: string) {
+  const { data: { user }, error } = await authClient.auth.getUser(token);
+  if (error || !user?.id) return { ok: false as const, status: 401 as const, error: "Nieprawidłowa sesja administratora." };
+  let claims: Record<string, unknown>;
+  try {
+    const part = token.split(".")[1];
+    if (!part) throw new Error("Missing JWT payload");
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(decoded, ch => ch.charCodeAt(0))));
+  } catch {
+    return { ok: false as const, status: 401 as const, error: "Nieprawidłowy token sesji." };
+  }
+  if (claims.sub !== user.id) return { ok: false as const, status: 401 as const, error: "Niezgodna sesja administratora." };
+  if (claims.aal !== "aal2") return { ok: false as const, status: 403 as const, error: "Wymagane jest uwierzytelnienie dwuskładnikowe (MFA)." };
+  const { data: profile, error: profileError } = await adminClient.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profileError) return { ok: false as const, status: 500 as const, error: "Nie udało się zweryfikować roli administratora." };
+  if (String(profile?.role ?? "").trim().toLowerCase() !== "admin") return { ok: false as const, status: 403 as const, error: "Brak uprawnień administratora." };
+  return { ok: true as const, user, claims };
+}
 
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
