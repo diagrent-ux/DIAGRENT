@@ -23,7 +23,6 @@ grant all on public.admin_mfa_recovery_attempts to service_role;
 create or replace function public.consume_admin_mfa_recovery_code(p_user_id uuid, p_code_hash text)
 returns boolean
 language plpgsql
-security definer
 set search_path = pg_catalog, public
 as $$
 declare
