@@ -490,7 +490,7 @@ td,th{border-bottom:1px solid #eee8e0}
   <h3>Nie masz dostępu do aplikacji?</h3>
   <p class="muted">Możesz użyć jednego z jednorazowych kodów awaryjnych. Po jego użyciu zarejestrujesz nowy czynnik MFA.</p>
   <form id="mfa-recovery-form" class="admin-mfa-form">
-    <div class="field"><label for="mfa-recovery-code">Kod awaryjny</label><input id="mfa-recovery-code" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX" required></div>
+    <div class="field"><label for="mfa-recovery-code">Kod awaryjny</label><input id="mfa-recovery-code" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" required></div>
     <button class="btn secondary" id="mfa-recovery-button" type="submit">Odzyskaj dostęp i skonfiguruj MFA</button>
   </form>
   <div id="mfa-recovery-error" class="error hidden" role="alert"></div>
@@ -1012,7 +1012,7 @@ $('mfa-recovery-form').addEventListener('submit',async event=>{
 $('mfa-recovery-generate').addEventListener('click',async()=>{
  const button=$('mfa-recovery-generate');show($('mfa-recovery-generate-error'),false);
  if(!window.confirm('Wygenerować nowy zestaw 5 kodów? Wszystkie wcześniej wygenerowane kody zostaną unieważnione.'))return;
- button.disabled=true;button.textContent='Generowanie…';
+ show($('mfa-recovery-generated'),false);$('mfa-recovery-codes').textContent='';button.disabled=true;button.textContent='Generowanie…';
  try{
   const {data,error}=await db.functions.invoke('admin-mfa-recovery',{body:{action:'generate'}});
   if(error)throw error;if(!data?.success||!Array.isArray(data.codes)||data.codes.length!==5)throw new Error(data?.error||'Nie udało się wygenerować kodów.');
