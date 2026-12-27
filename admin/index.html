@@ -946,7 +946,8 @@ async function continueAdminAuthentication(user){
   const {error}=await db.auth.mfa.unenroll({factorId:factor.id});
   if(error)throw new Error('Nie udało się usunąć niedokończonej konfiguracji MFA. '+error.message);
  }
- const {data:enrollment,error:enrollError}=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'DIAGRENT — administrator'});
+ const enrollmentLabel='DIAGRENT — administrator '+new Date().toISOString().replace(/[:.]/g,'-');
+ const {data:enrollment,error:enrollError}=await db.auth.mfa.enroll({factorType:'totp',friendlyName:enrollmentLabel});
  if(enrollError)throw enrollError;
  if(!enrollment?.id||!enrollment?.totp?.qr_code||!enrollment?.totp?.secret)throw new Error('Supabase nie zwrócił kompletnych danych konfiguracji TOTP.');
  pendingTotpFactorId=enrollment.id;
