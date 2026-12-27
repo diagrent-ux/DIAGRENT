@@ -33,7 +33,7 @@ Deno.serve(async req => {
     if (authError || !user?.id) return json({ error: "Nieprawidłowa sesja." }, 401);
     const { data: profile, error: profileError } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (String(profile?.role ?? "").toLowerCase() !== "admin") return json({ error: "Brak uprawnień administratora." }, 403);
+    if (String(profile?.role ?? "").trim().toLowerCase() !== "admin") return json({ error: "Brak uprawnień administratora." }, 403);
     const body = await req.json();
     if (body.action === "generate") {
       const authorization = await requireAdminAal2(auth, db, token);
@@ -57,16 +57,10 @@ Deno.serve(async req => {
       if (consumeError) throw consumeError;
       if (consumed !== true) return json({ error: "Kod jest nieprawidłowy, wykorzystany lub tymczasowo zablokowany. Po pięciu błędnych próbach odczekaj 15 minut." }, 401);
       const { data: factors, error: factorsError } = await db.auth.admin.mfa.listFactors({ userId: user.id });
-      if (factorsError) {
-        await db.from("admin_mfa_recovery_codes").update({ used_at: null }).eq("user_id", user.id).eq("code_hash", codeHash);
-        throw factorsError;
-      }
-      for (const factor of (factors?.factors ?? []).filter((item: any) => item.status === "verified")) {
+      if (factorsError) throw factorsError;
+      for (const factor of (factors?.factors ?? []).filter((item: any) => item.status === "verified" && item.factor_type === "totp")) {
         const { error } = await db.auth.admin.mfa.deleteFactor({ userId: user.id, id: factor.id });
-        if (error) {
-          await db.from("admin_mfa_recovery_codes").update({ used_at: null }).eq("user_id", user.id).eq("code_hash", codeHash);
-          throw error;
-        }
+        if (error) throw error;
       }
       return json({ success: true, message: "Kod wykorzystany. Skonfiguruj teraz nowy czynnik MFA." });
     }
