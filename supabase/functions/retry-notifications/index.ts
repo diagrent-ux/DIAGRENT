@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminAal2 } from "../_shared/admin-auth.ts";
 import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml } from "../_shared/http.ts";
 import { sendRentalTemplateEmail, renderDiagrentEmail } from "../_shared/rental-emails.ts";
 
@@ -20,10 +21,8 @@ Deno.serve(async (req) => {
       const token = auth.replace(/^Bearer\s+/i, "");
       if (!token) return json({ error: "Unauthorized" }, 401);
       const authClient = createClient(url, requiredEnv("SUPABASE_ANON_KEY"));
-      const { data: { user }, error } = await authClient.auth.getUser(token);
-      if (error || !user) return json({ error: "Unauthorized" }, 401);
-      const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).single();
-      if (profile?.role !== "admin") return json({ error: "Forbidden" }, 403);
+      const authorization = await requireAdminAal2(authClient, admin, token);
+      if (!authorization.ok) return json({ error: authorization.error }, authorization.status);
       const body = await req.json().catch(() => ({}));
       manualIds = Array.isArray(body.ids) ? body.ids.filter((x: unknown) => typeof x === "string").slice(0, 20) : [];
       manualCustomerConfirmationIds = Array.isArray(body.customer_confirmation_ids) ? body.customer_confirmation_ids.filter((x: unknown) => typeof x === "string").slice(0, 20) : [];

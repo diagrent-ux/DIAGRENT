@@ -452,11 +452,41 @@ td,th{border-bottom:1px solid #eee8e0}
 </style>
 
 <style>.calendar-event.time-block{background:#fde9e5;color:#8f3428;border-left:3px solid #d45b4b;}</style>
+<style id="admin-mfa-styles">
+.admin-mfa-qr{display:flex;justify-content:center;align-items:center;margin:18px auto;padding:14px;width:max-content;max-width:100%;background:#fff;border:1px solid #e8e1d8;border-radius:12px}
+.admin-mfa-qr img{display:block;width:220px;max-width:100%;height:auto}
+.admin-mfa-secret{display:block;max-width:100%;margin:8px 0 16px;padding:12px;overflow-wrap:anywhere;white-space:normal;background:#f6f3ef;border:1px solid #e8e1d8;border-radius:8px;font-size:14px;letter-spacing:.7px}
+.admin-mfa-form{display:grid;gap:12px;margin-top:16px}
+.admin-mfa-form input{font-size:20px;letter-spacing:5px;text-align:center}
+#mfa-enroll .notice{line-height:1.55}
+</style>
 </head>
 <body>
 <header class="head"><div class="headin"><a class="logo" href="../index.html" aria-label="DIAGRENT — strona główna"><img src="../assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><div><button id="logout" class="btn secondary hidden" type="button">Wyloguj</button></div></div></header>
 <main class="wrap">
 <section id="login" class="card login"><h1>Logowanie administratora</h1><p class="muted">Zaloguj się adresem e-mail i hasłem przypisanym do konta administratora DIAGRENT.</p><form id="login-form" onsubmit="return window.diagrentAdminLogin ? window.diagrentAdminLogin(event) : false;"><div class="field"><label for="email">Adres e-mail</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Hasło</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="login-button">Zaloguj się</button></form><div id="login-error" class="error hidden" role="alert"></div></section>
+<section id="mfa-enroll" class="card login hidden" aria-live="polite">
+  <h1>Aktywuj uwierzytelnianie dwuskładnikowe</h1>
+  <p class="muted">Zeskanuj kod QR w aplikacji Google Authenticator, Microsoft Authenticator, 1Password lub innej aplikacji obsługującej TOTP.</p>
+  <div class="admin-mfa-qr"><img id="mfa-qr" alt="Kod QR do aktywacji MFA DIAGRENT"></div>
+  <p class="muted">Nie możesz zeskanować kodu? Wprowadź ten klucz ręcznie:</p>
+  <code id="mfa-secret" class="admin-mfa-secret"></code>
+  <form id="mfa-enroll-form" class="admin-mfa-form">
+    <div class="field"><label for="mfa-enroll-code">Kod weryfikacyjny z aplikacji (6 cyfr)</label><input id="mfa-enroll-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+    <button class="btn" id="mfa-enroll-button" type="submit">Aktywuj MFA</button>
+  </form>
+  <p class="notice">Zapisz ten sam czynnik również na zapasowym urządzeniu przed aktywacją. Supabase nie udostępnia kodów odzyskiwania dla tego przepływu; dodatkowy czynnik można zarejestrować jako osobne urządzenie.</p>
+  <div id="mfa-enroll-error" class="error hidden" role="alert"></div>
+</section>
+<section id="mfa-challenge" class="card login hidden" aria-live="polite">
+  <h1>Potwierdź logowanie</h1>
+  <p class="muted">Wpisz sześciocyfrowy kod z aplikacji uwierzytelniającej, aby otworzyć panel administratora DIAGRENT.</p>
+  <form id="mfa-challenge-form" class="admin-mfa-form">
+    <div class="field"><label for="mfa-challenge-code">Kod weryfikacyjny</label><input id="mfa-challenge-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+    <button class="btn" id="mfa-challenge-button" type="submit">Zweryfikuj i zaloguj</button>
+  </form>
+  <div id="mfa-challenge-error" class="error hidden" role="alert"></div>
+</section>
 <section id="dashboard" class="hidden"><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
 <nav class="nav" aria-label="Nawigacja panelu">
 <button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button><button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button><button data-tab="calendar"><span class="nav-icon">▦</span>Kalendarz i blokady</button><button data-tab="resources"><span class="nav-icon">⚒</span>Zasoby</button>
@@ -899,7 +929,62 @@ const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hidd
 if(!window.supabase||!window.DIAGRENT_SUPABASE_URL||!window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY){$('login-error').textContent='Brak konfiguracji Supabase.';show($('login-error'),true);return;} 
 const ADMIN_AUTH_STORAGE_KEY='diagrent-admin-auth-v1';const db=window.supabase.createClient(window.DIAGRENT_SUPABASE_URL,window.DIAGRENT_SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:ADMIN_AUTH_STORAGE_KEY,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.diagrentSupabase=db; 
 // Bind login immediately after Supabase initialization, before optional dashboard UI setup.
-window.diagrentAdminLogin=async function(e){if(e){e.preventDefault();e.stopPropagation();}const b=$('login-button');if(b.dataset.loginBusy==='true')return false;b.dataset.loginBusy='true';b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{const email=$('email').value.trim(),password=$('password').value;if(!email||!password)throw new Error('Wpisz adres e-mail i hasło.');const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;const user=data?.session?.user||data?.user;if(!user)throw new Error('Supabase nie zwrócił użytkownika po zalogowaniu.');await enter(user);return false;}catch(error){console.error('DIAGRENT — błąd logowania administratora:',error);$('login-error').textContent=error?.message||'Nie udało się zalogować.';show($('login-error'),true);return false;}finally{delete b.dataset.loginBusy;b.disabled=false;b.textContent='Zaloguj się';}};
+let pendingTotpFactorId = "";
+let activeTotpFactorId = "";
+function hideMfaViews(){show($('mfa-enroll'),false);show($('mfa-challenge'),false);}
+function showMfaView(viewId){show($('login'),false);show($('dashboard'),false);hideMfaViews();show($(viewId),true);show($('logout'),true);}
+function showMfaError(id,error){const el=$(id);el.textContent=error?.message||'Nie udało się zweryfikować kodu MFA.';show(el,true);}
+async function continueAdminAuthentication(user){
+ const {data:assurance,error:assuranceError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(assuranceError)throw assuranceError;
+ if(assurance?.currentLevel==='aal2'&&assurance?.nextLevel==='aal2'){hideMfaViews();await enter(user);return;}
+ const {data:factors,error:factorsError}=await db.auth.mfa.listFactors();
+ if(factorsError)throw factorsError;
+ const verified=(factors?.totp||[]).filter(factor=>factor.status==='verified');
+ if(verified.length){activeTotpFactorId=verified[0].id;$('mfa-challenge-code').value='';showMfaView('mfa-challenge');$('mfa-challenge-code').focus();return;}
+ for(const factor of (factors?.totp||[]).filter(item=>item.status==='unverified')){
+  const {error}=await db.auth.mfa.unenroll({factorId:factor.id});
+  if(error)throw new Error('Nie udało się usunąć niedokończonej konfiguracji MFA. '+error.message);
+ }
+ const {data:enrollment,error:enrollError}=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'DIAGRENT — administrator'});
+ if(enrollError)throw enrollError;
+ if(!enrollment?.id||!enrollment?.totp?.qr_code||!enrollment?.totp?.secret)throw new Error('Supabase nie zwrócił kompletnych danych konfiguracji TOTP.');
+ pendingTotpFactorId=enrollment.id;
+ $('mfa-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(enrollment.totp.qr_code);
+ $('mfa-secret').textContent=enrollment.totp.secret;
+ $('mfa-enroll-code').value='';
+ showMfaView('mfa-enroll');$('mfa-enroll-code').focus();
+}
+async function verifyAdminTotp(factorId,code){
+ const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId});
+ if(challengeError)throw challengeError;
+ const {error:verifyError}=await db.auth.mfa.verify({factorId,challengeId:challenge.id,code});
+ if(verifyError)throw verifyError;
+ const {data:refreshed,error:refreshError}=await db.auth.refreshSession();
+ if(refreshError)throw refreshError;
+ const user=refreshed?.session?.user;
+ if(!user)throw new Error('Nie udało się odświeżyć sesji po weryfikacji MFA. Zaloguj się ponownie.');
+ await continueAdminAuthentication(user);
+}
+$('mfa-enroll-form').addEventListener('submit',async event=>{
+ event.preventDefault();const button=$('mfa-enroll-button');const code=$('mfa-enroll-code').value.replace(/\s/g,'');show($('mfa-enroll-error'),false);
+ if(!/^\d{6}$/.test(code)){showMfaError('mfa-enroll-error',new Error('Wpisz sześciocyfrowy kod z aplikacji.'));return;}
+ if(!pendingTotpFactorId){showMfaError('mfa-enroll-error',new Error('Konfiguracja wygasła. Zaloguj się ponownie, aby wygenerować nowy kod QR.'));return;}
+ button.disabled=true;button.textContent='Weryfikowanie…';
+ try{await verifyAdminTotp(pendingTotpFactorId,code);pendingTotpFactorId='';}
+ catch(error){showMfaError('mfa-enroll-error',error);}
+ finally{button.disabled=false;button.textContent='Aktywuj MFA';}
+});
+$('mfa-challenge-form').addEventListener('submit',async event=>{
+ event.preventDefault();const button=$('mfa-challenge-button');const code=$('mfa-challenge-code').value.replace(/\s/g,'');show($('mfa-challenge-error'),false);
+ if(!/^\d{6}$/.test(code)){showMfaError('mfa-challenge-error',new Error('Wpisz sześciocyfrowy kod z aplikacji.'));return;}
+ if(!activeTotpFactorId){showMfaError('mfa-challenge-error',new Error('Nie znaleziono aktywnego czynnika MFA. Zaloguj się ponownie.'));return;}
+ button.disabled=true;button.textContent='Weryfikowanie…';
+ try{await verifyAdminTotp(activeTotpFactorId,code);}
+ catch(error){showMfaError('mfa-challenge-error',error);}
+ finally{button.disabled=false;button.textContent='Zweryfikuj i zaloguj';}
+});
+window.diagrentAdminLogin=async function(e){if(e){e.preventDefault();e.stopPropagation();}const b=$('login-button');if(b.dataset.loginBusy==='true')return false;b.dataset.loginBusy='true';b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{const email=$('email').value.trim(),password=$('password').value;if(!email||!password)throw new Error('Wpisz adres e-mail i hasło.');const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;const user=data?.session?.user||data?.user;if(!user)throw new Error('Supabase nie zwrócił użytkownika po zalogowaniu.');await continueAdminAuthentication(user);return false;}catch(error){console.error('DIAGRENT — błąd logowania administratora:',error);$('login-error').textContent=error?.message||'Nie udało się zalogować.';show($('login-error'),true);return false;}finally{delete b.dataset.loginBusy;b.disabled=false;b.textContent='Zaloguj się';}};
 
 const settingsNav=$('settings-subnav');
 if(settingsNav){
@@ -970,7 +1055,14 @@ function setProductFileSize(elementId,file,bucket){
  el.textContent='';
 }
 async function ensureAdmin(user){const {data,error}=await db.from('profiles').select('id,role').eq('id',user.id).maybeSingle();if(error){throw new Error('Nie udało się odczytać profilu administratora (Supabase: '+error.code+'). '+error.message+' Sprawdź politykę RLS tabeli profiles.');}if(!data){throw new Error('Zalogowano konto '+(user.email||'')+', ale nie znaleziono profilu dla identyfikatora '+user.id+'. Sprawdź, czy profil znajduje się w tym samym projekcie Supabase.');}if(data.role!=='admin'){throw new Error('Profil istnieje, ale ma rolę: '+String(data.role)+'. Wymagana rola: admin.');}}
-async function enter(user){await ensureAdmin(user);show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadWeeklyRentalHours();await loadMinimumBookingLeadHours();await loadRentalBillingGraceHours();await loadEmailAdminData();await loadRetentionPreview();}
+async function enter(user){
+ const {data:assurance,error:assuranceError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(assuranceError)throw assuranceError;
+ if(assurance?.currentLevel!=='aal2'||assurance?.nextLevel!=='aal2')throw new Error('Panel administratora wymaga aktywnej weryfikacji MFA.');
+ await ensureAdmin(user);
+ hideMfaViews();show($('login'),false);show($('dashboard'),true);show($('logout'),true);activateTab('workflow');
+ await refreshAll();await loadLessorSettings();await loadPickupLocations();await loadVacationBlocks();await loadWeeklyRentalHours();await loadMinimumBookingLeadHours();await loadRentalBillingGraceHours();await loadEmailAdminData();await loadRetentionPreview();
+}
 function activateTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+name));}
 function analyticsCell(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function addRetentionMonths(value){const d=new Date(value);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+12);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d;}
@@ -2409,7 +2501,7 @@ $('backup-file').addEventListener('change',()=>{const file=$('backup-file').file
 $('storage-restore-file').addEventListener('change',()=>{const file=$('storage-restore-file').files?.[0];fileStatus('storage-restore-file-status',file?'Wybrano archiwum: '+file.name+' — oczekuje na kliknięcie „Odtwórz pliki z ZIP”.':'Nie wybrano archiwum ZIP.',file?'pending':'info');});
 $('new-service').onclick=()=>editService(null);$('cancel-service').onclick=()=>show($('service-form'),false);$('service-form').addEventListener('submit',saveService);
 $('block-form').addEventListener('submit',addBlock);$('global-time-block-form')?.addEventListener('submit',addGlobalTimeBlock);$('refresh-rentals').onclick=()=>loadRentals().catch(e=>notice(e.message,false));$('refresh-service-inquiries').onclick=()=>loadServiceInquiries().catch(e=>notice(e.message,false));
-const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sessionLoadError){$('login-error').textContent='Nie udało się odczytać zapisanej sesji: '+sessionLoadError.message;show($('login-error'),true);}else if(session?.user){try{await enter(session.user);}catch(e){console.error('DIAGRENT — przywracanie sesji administratora:',e);$('login-error').textContent=e.message||'Sesja została odczytana, ale nie udało się otworzyć panelu.';show($('login-error'),true);}}
+const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sessionLoadError){$('login-error').textContent='Nie udało się odczytać zapisanej sesji: '+sessionLoadError.message;show($('login-error'),true);}else if(session?.user){try{await continueAdminAuthentication(session.user);}catch(e){console.error('DIAGRENT — przywracanie sesji administratora:',e);$('login-error').textContent=e.message||'Nie udało się zweryfikować sesji administratora.';show($('login-error'),true);}}
 })();
 </script>
 <script src="../assets/js/admin-categories.js?v=20261223-1"></script>

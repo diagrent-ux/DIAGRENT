@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminAal2 } from "../_shared/admin-auth.ts";
 import { corsHeaders, json, requiredEnv } from "../_shared/http.ts";
 import { sendRentalTemplateEmail } from "../_shared/rental-emails.ts";
 
@@ -14,16 +15,9 @@ Deno.serve(async (req) => {
     const anonKey = requiredEnv("SUPABASE_ANON_KEY");
     const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
     const authClient = createClient(url, anonKey);
-    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
-    if (authError || !user) return json({ error: "Nieprawidłowa sesja." }, 401);
-
-    const admin = createClient(url, serviceKey);
-    const { data: profile, error: profileError } = await admin.from("profiles")
-      .select("role").eq("id", user.id).maybeSingle();
-    if (profileError) throw profileError;
-    if (String(profile?.role ?? "").trim().toLowerCase() !== "admin") {
-      return json({ error: "Brak uprawnień administratora." }, 403);
-    }
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const authorization = await requireAdminAal2(authClient, admin, token);
+    if (!authorization.ok) return json({ error: authorization.error }, authorization.status);
 
     const body = await req.json();
     const requestId = String(body.request_id ?? "").trim();

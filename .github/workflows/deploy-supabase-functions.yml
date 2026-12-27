@@ -109,3 +109,4 @@ jobs:
           supabase functions deploy request-rental-extension --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy review-rental-extension --project-ref "erggabxyyzpkhbwzjwcs" --yes
           supabase functions deploy admin-extend-rental --project-ref "erggabxyyzpkhbwzjwcs" --yes
+          supabase functions deploy gdpr-erasure --project-ref "erggabxyyzpkhbwzjwcs" --yes

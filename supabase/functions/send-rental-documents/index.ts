@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminAal2 } from "../_shared/admin-auth.ts";
 import { inspectRentalEmailAttachment, sendRentalTemplateEmail, resolveRentalPickupPlace } from "../_shared/rental-emails.ts";
 import { buildRentalDocumentEmailAttachments } from "../_shared/rental-documents-pdf.ts";
 
@@ -52,13 +53,9 @@ Deno.serve(async (req) => {
     if (!auth.startsWith("Bearer ")) return reply({ success: false, error: "Unauthorized" }, 401, req);
 
     const userClient = createClient(url, anon);
-    const { data: { user }, error: userError } = await userClient.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
-    if (userError || !user) return reply({ success: false, error: "Unauthorized" }, 401, req);
-
-    const admin = createClient(url, service);
-    const { data: profile, error: profileError } = await admin.from("profiles")
-      .select("role").eq("id", user.id).maybeSingle();
-    if (profileError || profile?.role !== "admin") return reply({ success: false, error: "Forbidden" }, 403, req);
+    const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const authorization = await requireAdminAal2(userClient, admin, auth.replace(/^Bearer\s+/i, ""));
+    if (!authorization.ok) return reply({ success: false, error: authorization.error }, authorization.status, req);
 
     const data = await req.json();
     const rentalId = String(data.rental_id || "");

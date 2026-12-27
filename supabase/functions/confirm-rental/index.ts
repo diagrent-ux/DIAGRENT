@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminAal2 } from "../_shared/admin-auth.ts";
 import { corsHeaders, json, requiredEnv, sendEmail, escapeHtml, validEmail } from "../_shared/http.ts";
 import { sendRentalTemplateEmail, renderDiagrentEmail, resolveRentalPickupPlace } from "../_shared/rental-emails.ts";
 
@@ -8,8 +9,11 @@ Deno.serve(async (req) => {
   try {
     const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");if(!token)return json({error:"Brak autoryzacji."},401);
     const url=requiredEnv("SUPABASE_URL"),anonKey=requiredEnv("SUPABASE_ANON_KEY"),serviceKey=requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
-    const authClient=createClient(url,anonKey);const {data:{user},error:authError}=await authClient.auth.getUser(token);if(authError||!user)return json({error:"Nieprawidłowa sesja."},401);
-    const admin=createClient(url,serviceKey);const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;const userRole=String(profile?.role??"").trim().toLowerCase();if(userRole!=="admin")return json({error:"Brak uprawnień administratora. Konto: "+user.email+"; ID: "+user.id+"; odczytana rola: "+(userRole||"brak profilu")},403);
+    const authClient=createClient(url,anonKey);
+    const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const authorization=await requireAdminAal2(authClient,admin,token);
+    if(!authorization.ok)return json({error:authorization.error},authorization.status);
+    const user=authorization.user;
     const body=await req.json();
     const {inquiry_id,status,action}=body;
     const savePickupOnly=action==="save_pickup_location";
