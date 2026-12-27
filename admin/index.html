@@ -1016,7 +1016,7 @@ $('mfa-recovery-generate').addEventListener('click',async()=>{
  try{
   const {data,error}=await db.functions.invoke('admin-mfa-recovery',{body:{action:'generate'}});
   if(error)throw error;if(!data?.success||!Array.isArray(data.codes)||data.codes.length!==5)throw new Error(data?.error||'Nie udało się wygenerować kodów.');
-  $('mfa-recovery-codes').textContent=data.codes.join('\\n');show($('mfa-recovery-generated'),true);
+  $('mfa-recovery-codes').textContent=data.codes.join('\n');show($('mfa-recovery-generated'),true);
  }catch(error){showMfaError('mfa-recovery-generate-error',error);}
  finally{button.disabled=false;button.textContent='Wygeneruj 5 kodów awaryjnych';}
 });
