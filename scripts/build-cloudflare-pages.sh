@@ -44,9 +44,8 @@ done
 cp -R -- "$ROOT_DIR/assets/." "$OUTPUT_DIR/assets/"
 cp -R -- "$ROOT_DIR/admin/." "$OUTPUT_DIR/admin/"
 
-# CNAME is intentionally not copied: Cloudflare Pages custom domains are
-# configured in the Cloudflare dashboard, while the repository copy is kept
-# so the existing GitHub Pages deployment can remain available for rollback.
+# Custom domains and host redirects are configured in the Cloudflare dashboard.
+# No provider-specific CNAME file is required in the Pages build artifact.
 
 echo "Cloudflare Pages artifact created at: $OUTPUT_DIR"
 echo "Public pages: ${#PUBLIC_PAGES[@]}"
