@@ -486,6 +486,14 @@ td,th{border-bottom:1px solid #eee8e0}
     <button class="btn" id="mfa-challenge-button" type="submit">Zweryfikuj i zaloguj</button>
   </form>
   <div id="mfa-challenge-error" class="error hidden" role="alert"></div>
+  <hr>
+  <h3>Nie masz dostępu do aplikacji?</h3>
+  <p class="muted">Możesz użyć jednego z jednorazowych kodów awaryjnych. Po jego użyciu zarejestrujesz nowy czynnik MFA.</p>
+  <form id="mfa-recovery-form" class="admin-mfa-form">
+    <div class="field"><label for="mfa-recovery-code">Kod awaryjny</label><input id="mfa-recovery-code" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" required></div>
+    <button class="btn secondary" id="mfa-recovery-button" type="submit">Odzyskaj dostęp i skonfiguruj MFA</button>
+  </form>
+  <div id="mfa-recovery-error" class="error hidden" role="alert"></div>
 </section>
 <section id="dashboard" class="hidden"><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
 <nav class="nav" aria-label="Nawigacja panelu">
@@ -878,6 +886,7 @@ td,th{border-bottom:1px solid #eee8e0}
 </div>
 <div class="settings-subpane" id="settings-pane-security" role="tabpanel" aria-labelledby="settings-tab-security" data-settings-pane="security">
 <div class="card"><h3>Bezpieczeństwo konta</h3><p class="muted">Zmień hasło do aktualnie zalogowanego konta administratora.</p><form id="password-form"><div class="field"><label for="new-password">Nowe hasło (min. 10 znaków)</label><input id="new-password" type="password" minlength="10" autocomplete="new-password" required></div><div class="field"><label for="confirm-password">Powtórz nowe hasło</label><input id="confirm-password" type="password" minlength="10" autocomplete="new-password" required></div><button class="btn" type="submit">Zmień hasło</button></form></div>
+<div class="card"><h3>Kody awaryjne MFA</h3><p class="muted">Wygeneruj pięć jednorazowych kodów na wypadek utraty dostępu do aplikacji uwierzytelniającej. Nowe wygenerowanie unieważni poprzedni zestaw. Kody zostaną pokazane tylko raz.</p><button class="btn secondary" id="mfa-recovery-generate" type="button">Wygeneruj 5 kodów awaryjnych</button><div id="mfa-recovery-generated" class="hidden" aria-live="polite"><p class="notice">Zapisz kody w bezpiecznym miejscu. Nie zamykaj tej zakładki, dopóki ich nie skopiujesz — później nie będzie można ich ponownie wyświetlić.</p><pre id="mfa-recovery-codes" style="white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#f6f3ef;border-radius:8px;font-size:15px"></pre><button class="btn secondary" id="mfa-recovery-copy" type="button">Kopiuj kody</button></div><div id="mfa-recovery-generate-error" class="error hidden" role="alert"></div></div>
 </div>
 <div class="settings-subpane" id="settings-pane-backups" role="tabpanel" aria-labelledby="settings-tab-backups" data-settings-pane="backups">
 <div class="card"><h3>Kopia zapasowa danych</h3><p class="muted">Eksportuj produkty, usługi, wynajmy, zapytania i blokady do pliku JSON. Profile logowania nie są eksportowane.</p><button class="btn" id="backup-download" type="button">Pobierz kopię zapasową</button><hr><h3>Odtwarzanie danych</h3><p class="muted">Wybierz wcześniejszy plik kopii DIAGRENT. Istniejące rekordy o tych samych identyfikatorach zostaną zaktualizowane; brakujące zostaną dodane. Pozostałe rekordy nie zostaną usunięte.</p><input id="backup-file" type="file" accept="application/json,.json"><small id="backup-file-status" class="muted" role="status">Nie wybrano pliku kopii.</small><button class="btn secondary" id="backup-restore" type="button">Odtwórz dane z pliku</button><hr><h3>Zdjęcia i załączniki (Storage)</h3><p class="muted">Utwórz osobny plik ZIP ze zdjęciami produktów i prywatnymi załącznikami klientów. Możesz też odtworzyć pliki z takiego archiwum.</p><div class="actions"><button class="btn secondary" id="storage-backup" type="button">Pobierz kopię plików ZIP</button><input id="storage-restore-file" type="file" accept=".zip,application/zip"><small id="storage-restore-file-status" class="muted" role="status">Nie wybrano archiwum ZIP.</small><button class="btn secondary" id="storage-restore" type="button">Odtwórz pliki z ZIP</button></div><p class="notice">Archiwum może zawierać prywatne dokumenty klientów. Przechowuj je poza publicznymi repozytoriami i udostępniaj wyłącznie upoważnionym osobom.</p></div>
@@ -984,6 +993,36 @@ $('mfa-challenge-form').addEventListener('submit',async event=>{
  try{await verifyAdminTotp(activeTotpFactorId,code);}
  catch(error){showMfaError('mfa-challenge-error',error);}
  finally{button.disabled=false;button.textContent='Zweryfikuj i zaloguj';}
+});
+$('mfa-recovery-form').addEventListener('submit',async event=>{
+ event.preventDefault();const button=$('mfa-recovery-button');const code=$('mfa-recovery-code').value.trim();show($('mfa-recovery-error'),false);
+ button.disabled=true;button.textContent='Weryfikowanie kodu…';
+ try{
+  const {data,error}=await db.functions.invoke('admin-mfa-recovery',{body:{action:'recover',code}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'Nie udało się odzyskać dostępu.');
+  $('mfa-recovery-code').value='';
+  const {data:sessionData,error:refreshError}=await db.auth.refreshSession();
+  if(refreshError)throw refreshError;
+  if(!sessionData?.session?.user)throw new Error('Kod został wykorzystany. Zaloguj się ponownie, aby skonfigurować nowy czynnik MFA.');
+  await continueAdminAuthentication(sessionData.session.user);
+ }catch(error){showMfaError('mfa-recovery-error',error);}
+ finally{button.disabled=false;button.textContent='Odzyskaj dostęp i skonfiguruj MFA';}
+});
+$('mfa-recovery-generate').addEventListener('click',async()=>{
+ const button=$('mfa-recovery-generate');show($('mfa-recovery-generate-error'),false);
+ if(!window.confirm('Wygenerować nowy zestaw 5 kodów? Wszystkie wcześniej wygenerowane kody zostaną unieważnione.'))return;
+ show($('mfa-recovery-generated'),false);$('mfa-recovery-codes').textContent='';button.disabled=true;button.textContent='Generowanie…';
+ try{
+  const {data,error}=await db.functions.invoke('admin-mfa-recovery',{body:{action:'generate'}});
+  if(error)throw error;if(!data?.success||!Array.isArray(data.codes)||data.codes.length!==5)throw new Error(data?.error||'Nie udało się wygenerować kodów.');
+  $('mfa-recovery-codes').textContent=data.codes.join('\n');show($('mfa-recovery-generated'),true);
+ }catch(error){showMfaError('mfa-recovery-generate-error',error);}
+ finally{button.disabled=false;button.textContent='Wygeneruj 5 kodów awaryjnych';}
+});
+$('mfa-recovery-copy').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText($('mfa-recovery-codes').textContent);$('mfa-recovery-copy').textContent='Skopiowano';}
+ catch{showMfaError('mfa-recovery-generate-error',new Error('Nie udało się skopiować automatycznie. Zaznacz i skopiuj kody ręcznie.'));}
 });
 window.diagrentAdminLogin=async function(e){if(e){e.preventDefault();e.stopPropagation();}const b=$('login-button');if(b.dataset.loginBusy==='true')return false;b.dataset.loginBusy='true';b.disabled=true;b.textContent='Logowanie…';show($('login-error'),false);try{const email=$('email').value.trim(),password=$('password').value;if(!email||!password)throw new Error('Wpisz adres e-mail i hasło.');const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;const user=data?.session?.user||data?.user;if(!user)throw new Error('Supabase nie zwrócił użytkownika po zalogowaniu.');await continueAdminAuthentication(user);return false;}catch(error){console.error('DIAGRENT — błąd logowania administratora:',error);$('login-error').textContent=error?.message||'Nie udało się zalogować.';show($('login-error'),true);return false;}finally{delete b.dataset.loginBusy;b.disabled=false;b.textContent='Zaloguj się';}};
 

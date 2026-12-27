@@ -35,3 +35,6 @@ verify_jwt = false
 
 [functions.review-rental-extension]
 verify_jwt = false
+
+[functions.admin-mfa-recovery]
+verify_jwt = true
