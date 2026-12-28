@@ -16,6 +16,7 @@ Deno.serve(async (req) => {
     const user=authorization.user;
     const body=await req.json();
     const {inquiry_id,status,action}=body;
+    const allowGlobalVacationOverride=body.allow_global_vacation_override===true;
     const savePickupOnly=action==="save_pickup_location";
     if(!inquiry_id||(!savePickupOnly&&!["confirmed","rejected","completed","cancelled"].includes(status)))return json({error:"Nieprawidłowy identyfikator lub status."},400);
     const {data:inquiry,error:fetchError}=await admin.from("rental_inquiries").select("*,products(name)").eq("id",inquiry_id).single();
@@ -46,10 +47,17 @@ Deno.serve(async (req) => {
     }
 
     if(status==="confirmed"){
-      const {data:result,error:confirmError}=await admin.rpc("confirm_rental_atomic",{p_inquiry_id:inquiry_id});
+      const {data:result,error:confirmError}=await admin.rpc("confirm_rental_atomic_admin",{
+        p_inquiry_id:inquiry_id,
+        p_allow_global_vacation_override:allowGlobalVacationOverride,
+        p_override_by:allowGlobalVacationOverride?user.id:null
+      });
       if(confirmError)throw confirmError;
       const outcome=result?.result;
-      if(outcome==="rental_conflict"||outcome==="availability_block")return json({error:"Nie można potwierdzić wynajmu: termin koliduje z innym potwierdzonym wynajmem lub blokadą dostępności."},409);
+      if(outcome==="rental_conflict")return json({error:"Nie można potwierdzić wynajmu: termin koliduje z innym potwierdzonym wynajmem."},409);
+      if(outcome==="availability_block")return json({error:allowGlobalVacationOverride?"Wyjątek dotyczy wyłącznie globalnego urlopu DIAGRENT. Termin koliduje również z inną blokadą dostępności produktu lub kalendarza.":"Nie można potwierdzić wynajmu: termin koliduje z blokadą dostępności."},409);
+      if(outcome==="override_not_applicable")return json({error:"Nie znaleziono aktywnej globalnej blokady urlopowej dla tego terminu. Odśwież zgłoszenie."},409);
+      if(outcome==="invalid_override_actor")return json({error:"Nie udało się potwierdzić tożsamości administratora dla wyjątku urlopowego."},403);
       if(outcome==="not_found")return json({error:"Nie znaleziono zapytania."},404);
       if(outcome==="already_confirmed")return json({success:true,status:"confirmed",already_confirmed:true});
       if(outcome==="invalid_status"||outcome==="state_changed")return json({error:"Status zapytania zmienił się. Odśwież panel i sprawdź aktualny status."},409);
@@ -111,7 +119,7 @@ Deno.serve(async (req) => {
       }
       if(emailStatus==="failed")return json({success:true,status,email_sent:false,message:"Status zmieniony, ale e-mail do klienta nie został wysłany.",email_error:emailError});
     }
-    return json({success:true,status,...(status==="cancelled"?{email_sent:true}:{})});
+    return json({success:true,status,...(status==="cancelled"?{email_sent:true}:{}),...(status==="confirmed"&&allowGlobalVacationOverride?{availability_override_applied:true}:{})});
   }catch(error){
     console.error("confirm-rental:",error);
     const detail=error instanceof Error?error.message:"";
