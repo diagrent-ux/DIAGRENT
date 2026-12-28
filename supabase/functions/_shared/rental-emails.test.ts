@@ -16,9 +16,11 @@ function attachment(name: string): RentalEmailAttachment {
 
 Deno.test("documents email video instruction block appears only for a valid HTTPS URL", () => {
   const block = buildVideoInstructionBlock("https://youtu.be/abc123");
-  if (!block.includes("Zachęcamy do obejrzenia krótkiej instrukcji wideo") ||
+  if (!block.includes("Dodatkowa instrukcja wideo") ||
+      !block.includes("Pod tym linkiem znajdziesz materiał wideo dotyczący obsługi wynajmowanego sprzętu.") ||
       !block.includes('href="https://youtu.be/abc123"') ||
-      !block.includes("Obejrzyj instrukcję wideo")) {
+      !block.includes("Otwórz instrukcję wideo") ||
+      block.includes("Przygotowaliśmy")) {
     throw new Error("A valid video instruction link should render a clear clickable invitation.");
   }
   if (buildVideoInstructionBlock(null) !== "" ||
