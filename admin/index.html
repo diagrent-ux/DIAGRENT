@@ -485,11 +485,11 @@ td,th{border-bottom:1px solid #eee8e0}
 }
 </style>
 <style id="admin-guide-shortcut-styles">
-#dashboard .admin-guide-row{display:flex;justify-content:flex-end;align-items:center;margin:-5px 0 9px}
-#dashboard .admin-guide-link{display:inline-flex;align-items:center;gap:6px;padding:5px 0;color:#87552d;font-size:13px;font-weight:700;text-decoration:none}
-#dashboard .admin-guide-link:hover{text-decoration:underline}
-#dashboard .admin-guide-link:focus-visible{outline:2px solid #d97706;outline-offset:3px;border-radius:4px}
-@media(max-width:680px){#dashboard .admin-guide-row{margin:-3px 0 7px}#dashboard .admin-guide-link{font-size:12px;padding:4px 0}}
+#pane-settings .admin-guide-row{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px}
+#pane-settings .admin-guide-link{display:inline-flex;align-items:center;gap:6px;padding:5px 0;color:#87552d;font-size:13px;font-weight:700;text-decoration:none}
+#pane-settings .admin-guide-link:hover{text-decoration:underline}
+#pane-settings .admin-guide-link:focus-visible{outline:2px solid #d97706;outline-offset:3px;border-radius:4px}
+@media(max-width:680px){#pane-settings .admin-guide-row{margin:0 0 9px}#pane-settings .admin-guide-link{font-size:12px;padding:4px 0}}
 </style>
 </head>
 <body>
@@ -527,7 +527,6 @@ td,th{border-bottom:1px solid #eee8e0}
   <div id="mfa-recovery-error" class="error hidden" role="alert"></div>
 </section>
 <section id="dashboard" class="hidden"><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
-<div class="admin-guide-row"><a class="admin-guide-link" href="https://github.com/diagrent-ux/DIAGRENT/blob/main/docs/INSTRUKCJA-ADMINISTRATORA.md" target="_blank" rel="noopener noreferrer" aria-label="Otwórz instrukcję administratora DIAGRENT w nowej karcie">Instrukcja administratora <span aria-hidden="true">↗</span></a></div>
 <nav class="nav" aria-label="Nawigacja panelu">
 <button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button>
 <button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button>
@@ -856,6 +855,7 @@ td,th{border-bottom:1px solid #eee8e0}
 </section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
 <p class="muted">Dane firmy, lokalizacje, komunikacja, bezpieczeństwo, kopie zapasowe i prywatność. Godziny pracy, urlopy i wszystkie blokady znajdziesz w zakładce „Kalendarz i dostępność”.</p>
+<div class="admin-guide-row"><a class="admin-guide-link" href="https://github.com/diagrent-ux/DIAGRENT/blob/main/docs/INSTRUKCJA-ADMINISTRATORA.md" target="_blank" rel="noopener noreferrer" aria-label="Otwórz instrukcję administratora DIAGRENT w nowej karcie">Instrukcja administratora <span aria-hidden="true">↗</span></a></div>
 <div class="settings-subnav" id="settings-subnav" role="tablist" aria-label="Podzakładki ustawień">
  <button type="button" role="tab" id="settings-tab-categories" aria-controls="settings-pane-categories" aria-selected="false" tabindex="-1" data-settings-tab="categories">Kategorie produktów</button>
  
