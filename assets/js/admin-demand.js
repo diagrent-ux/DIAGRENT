@@ -163,7 +163,7 @@
       const results = await Promise.all([
         db.from('rental_inquiries')
           .select('id,product_id,start_at,end_at,rental_days,status,total_price,created_at')
-          .order('start_at', { ascending: true }).limit(10000),
+          .eq('is_test', false).order('start_at', { ascending: true }).limit(10000),
         db.from('products').select('id,name,active').order('name', { ascending: true }),
         db.from('dn_records')
           .select('rental_inquiry_id,amount_received,record_type')
