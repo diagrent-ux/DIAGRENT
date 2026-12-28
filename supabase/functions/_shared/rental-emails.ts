@@ -265,6 +265,20 @@ export function buildRentalOrderNumberBlock(orderNumber: unknown): string {
     escapeHtml(number) + '</div></div>';
 }
 
+export function buildVideoInstructionBlock(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  let url: URL;
+  try { url = new URL(raw); } catch { return ""; }
+  if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password) return "";
+  const safeUrl = escapeHtml(url.toString());
+  return '<div style="margin:18px 0;padding:16px 18px;background:#fff8f1;border:1px solid #f1dfcf;border-left:4px solid #e8792d;border-radius:10px">' +
+    '<p style="margin:0 0 7px;font-size:15px;font-weight:700;color:#292929">Zachęcamy do obejrzenia krótkiej instrukcji wideo</p>' +
+    '<p style="margin:0;line-height:1.6;color:#625b53">Przygotowaliśmy krótkie wideo, które pomoże Ci zapoznać się z obsługą wynajmowanego sprzętu.</p>' +
+    '<p style="margin:12px 0 0"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#e8792d;color:#fff;text-decoration:none;font-weight:700;padding:11px 17px;border-radius:7px">Obejrzyj instrukcję wideo</a></p>' +
+    '</div>';
+}
+
 export function appendManualInformationToDocumentsParagraph(
   htmlBody: string,
   attachments: RentalEmailAttachment[] = [],
@@ -315,7 +329,7 @@ export function resolveRentalPickupPlace(
 
 export async function sendRentalTemplateEmail(admin: any, rentalId: string, code: RentalEmailCode, eventKey: string, attachments?: Array<{ name: string; mimeType: string; base64: string }>) {
   const [rentalResult, templateResult, lessorResult, emailSettingsResult] = await Promise.all([
-    admin.from("rental_inquiries").select("*,products(name)").eq("id", rentalId).single(),
+    admin.from("rental_inquiries").select("*,products(name,video_instruction_url)").eq("id", rentalId).single(),
     admin.from("rental_email_templates").select("subject,html_body").eq("code", code).single(),
     admin.from("lessor_settings").select("email,phone,postal_address,default_pickup_place").eq("id", 1).maybeSingle(),
     admin.from("rental_email_settings").select("review_url,updated_at").eq("id", 1).maybeSingle(),
@@ -404,7 +418,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     company_phone: String(lessor?.phone || "536 277 162"),
     company_email: String(lessor?.email || "diagrent@gmail.com"),
     pickup_place: assignedPickupPlace || "Miejsce odbioru zostanie ustalone indywidualnie.",
-    review_url: String(emailSettings?.review_url || ""),
+    review_url: String(emailSettings?.review_url || ""),\n    video_instruction_url: String((Array.isArray(rental.products) ? rental.products[0] : rental.products)?.video_instruction_url || ""),
   };
   const render = (source: string) => source.replace(/{{\s*([a-z_]+)\s*}}/gi, (_m, key) => escapeHtml(vars[String(key).toLowerCase()] ?? ""));
   let bodyTemplate = prepareRentalEmailBody(code, template.html_body);
@@ -414,7 +428,7 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
       .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>");
 
-    bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);
+    bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);\n    bodyTemplate += buildVideoInstructionBlock(vars.video_instruction_url);
   }
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
