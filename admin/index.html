@@ -460,6 +460,30 @@ td,th{border-bottom:1px solid #eee8e0}
 .admin-mfa-form input{font-size:20px;letter-spacing:5px;text-align:center}
 #mfa-enroll .notice{line-height:1.55}
 </style>
+<style id="admin-panel-organization">
+.nav{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.nav-group{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;background:#f7f5f1;border:1px solid #e8e1d8;border-radius:11px}
+.nav-group-label{color:#8b735e;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:0 2px}
+.nav-group-items{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.nav-group-items button{margin:0;white-space:normal}
+#dashboard .nav button.active{background:#292929;color:#fff;border-color:#292929}
+#pane-calendar .calendar-subnav{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 16px;padding:8px;background:#f7f5f1;border:1px solid #e8e1d8;border-radius:11px}
+#pane-calendar .calendar-subnav button{flex:0 0 auto;min-height:40px;padding:9px 13px;border:1px solid #e5ddd3;border-radius:8px;background:#fff;color:#4a433d;font:700 13px Arial,sans-serif;cursor:pointer}
+#pane-calendar .calendar-subnav button[aria-selected="true"]{background:#292929;color:#fff;border-color:#292929}
+#pane-calendar .calendar-subpane{display:none;min-width:0}
+#pane-calendar .calendar-subpane.active{display:block}
+#pane-calendar .calendar-subpane[hidden]{display:none!important}
+#pane-calendar .availability-resource-management{margin-top:18px;padding-top:16px;border-top:1px solid #e8e1d8}
+#pane-calendar .availability-resource-management>.card{box-shadow:none}
+@media(max-width:680px){
+ .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .nav-group{padding:7px;min-width:0}
+ .nav-group-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nav-group-items button{min-width:0;width:100%;padding:8px 7px;font-size:12px;line-height:1.25}
+ #pane-calendar .calendar-subnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #pane-calendar .calendar-subnav button{min-width:0;width:100%;padding:8px 7px;font-size:12px;white-space:normal;line-height:1.25}
+}
+</style>
 </head>
 <body>
 <header class="head"><div class="headin"><a class="logo" href="../index.html" aria-label="DIAGRENT — strona główna"><img src="../assets/img/diagrent-logo.svg" alt="DIAGRENT — Wypożyczalnia sprzętu"></a><div><button id="logout" class="btn secondary hidden" type="button">Wyloguj</button></div></div></header>
@@ -496,12 +520,7 @@ td,th{border-bottom:1px solid #eee8e0}
   <div id="mfa-recovery-error" class="error hidden" role="alert"></div>
 </section>
 <section id="dashboard" class="hidden"><div id="message" class="hidden"></div><div class="stats"><div class="stat">Oczekujące wynajmy<strong id="pending-count">—</strong></div><div class="stat">Potwierdzone wynajmy<strong id="confirmed-count">—</strong></div><div class="stat">Nowe zapytania usług<strong id="service-count">—</strong></div><div class="stat">Aktywne produkty<strong id="product-count">—</strong></div></div>
-<nav class="nav" aria-label="Nawigacja panelu">
-<button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button><button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button><button data-tab="calendar"><span class="nav-icon">▦</span>Kalendarz i blokady</button><button data-tab="resources"><span class="nav-icon">⚒</span>Zasoby</button>
-<button data-tab="products"><span class="nav-icon">▣</span>Produkty</button><button data-tab="catalog-services"><span class="nav-icon">✳</span>Usługi</button><button data-tab="coupons"><span class="nav-icon">％</span>Kody rabatowe</button>
-<button class="active" data-tab="dn-records"><span class="nav-icon"> zł </span>Ewidencja</button><button data-tab="analytics"><span class="nav-icon">▥</span>Statystyki</button><button data-tab="demand"><span class="nav-icon">↗</span>Analiza popytu</button>
-<button data-tab="settings"><span class="nav-icon">⚙</span>Ustawienia i kopia</button>
-</nav>
+<nav class="nav" aria-label="Nawigacja panelu"><div class="nav-group"><span class="nav-group-label">Obsługa</span><div class="nav-group-items"><button data-tab="clients"><span class="nav-icon">◎</span>Klienci</button><button data-tab="services"><span class="nav-icon">⌁</span>Zapytania o usługi</button></div></div><div class="nav-group"><span class="nav-group-label">Planowanie</span><div class="nav-group-items"><button data-tab="calendar"><span class="nav-icon">▦</span>Kalendarz i blokady</button></div></div><div class="nav-group"><span class="nav-group-label">Oferta</span><div class="nav-group-items"><button data-tab="products"><span class="nav-icon">▣</span>Produkty</button><button data-tab="catalog-services"><span class="nav-icon">✳</span>Usługi</button><button data-tab="coupons"><span class="nav-icon">％</span>Kody rabatowe</button></div></div><div class="nav-group"><span class="nav-group-label">Finanse i analiza</span><div class="nav-group-items"><button class="active" data-tab="dn-records"><span class="nav-icon"> zł </span>Ewidencja</button><button data-tab="analytics"><span class="nav-icon">▥</span>Statystyki</button><button data-tab="demand"><span class="nav-icon">↗</span>Analiza popytu</button></div></div><div class="nav-group"><span class="nav-group-label">System</span><div class="nav-group-items"><button data-tab="settings"><span class="nav-icon">⚙</span>Ustawienia i kopia</button></div></div></nav>
 <section id="pane-rentals" class="pane card"><div class="sectionhead"><h2>Zapytania o wynajem</h2><button class="btn secondary" id="refresh-rentals">Odśwież</button></div><p class="muted">Potwierdzenie wysyła klientowi wiadomość e-mail. Odrzucenie i zakończenie zmieniają wyłącznie status.</p><div class="tablewrap"><table><thead><tr><th>Data zgłoszenia</th><th>Klient / kontakt</th><th>Sprzęt</th><th>Termin</th><th>Kwoty</th><th>Status / akcje</th></tr></thead><tbody id="rentals-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
 <section id="pane-clients" class="pane card">
 <div class="sectionhead"><div><h2>Baza klientów</h2><p class="muted">Jedna karta klienta z pełną historią zamówień, dokumentów, płatności i zapytań o usługi.</p></div><button class="btn secondary" id="refresh-clients" type="button">Odśwież</button></div>
@@ -568,7 +587,16 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="client-list" id="clients-list"><div class="client-empty">Ładowanie klientów…</div></div>
 </section>
 <section id="pane-services" class="pane card"><div class="sectionhead"><h2>Zapytania o usługi</h2><button class="btn secondary" id="refresh-service-inquiries">Odśwież</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klient / kontakt</th><th>Nieruchomość</th><th>Termin / opis</th><th>Załączniki</th><th>Status</th></tr></thead><tbody id="service-inquiries-table"><tr><td colspan="6">Ładowanie…</td></tr></tbody></table></div></section>
-<section id="pane-resources" class="pane card">
+
+<section id="pane-products" class="pane card"><div class="sectionhead"><h2>Katalog produktów</h2><button class="btn" id="new-product">+ Dodaj produkt</button></div><form id="product-form" class="notice hidden"><h3 id="product-form-title">Nowy produkt</h3><input type="hidden" id="product-id"><div class="formrow"><div class="field"><label>Nazwa</label><input id="product-name" required></div><div class="field"><label>Kategoria</label><select id="product-category" required><option value="">Wczytywanie kategorii…</option></select></div><div class="field"><label>Cena za dobę (zł)</label><input id="product-price" type="number" min="0" step="0.01" required></div><div class="field"><label>Kaucja (zł)</label><input id="product-deposit" type="number" min="0" step="0.01" required></div></div><h3>Ceny według dnia tygodnia</h3><p class="muted">Opcjonalna cena za dobę. Puste pole oznacza cenę bazową produktu.</p><div class="formrow"><div class="field"><label>Poniedziałek (zł / doba)</label><input id="product-weekday-1" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Wtorek (zł / doba)</label><input id="product-weekday-2" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Środa (zł / doba)</label><input id="product-weekday-3" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Czwartek (zł / doba)</label><input id="product-weekday-4" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Piątek (zł / doba)</label><input id="product-weekday-5" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Sobota (zł / doba)</label><input id="product-weekday-6" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Niedziela (zł / doba)</label><input id="product-weekday-7" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div></div><h3>Rabaty za długość wynajmu</h3><p class="muted">Ustaw obniżkę ceny za poszczególne doby. Pierwsza doba zawsze kosztuje 100% ceny bazowej.</p><div class="formrow"><div class="field"><label>Rabat za 2. dobę (%)</label><input id="product-day2-discount" type="number" min="0" max="100" step="1" value="10" required></div><div class="field"><label>Rabat za 3. dobę (%)</label><input id="product-day3-discount" type="number" min="0" max="100" step="1" value="20" required></div><div class="field"><label>Rabat za 4. i każdą kolejną dobę (%)</label><input id="product-day4plus-discount" type="number" min="0" max="100" step="1" value="30" required></div></div><h3>Dodatki do wynajmu</h3><p class="muted">Dodaj produkty uzupełniające, które klient może dokupić przy składaniu zapytania. Cena jest naliczana za sztukę, jednorazowo do całego wynajmu.</p><div id="product-addons-editor" style="display:grid;gap:10px"></div><div class="actions"><button class="btn secondary" type="button" id="product-addon-add">+ Dodaj dodatek</button></div><div class="formrow"><div class="field"><label>Numer seryjny produktu</label><input id="product-serial-number" maxlength="120" placeholder="Np. KARCHER-NT301-2026"></div><div class="field"><label>Instrukcja obsługi (PDF)</label><input id="product-manual" type="file" accept="application/pdf,.pdf"><small id="product-manual-size" class="muted" aria-live="polite"></small><small id="product-manual-current" class="muted" role="status">Brak zapisanej instrukcji.</small><label style="font-weight:400;margin-top:8px"><input id="product-manual-remove" type="checkbox" style="width:auto"> Usuń przypisaną instrukcję</label></div></div><div class="field"><label>Opis produktu</label><textarea id="product-description" placeholder="Krótki opis urządzenia i jego cech."></textarea></div><div class="field"><label>Krótki opis przy formularzu wynajmu (bez punktora)</label><textarea id="product-rental-short-description" rows="2" maxlength="500" placeholder="Krótka informacja wyświetlana nad listą punktów."></textarea><small class="muted">Ten tekst pojawi się jako zwykły akapit, bez kropki ani punktora.</small></div><div class="field"><label>Opis zastosowania — widoczny dla klienta (każdy wiersz to osobny punkt)</label><textarea id="product-rental-description" rows="8" placeholder="Skuteczne czyszczenie tapicerki i dywanów&#10;Usuwanie zabrudzeń z mebli i wnętrza samochodu&#10;Pojemność zbiornika — 1 l"></textarea><small class="muted">Wpisz każdą informację w osobnym wierszu. Możesz używać zwykłych punktów lub formatu „Parametr — wartość”.</small></div><div class="formrow"><div class="field"><label>Zdjęcie produktu</label><input id="product-image" type="file" accept="image/*"><small id="product-image-size" class="muted" aria-live="polite"></small><small id="product-image-current" class="muted" role="status">Brak zapisanego zdjęcia.</small></div><div class="field"><label>Polecane na stronie głównej</label><select id="product-featured"><option value="true">Tak — pokaż w sekcji Polecane</option><option value="false">Nie — nie pokazuj</option></select></div><div class="field"><label>Kolejność w sekcji Polecane</label><input id="product-featured-order" type="number" min="0" step="1" value="0"><small class="muted">Niższa liczba oznacza wcześniejsze wyświetlenie.</small></div><div class="field"><label>Widoczność</label><select id="product-active"><option value="true">Aktywny — widoczny publicznie</option><option value="false">Nieaktywny — ukryty</option></select></div></div><div class="actions"><button class="btn" type="submit">Zapisz produkt</button><button class="btn secondary" type="button" id="cancel-product">Anuluj</button></div></form><div class="tablewrap"><table><thead><tr><th>Produkt</th><th>Cena / doba</th><th>Kaucja</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="products-table"><tr><td colspan="5">Ładowanie…</td></tr></tbody></table></div></section>
+<section id="pane-coupons" class="pane card"><div class="sectionhead"><h2>Kody rabatowe</h2><button class="btn secondary" id="refresh-coupons" type="button">Odśwież</button></div><form id="coupon-form" class="notice"><h3>Wygeneruj nowy kod</h3><div class="formrow"><div class="field"><label for="coupon-code">Kod rabatowy</label><div class="actions"><input id="coupon-code" maxlength="24" required style="text-transform:uppercase"><button class="btn secondary" id="generate-coupon-code" type="button">Wygeneruj kod</button></div></div><div class="field"><label for="coupon-product">Dotyczy produktu</label><select id="coupon-product"><option value="">Wszystkie produkty</option></select><small class="muted">Wybierz konkretny sprzęt albo pozostaw wszystkie produkty.</small></div><div class="field"><label for="coupon-discount">Rabat (%)</label><input id="coupon-discount" type="number" min="1" max="90" step="1" value="10" required></div><div class="field"><label for="coupon-max-uses">Limit użyć (opcjonalnie)</label><input id="coupon-max-uses" type="number" min="1" step="1" placeholder="Bez limitu"><small class="muted">Np. 1 = kod zadziała tylko przy jednym zamówieniu.</small></div><div class="field"><label for="coupon-expiry">Ważny do (opcjonalnie)</label><input id="coupon-expiry" type="date"></div></div><button class="btn" type="submit">Dodaj kod</button></form><div class="tablewrap"><table><thead><tr><th>Kod</th><th>Rabat</th><th>Produkt</th><th>Wykorzystanie</th><th>Ważność</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="coupons-table"><tr><td colspan="7">Ładowanie…</td></tr></tbody></table></div></section><section id="pane-catalog-services" class="pane card"><div class="sectionhead"><h2>Oferta usług</h2><button class="btn" id="new-service">+ Dodaj usługę</button></div><form id="service-form" class="notice hidden"><h3 id="service-form-title">Nowa usługa</h3><input type="hidden" id="service-id"><div class="field"><label>Nazwa usługi</label><input id="service-name" required></div><div class="field"><label>Opis</label><textarea id="service-description" required></textarea></div><div class="formrow"><div class="field"><label>Informacja o cenie</label><input id="service-price" value="Wycena indywidualna"></div><div class="field"><label>Obszar działania</label><input id="service-area" value="Grodzisk Wielkopolski i okolice"></div></div><div class="field"><label>Widoczność</label><select id="service-active"><option value="true">Aktywna</option><option value="false">Ukryta</option></select></div><div class="actions"><button class="btn" type="submit">Zapisz usługę</button><button class="btn secondary" type="button" id="cancel-service">Anuluj</button></div></form><div class="tablewrap"><table><thead><tr><th>Usługa</th><th>Cena</th><th>Obszar</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="catalog-services-table"><tr><td colspan="5">Ładowanie…</td></tr></tbody></table></div></section>
+<section id="pane-calendar" class="pane card"><div class="sectionhead"><div><h2>Kalendarz i dostępność</h2><p class="muted">W jednym miejscu zarządzaj wynajmami, blokadami sprzętu, godzinami pracy, urlopami i wyjątkami.</p></div></div><div class="calendar-subnav" id="calendar-subnav" role="tablist" aria-label="Sekcje kalendarza i dostępności"><button type="button" role="tab" id="calendar-tab-overview" aria-controls="calendar-pane-overview" aria-selected="true" tabindex="0" data-calendar-tab="overview">Kalendarz</button><button type="button" role="tab" id="calendar-tab-blocks" aria-controls="calendar-pane-blocks" aria-selected="false" tabindex="-1" data-calendar-tab="blocks">Blokady sprzętu</button><button type="button" role="tab" id="calendar-tab-hours" aria-controls="calendar-pane-hours" aria-selected="false" tabindex="-1" data-calendar-tab="hours">Godziny i zasady</button><button type="button" role="tab" id="calendar-tab-vacation" aria-controls="calendar-pane-vacation" aria-selected="false" tabindex="-1" data-calendar-tab="vacation">Urlopy</button><button type="button" role="tab" id="calendar-tab-time-blocks" aria-controls="calendar-pane-time-blocks" aria-selected="false" tabindex="-1" data-calendar-tab="time-blocks">Blokady godzinowe</button></div><div class="calendar-subpane active" id="calendar-pane-overview" role="tabpanel" aria-labelledby="calendar-tab-overview" data-calendar-pane="overview">
+<div class="sectionhead"><div><h2>Kalendarz wynajmów</h2><p class="muted">Potwierdzone wynajmy i ręczne blokady dostępności.</p></div><div class="actions"><button class="btn secondary" id="calendar-prev" type="button">←</button><button class="btn secondary" id="calendar-today" type="button">Dzisiaj</button><button class="btn secondary" id="calendar-next" type="button">→</button></div></div>
+<div class="actions" style="margin:12px 0"><button class="btn small" data-calendar-view="month" type="button">Miesiąc</button><button class="btn small secondary" data-calendar-view="week" type="button">Tydzień</button><button class="btn small secondary" data-calendar-view="day" type="button">Dzień</button><strong id="calendar-heading" style="margin-left:8px"></strong></div>
+<div id="calendar-grid" class="calendar-grid" aria-live="polite"><p class="muted">Ładowanie kalendarza…</p></div>
+<div class="actions" style="gap:14px;margin:12px 0"><span><span class="pill" style="background:#e8f0ff">Wynajem potwierdzony</span></span><span><span class="pill" style="background:#fff0d9">Blokada dostępności</span></span></div>
+</div><div class="calendar-subpane" id="calendar-pane-blocks" role="tabpanel" aria-labelledby="calendar-tab-blocks" data-calendar-pane="blocks" hidden><h3>Blokady terminów sprzętu</h3><p class="muted">Wszystkie blokady produktowe i ich historia są zarządzane w tej sekcji. Możesz ustawić przedział czasu lub zablokować pełne dni.</p><h2 style="margin-top:30px">Blokady dostępności</h2><p class="muted">Dodaj okres, w którym sprzęt ma być niedostępny niezależnie od zgłoszeń.</p><form id="block-form" class="notice"><div class="formrow"><div class="field"><label>Produkt</label><select id="block-product" required></select></div><div class="field"><label>Powód (opcjonalnie)</label><input id="block-reason" placeholder="np. serwis urządzenia"></div><div class="field"><label>Od</label><input id="block-start" type="datetime-local" required></div><div class="field"><label>Do</label><input id="block-end" type="datetime-local" required></div></div><button class="btn" type="submit">Dodaj blokadę</button></form><div class="tablewrap"><table><thead><tr><th>Produkt</th><th>Od</th><th>Do</th><th>Powód</th><th></th></tr></thead><tbody id="blocks-table"></tbody></table></div>
+<div class="availability-resource-management"><h3>Całodniowa niedostępność i status zasobów</h3><p class="muted">Zarządzaj pełnymi dniami niedostępności, sprawdzaj status produktów i przeglądaj historię blokad.</p>
 <div class="sectionhead"><div><h2>Zarządzanie zasobami</h2><p class="muted">Zaznacz produkt jako niedostępny na wybrany okres. Wskazane dni zostaną zablokowane we wszystkich formularzach wynajmu.</p></div><button class="btn secondary" id="resource-refresh" type="button">Odśwież</button></div>
 <style id="resource-management-styles">#resource-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin:14px 0!important}@media(max-width:680px){#resource-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style>
 <div class="stats" id="resource-summary">
@@ -600,16 +628,45 @@ td,th{border-bottom:1px solid #eee8e0}
 <div class="tablewrap"><table><thead><tr><th>Produkt</th><th>Od</th><th>Do (włącznie)</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="resource-blocks-table"><tr><td colspan="5">Wczytywanie blokad…</td></tr></tbody></table></div>
 </div>
 <style id="resource-status-styles">.resource-unavailable-label{display:inline-block;margin-top:4px;color:#c62828;font-weight:800;font-size:12px;line-height:1.35}.resource-upcoming-label{display:inline-block;margin-top:4px;color:#94620f;font-weight:700;font-size:12px;line-height:1.35}</style>
-</section>
-<section id="pane-products" class="pane card"><div class="sectionhead"><h2>Katalog produktów</h2><button class="btn" id="new-product">+ Dodaj produkt</button></div><form id="product-form" class="notice hidden"><h3 id="product-form-title">Nowy produkt</h3><input type="hidden" id="product-id"><div class="formrow"><div class="field"><label>Nazwa</label><input id="product-name" required></div><div class="field"><label>Kategoria</label><select id="product-category" required><option value="">Wczytywanie kategorii…</option></select></div><div class="field"><label>Cena za dobę (zł)</label><input id="product-price" type="number" min="0" step="0.01" required></div><div class="field"><label>Kaucja (zł)</label><input id="product-deposit" type="number" min="0" step="0.01" required></div></div><h3>Ceny według dnia tygodnia</h3><p class="muted">Opcjonalna cena za dobę. Puste pole oznacza cenę bazową produktu.</p><div class="formrow"><div class="field"><label>Poniedziałek (zł / doba)</label><input id="product-weekday-1" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Wtorek (zł / doba)</label><input id="product-weekday-2" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Środa (zł / doba)</label><input id="product-weekday-3" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Czwartek (zł / doba)</label><input id="product-weekday-4" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Piątek (zł / doba)</label><input id="product-weekday-5" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Sobota (zł / doba)</label><input id="product-weekday-6" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div><div class="field"><label>Niedziela (zł / doba)</label><input id="product-weekday-7" type="number" min="0" max="1000000" step="0.01" placeholder="Cena bazowa"></div></div><h3>Rabaty za długość wynajmu</h3><p class="muted">Ustaw obniżkę ceny za poszczególne doby. Pierwsza doba zawsze kosztuje 100% ceny bazowej.</p><div class="formrow"><div class="field"><label>Rabat za 2. dobę (%)</label><input id="product-day2-discount" type="number" min="0" max="100" step="1" value="10" required></div><div class="field"><label>Rabat za 3. dobę (%)</label><input id="product-day3-discount" type="number" min="0" max="100" step="1" value="20" required></div><div class="field"><label>Rabat za 4. i każdą kolejną dobę (%)</label><input id="product-day4plus-discount" type="number" min="0" max="100" step="1" value="30" required></div></div><h3>Dodatki do wynajmu</h3><p class="muted">Dodaj produkty uzupełniające, które klient może dokupić przy składaniu zapytania. Cena jest naliczana za sztukę, jednorazowo do całego wynajmu.</p><div id="product-addons-editor" style="display:grid;gap:10px"></div><div class="actions"><button class="btn secondary" type="button" id="product-addon-add">+ Dodaj dodatek</button></div><div class="formrow"><div class="field"><label>Numer seryjny produktu</label><input id="product-serial-number" maxlength="120" placeholder="Np. KARCHER-NT301-2026"></div><div class="field"><label>Instrukcja obsługi (PDF)</label><input id="product-manual" type="file" accept="application/pdf,.pdf"><small id="product-manual-size" class="muted" aria-live="polite"></small><small id="product-manual-current" class="muted" role="status">Brak zapisanej instrukcji.</small><label style="font-weight:400;margin-top:8px"><input id="product-manual-remove" type="checkbox" style="width:auto"> Usuń przypisaną instrukcję</label></div></div><div class="field"><label>Opis produktu</label><textarea id="product-description" placeholder="Krótki opis urządzenia i jego cech."></textarea></div><div class="field"><label>Krótki opis przy formularzu wynajmu (bez punktora)</label><textarea id="product-rental-short-description" rows="2" maxlength="500" placeholder="Krótka informacja wyświetlana nad listą punktów."></textarea><small class="muted">Ten tekst pojawi się jako zwykły akapit, bez kropki ani punktora.</small></div><div class="field"><label>Opis zastosowania — widoczny dla klienta (każdy wiersz to osobny punkt)</label><textarea id="product-rental-description" rows="8" placeholder="Skuteczne czyszczenie tapicerki i dywanów&#10;Usuwanie zabrudzeń z mebli i wnętrza samochodu&#10;Pojemność zbiornika — 1 l"></textarea><small class="muted">Wpisz każdą informację w osobnym wierszu. Możesz używać zwykłych punktów lub formatu „Parametr — wartość”.</small></div><div class="formrow"><div class="field"><label>Zdjęcie produktu</label><input id="product-image" type="file" accept="image/*"><small id="product-image-size" class="muted" aria-live="polite"></small><small id="product-image-current" class="muted" role="status">Brak zapisanego zdjęcia.</small></div><div class="field"><label>Polecane na stronie głównej</label><select id="product-featured"><option value="true">Tak — pokaż w sekcji Polecane</option><option value="false">Nie — nie pokazuj</option></select></div><div class="field"><label>Kolejność w sekcji Polecane</label><input id="product-featured-order" type="number" min="0" step="1" value="0"><small class="muted">Niższa liczba oznacza wcześniejsze wyświetlenie.</small></div><div class="field"><label>Widoczność</label><select id="product-active"><option value="true">Aktywny — widoczny publicznie</option><option value="false">Nieaktywny — ukryty</option></select></div></div><div class="actions"><button class="btn" type="submit">Zapisz produkt</button><button class="btn secondary" type="button" id="cancel-product">Anuluj</button></div></form><div class="tablewrap"><table><thead><tr><th>Produkt</th><th>Cena / doba</th><th>Kaucja</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="products-table"><tr><td colspan="5">Ładowanie…</td></tr></tbody></table></div></section>
-<section id="pane-coupons" class="pane card"><div class="sectionhead"><h2>Kody rabatowe</h2><button class="btn secondary" id="refresh-coupons" type="button">Odśwież</button></div><form id="coupon-form" class="notice"><h3>Wygeneruj nowy kod</h3><div class="formrow"><div class="field"><label for="coupon-code">Kod rabatowy</label><div class="actions"><input id="coupon-code" maxlength="24" required style="text-transform:uppercase"><button class="btn secondary" id="generate-coupon-code" type="button">Wygeneruj kod</button></div></div><div class="field"><label for="coupon-product">Dotyczy produktu</label><select id="coupon-product"><option value="">Wszystkie produkty</option></select><small class="muted">Wybierz konkretny sprzęt albo pozostaw wszystkie produkty.</small></div><div class="field"><label for="coupon-discount">Rabat (%)</label><input id="coupon-discount" type="number" min="1" max="90" step="1" value="10" required></div><div class="field"><label for="coupon-max-uses">Limit użyć (opcjonalnie)</label><input id="coupon-max-uses" type="number" min="1" step="1" placeholder="Bez limitu"><small class="muted">Np. 1 = kod zadziała tylko przy jednym zamówieniu.</small></div><div class="field"><label for="coupon-expiry">Ważny do (opcjonalnie)</label><input id="coupon-expiry" type="date"></div></div><button class="btn" type="submit">Dodaj kod</button></form><div class="tablewrap"><table><thead><tr><th>Kod</th><th>Rabat</th><th>Produkt</th><th>Wykorzystanie</th><th>Ważność</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="coupons-table"><tr><td colspan="7">Ładowanie…</td></tr></tbody></table></div></section><section id="pane-catalog-services" class="pane card"><div class="sectionhead"><h2>Oferta usług</h2><button class="btn" id="new-service">+ Dodaj usługę</button></div><form id="service-form" class="notice hidden"><h3 id="service-form-title">Nowa usługa</h3><input type="hidden" id="service-id"><div class="field"><label>Nazwa usługi</label><input id="service-name" required></div><div class="field"><label>Opis</label><textarea id="service-description" required></textarea></div><div class="formrow"><div class="field"><label>Informacja o cenie</label><input id="service-price" value="Wycena indywidualna"></div><div class="field"><label>Obszar działania</label><input id="service-area" value="Grodzisk Wielkopolski i okolice"></div></div><div class="field"><label>Widoczność</label><select id="service-active"><option value="true">Aktywna</option><option value="false">Ukryta</option></select></div><div class="actions"><button class="btn" type="submit">Zapisz usługę</button><button class="btn secondary" type="button" id="cancel-service">Anuluj</button></div></form><div class="tablewrap"><table><thead><tr><th>Usługa</th><th>Cena</th><th>Obszar</th><th>Status</th><th>Akcje</th></tr></thead><tbody id="catalog-services-table"><tr><td colspan="5">Ładowanie…</td></tr></tbody></table></div></section>
-<section id="pane-calendar" class="pane card">
-<div class="sectionhead"><div><h2>Kalendarz wynajmów</h2><p class="muted">Potwierdzone wynajmy i ręczne blokady dostępności.</p></div><div class="actions"><button class="btn secondary" id="calendar-prev" type="button">←</button><button class="btn secondary" id="calendar-today" type="button">Dzisiaj</button><button class="btn secondary" id="calendar-next" type="button">→</button></div></div>
-<div class="actions" style="margin:12px 0"><button class="btn small" data-calendar-view="month" type="button">Miesiąc</button><button class="btn small secondary" data-calendar-view="week" type="button">Tydzień</button><button class="btn small secondary" data-calendar-view="day" type="button">Dzień</button><strong id="calendar-heading" style="margin-left:8px"></strong></div>
-<div id="calendar-grid" class="calendar-grid" aria-live="polite"><p class="muted">Ładowanie kalendarza…</p></div>
-<div class="actions" style="gap:14px;margin:12px 0"><span><span class="pill" style="background:#e8f0ff">Wynajem potwierdzony</span></span><span><span class="pill" style="background:#fff0d9">Blokada dostępności</span></span></div>
-<h2 style="margin-top:30px">Blokady dostępności</h2><p class="muted">Dodaj okres, w którym sprzęt ma być niedostępny niezależnie od zgłoszeń.</p><form id="block-form" class="notice"><div class="formrow"><div class="field"><label>Produkt</label><select id="block-product" required></select></div><div class="field"><label>Powód (opcjonalnie)</label><input id="block-reason" placeholder="np. serwis urządzenia"></div><div class="field"><label>Od</label><input id="block-start" type="datetime-local" required></div><div class="field"><label>Do</label><input id="block-end" type="datetime-local" required></div></div><button class="btn" type="submit">Dodaj blokadę</button></form><div class="tablewrap"><table><thead><tr><th>Produkt</th><th>Od</th><th>Do</th><th>Powód</th><th></th></tr></thead><tbody id="blocks-table"></tbody></table></div>
-<h2 style="margin-top:30px">Blokady godzinowe — cały sprzęt</h2>
+</div></div><div class="calendar-subpane" id="calendar-pane-hours" role="tabpanel" aria-labelledby="calendar-tab-hours" data-calendar-pane="hours" hidden><h3>Godziny pracy i reguły rezerwacji</h3><p class="muted">Ustaw dostępne godziny odbioru i zwrotu oraz minimalne wyprzedzenie i tolerancję rozliczenia.</p><div class="card" id="weekly-rental-hours-settings">
+<h3>Godziny odbioru i zwrotu — harmonogram tygodniowy</h3>
+<p class="muted">Ustaw osobne godziny obsługi dla każdego dnia tygodnia. Harmonogram obowiązuje zarówno przy odbiorze, jak i zwrocie sprzętu. Wyłączenie dnia blokuje odbiór i zwrot w tym dniu.</p>
+<div class="tablewrap"><table><thead><tr><th>Dzień tygodnia</th><th>Dostępność</th><th>Od</th><th>Do</th></tr></thead><tbody id="weekly-hours-rows"><tr><td colspan="4">Wczytywanie harmonogramu…</td></tr></tbody></table></div>
+<div class="actions"><button class="btn" type="button" id="weekly-hours-save">Zapisz godziny tygodnia</button><button class="btn secondary" type="button" id="weekly-hours-reload">Odśwież</button></div>
+<p class="muted" id="weekly-hours-status" role="status">Godziny są sprawdzane w formularzu i ponownie po stronie serwera. Strefa czasowa: Polska.</p>
+</div><div class="card" id="minimum-booking-lead-settings">
+<h3>Minimalne wyprzedzenie rezerwacji online</h3>
+<p class="muted">Określ, ile godzin przed odbiorem klient musi złożyć zapytanie. Kalendarz ukryje zbyt bliskie terminy, a serwer odrzuci próbę wysłania takiej rezerwacji. Ustaw 0, aby wyłączyć ograniczenie.</p>
+<div class="field" style="max-width:360px"><label for="minimum-booking-lead-hours">Minimalne wyprzedzenie (godziny)</label><input id="minimum-booking-lead-hours" type="number" min="0" max="168" step="0.5" value="2"></div>
+<div class="actions"><button class="btn" type="button" id="minimum-booking-lead-save">Zapisz wyprzedzenie</button></div>
+<p class="muted" id="minimum-booking-lead-status" role="status">Domyślnie wymagane są 2 godziny wyprzedzenia.</p>
+</div><div class="card" id="rental-billing-grace-settings">
+<h3>Tolerancja przy naliczaniu kolejnej doby</h3>
+<p class="muted">Określ dodatkowy czas po granicy rozliczeniowej. Przy wyznaczaniu granicy system uwzględnia najwcześniejszą godzinę przyjmowania zwrotów w danym dniu — nie naliczy kolejnej doby, zanim klient będzie mógł oddać sprzęt. Podstawowa granica nie może być wcześniejsza niż 24 godziny od odbioru. Ustawienie działa dla każdej kolejnej doby, również przy przedłużeniach. Nie zmienia godzin dostępności ani blokad kalendarza. Wartość 0 wyłącza dodatkowy czas.</p>
+<div class="field" style="max-width:360px"><label for="rental-billing-grace-hours">Tolerancja (godziny)</label><input id="rental-billing-grace-hours" type="number" min="0" max="12" step="0.5" value="2"></div>
+<div class="actions"><button class="btn" type="button" id="rental-billing-grace-save">Zapisz tolerancję</button></div>
+<p class="muted" id="rental-billing-grace-status" role="status">Domyślnie 2 godziny po granicy uwzględniającej harmonogram zwrotów. Możliwa zmiana od 0 do 12 godzin.</p>
+</div></div><div class="calendar-subpane" id="calendar-pane-vacation" role="tabpanel" aria-labelledby="calendar-tab-vacation" data-calendar-pane="vacation" hidden><h3>Urlop i dni wolne DIAGRENT</h3><p class="muted">Blokada urlopowa dotyczy całej oferty w wybranym zakresie. Nie trzeba blokować osobno każdego produktu.</p><div class="card" id="rental-vacation-settings">
+<h3>Urlop i blokada przyjmowania zapytań</h3>
+<p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
+<div class="formrow">
+ <div class="field"><label for="vacation-start">Urlop od</label><input id="vacation-start" type="date" required></div>
+ <div class="field"><label for="vacation-end">Urlop do</label><input id="vacation-end" type="date" required></div>
+</div>
+<div class="actions"><button class="btn" type="button" id="vacation-add">Zapisz blokadę urlopową</button><button class="btn secondary" type="button" id="vacation-reload">Odśwież listę</button></div>
+<div class="tablewrap"><table><thead><tr><th>Od</th><th>Do</th><th>Akcje</th></tr></thead><tbody id="vacation-rows"><tr><td colspan="3">Wczytywanie…</td></tr></tbody></table></div>
+<p class="muted" id="vacation-status" role="status">Blokady urlopowe obejmują całą ofertę i są sprawdzane również podczas wysyłania formularza.</p>
+<div class="field" style="max-width:360px;margin-top:16px">
+ <label for="vacation-notice-days">Wyświetlaj informację o urlopie z wyprzedzeniem</label>
+ <div style="display:flex;align-items:center;gap:10px">
+  <input id="vacation-notice-days" type="number" min="0" max="90" step="1" value="7" style="max-width:120px">
+  <span class="muted">dni przed rozpoczęciem</span>
+ </div>
+ <small class="muted">Po zakończeniu urlopu pasek znika automatycznie. Wpisz 0, aby pokazywać go dopiero od pierwszego dnia urlopu.</small>
+ <div class="actions"><button class="btn" type="button" id="vacation-notice-save">Zapisz wyprzedzenie</button></div>
+ <p class="muted" id="vacation-notice-status" role="status"></p>
+</div>
+</div></div><div class="calendar-subpane" id="calendar-pane-time-blocks" role="tabpanel" aria-labelledby="calendar-tab-time-blocks" data-calendar-pane="time-blocks" hidden><h3>Blokady godzinowe dla całego sprzętu</h3><p class="muted">Blokuj konkretne godziny odbioru lub zwrotu we wszystkich produktach. Nie jest to blokada całego dnia.</p><h2 style="margin-top:30px">Blokady godzinowe — cały sprzęt</h2>
 <p class="muted">Blokada dotyczy wyłącznie godziny odbioru lub zwrotu. Nie blokuje całego dnia ani wynajmu, który już trwa. Przedział musi mieścić się w jednym dniu; blokadę przez północ dodaj jako dwa przedziały.</p>
 <form id="global-time-block-form" class="notice">
  <div class="formrow">
@@ -621,7 +678,7 @@ td,th{border-bottom:1px solid #eee8e0}
 </form>
 <p id="global-time-block-status" class="muted" role="status" aria-live="polite"></p>
 <div class="tablewrap"><table><thead><tr><th>Data</th><th>Zablokowane godziny</th><th></th></tr></thead><tbody id="global-time-blocks-table"></tbody></table></div>
-</section>
+</div></section>
 <section id="pane-dn-records" class="pane active card">
 <div class="sectionhead"><div><h2>Ewidencja działalności nierejestrowanej</h2><p class="muted">Rejestr przychodów, wpłat, korekt i kosztów oraz kontrola limitu kwartalnego.</p></div><button class="btn secondary" id="dn-export" type="button">Eksportuj CSV</button></div>
 <div class="notice"><b>Ważne — limit 2026:</b> 10 813,50 zł przychodu należnego w kwartale. W kolejnych latach sprawdź i zaktualizuj limit zgodnie z aktualną płacą minimalną. Kaucja zwrotna jest zapisywana osobno i nie jest automatycznie doliczana do przychodu.</div>
@@ -769,11 +826,11 @@ td,th{border-bottom:1px solid #eee8e0}
 </div>
 </section><section id="pane-settings" class="pane card">
 <h2>Ustawienia DIAGRENT</h2>
-<p class="muted">Centralne miejsce konfiguracji danych wykorzystywanych przez dokumenty i publiczne informacje DIAGRENT.</p>
+<p class="muted">Dane firmy, lokalizacje, komunikacja, bezpieczeństwo, kopie zapasowe i prywatność. Godziny pracy, urlopy i wszystkie blokady znajdziesz w zakładce „Kalendarz i dostępność”.</p>
 <div class="settings-subnav" id="settings-subnav" role="tablist" aria-label="Podzakładki ustawień">
  <button type="button" role="tab" id="settings-tab-categories" aria-controls="settings-pane-categories" aria-selected="false" tabindex="-1" data-settings-tab="categories">Kategorie produktów</button>
- <button type="button" role="tab" id="settings-tab-availability" aria-controls="settings-pane-availability" aria-selected="true" tabindex="0" data-settings-tab="availability">Dostępność</button>
- <button type="button" role="tab" id="settings-tab-company" aria-controls="settings-pane-company" aria-selected="false" tabindex="-1" data-settings-tab="company">Dane i lokalizacje</button>
+ 
+ <button type="button" role="tab" id="settings-tab-company" aria-controls="settings-pane-company" aria-selected="true" tabindex="0" data-settings-tab="company">Dane i lokalizacje</button>
  <button type="button" role="tab" id="settings-tab-email" aria-controls="settings-pane-email" aria-selected="false" tabindex="-1" data-settings-tab="email">E-mail</button>
  <button type="button" role="tab" id="settings-tab-security" aria-controls="settings-pane-security" aria-selected="false" tabindex="-1" data-settings-tab="security">Bezpieczeństwo</button>
  <button type="button" role="tab" id="settings-tab-backups" aria-controls="settings-pane-backups" aria-selected="false" tabindex="-1" data-settings-tab="backups">Kopie i retencja</button>
@@ -795,51 +852,8 @@ td,th{border-bottom:1px solid #eee8e0}
 </form>
 </div>
 </div>
-<div class="settings-subpane active" id="settings-pane-availability" role="tabpanel" aria-labelledby="settings-tab-availability" data-settings-pane="availability">
-<div class="card" id="weekly-rental-hours-settings">
-<h3>Godziny odbioru i zwrotu — harmonogram tygodniowy</h3>
-<p class="muted">Ustaw osobne godziny obsługi dla każdego dnia tygodnia. Harmonogram obowiązuje zarówno przy odbiorze, jak i zwrocie sprzętu. Wyłączenie dnia blokuje odbiór i zwrot w tym dniu.</p>
-<div class="tablewrap"><table><thead><tr><th>Dzień tygodnia</th><th>Dostępność</th><th>Od</th><th>Do</th></tr></thead><tbody id="weekly-hours-rows"><tr><td colspan="4">Wczytywanie harmonogramu…</td></tr></tbody></table></div>
-<div class="actions"><button class="btn" type="button" id="weekly-hours-save">Zapisz godziny tygodnia</button><button class="btn secondary" type="button" id="weekly-hours-reload">Odśwież</button></div>
-<p class="muted" id="weekly-hours-status" role="status">Godziny są sprawdzane w formularzu i ponownie po stronie serwera. Strefa czasowa: Polska.</p>
-</div>
-<div class="card" id="minimum-booking-lead-settings">
-<h3>Minimalne wyprzedzenie rezerwacji online</h3>
-<p class="muted">Określ, ile godzin przed odbiorem klient musi złożyć zapytanie. Kalendarz ukryje zbyt bliskie terminy, a serwer odrzuci próbę wysłania takiej rezerwacji. Ustaw 0, aby wyłączyć ograniczenie.</p>
-<div class="field" style="max-width:360px"><label for="minimum-booking-lead-hours">Minimalne wyprzedzenie (godziny)</label><input id="minimum-booking-lead-hours" type="number" min="0" max="168" step="0.5" value="2"></div>
-<div class="actions"><button class="btn" type="button" id="minimum-booking-lead-save">Zapisz wyprzedzenie</button></div>
-<p class="muted" id="minimum-booking-lead-status" role="status">Domyślnie wymagane są 2 godziny wyprzedzenia.</p>
-</div>
-<div class="card" id="rental-billing-grace-settings">
-<h3>Tolerancja przy naliczaniu kolejnej doby</h3>
-<p class="muted">Określ dodatkowy czas po granicy rozliczeniowej. Przy wyznaczaniu granicy system uwzględnia najwcześniejszą godzinę przyjmowania zwrotów w danym dniu — nie naliczy kolejnej doby, zanim klient będzie mógł oddać sprzęt. Podstawowa granica nie może być wcześniejsza niż 24 godziny od odbioru. Ustawienie działa dla każdej kolejnej doby, również przy przedłużeniach. Nie zmienia godzin dostępności ani blokad kalendarza. Wartość 0 wyłącza dodatkowy czas.</p>
-<div class="field" style="max-width:360px"><label for="rental-billing-grace-hours">Tolerancja (godziny)</label><input id="rental-billing-grace-hours" type="number" min="0" max="12" step="0.5" value="2"></div>
-<div class="actions"><button class="btn" type="button" id="rental-billing-grace-save">Zapisz tolerancję</button></div>
-<p class="muted" id="rental-billing-grace-status" role="status">Domyślnie 2 godziny po granicy uwzględniającej harmonogram zwrotów. Możliwa zmiana od 0 do 12 godzin.</p>
-</div>
-<div class="card" id="rental-vacation-settings">
-<h3>Urlop i blokada przyjmowania zapytań</h3>
-<p class="muted">Dodaj okres urlopu DIAGRENT. W podanym zakresie nowe zapytania o wynajem zostaną zablokowane dla wszystkich produktów. Daty „Od” i „Do” są włącznie.</p>
-<div class="formrow">
- <div class="field"><label for="vacation-start">Urlop od</label><input id="vacation-start" type="date" required></div>
- <div class="field"><label for="vacation-end">Urlop do</label><input id="vacation-end" type="date" required></div>
-</div>
-<div class="actions"><button class="btn" type="button" id="vacation-add">Zapisz blokadę urlopową</button><button class="btn secondary" type="button" id="vacation-reload">Odśwież listę</button></div>
-<div class="tablewrap"><table><thead><tr><th>Od</th><th>Do</th><th>Akcje</th></tr></thead><tbody id="vacation-rows"><tr><td colspan="3">Wczytywanie…</td></tr></tbody></table></div>
-<p class="muted" id="vacation-status" role="status">Blokady urlopowe obejmują całą ofertę i są sprawdzane również podczas wysyłania formularza.</p>
-<div class="field" style="max-width:360px;margin-top:16px">
- <label for="vacation-notice-days">Wyświetlaj informację o urlopie z wyprzedzeniem</label>
- <div style="display:flex;align-items:center;gap:10px">
-  <input id="vacation-notice-days" type="number" min="0" max="90" step="1" value="7" style="max-width:120px">
-  <span class="muted">dni przed rozpoczęciem</span>
- </div>
- <small class="muted">Po zakończeniu urlopu pasek znika automatycznie. Wpisz 0, aby pokazywać go dopiero od pierwszego dnia urlopu.</small>
- <div class="actions"><button class="btn" type="button" id="vacation-notice-save">Zapisz wyprzedzenie</button></div>
- <p class="muted" id="vacation-notice-status" role="status"></p>
-</div>
-</div>
-</div>
-<div class="settings-subpane" id="settings-pane-company" role="tabpanel" aria-labelledby="settings-tab-company" data-settings-pane="company">
+
+<div class="settings-subpane active" id="settings-pane-company" role="tabpanel" aria-labelledby="settings-tab-company" data-settings-pane="company">
 <div class="grid2">
 <div class="card"><h3>Dane wynajmującego i kontaktowe</h3>
 <p class="notice">Imię i nazwisko oraz adres do korespondencji są danymi publicznymi. Po zapisaniu mogą być wyświetlane na stronie DIAGRENT i w dokumentach udostępnianych klientom. Nie wpisuj tu adresu przechowywania sprzętu, jeśli nie chcesz go publikować.</p>
@@ -1042,7 +1056,7 @@ if(settingsNav){
   const next=event.key==='Home'?0:event.key==='End'?settingsTabs.length-1:(current+(event.key==='ArrowRight'?1:-1)+settingsTabs.length)%settingsTabs.length;
   settingsTabs[next].focus();activateSettingsTab(settingsTabs[next].dataset.settingsTab);
  });
- activateSettingsTab(settingsNav.querySelector('[aria-selected="true"]')?.dataset.settingsTab||'availability');
+ activateSettingsTab(settingsNav.querySelector('[aria-selected="true"]')?.dataset.settingsTab||'company');
 }
 
 let noticeTimer=null;
@@ -2578,12 +2592,12 @@ const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sess
 </script>
 <script src="../assets/js/admin-categories.js?v=20261223-1"></script>
 <script src="../assets/js/admin-workflow-calendar.js?v=20261226-workflow-picker3"></script>
-<script src="../assets/js/admin-workflow.js?v=20261228-contract-update-flow1"></script>
+<script src="../assets/js/admin-workflow.js?v=20261228-navigation-groups1"></script>
 <script src="../assets/js/admin-documents.js?v=20261226-addons1"></script>
 <script src="../assets/js/admin-demand.js?v=20261223-1"></script>
 <script src="../assets/js/admin-extensions.js?v=20261228-extension-calendar1"></script>
 <script src="../assets/js/admin-rental-extension.js?v=20261225-weekday-pricing3"></script>
-<script src="../assets/js/admin-resources.js?v=20261223-4"></script>
+<script src="../assets/js/admin-resources.js?v=20261228-navigation-groups1"></script>
 <script src="../assets/js/admin-vacation-notice.js?v=20261223-1"></script>
 <script src="../assets/js/admin-gdpr.js?v=20261226-2"></script>
 <script id="admin-responsive-table-labels">
@@ -2621,6 +2635,27 @@ const {data:{session},error:sessionLoadError}=await db.auth.getSession();if(sess
     });
   });
   observer.observe(root,{childList:true,subtree:true});
+})();
+</script>
+<script id="admin-calendar-subtabs">
+(function(){
+ const nav=document.getElementById('calendar-subnav');
+ if(!nav)return;
+ const tabs=Array.from(nav.querySelectorAll('[data-calendar-tab]'));
+ const panes=Array.from(document.querySelectorAll('#pane-calendar [data-calendar-pane]'));
+ function activate(name){
+  tabs.forEach(tab=>{const active=tab.dataset.calendarTab===name;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});
+  panes.forEach(pane=>{const active=pane.dataset.calendarPane===name;pane.classList.toggle('active',active);pane.hidden=!active;});
+ }
+ nav.addEventListener('click',event=>{const tab=event.target.closest('[data-calendar-tab]');if(tab&&nav.contains(tab))activate(tab.dataset.calendarTab);});
+ nav.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const current=tabs.indexOf(document.activeElement);if(current<0)return;
+  event.preventDefault();
+  const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(current+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+  tabs[next].focus();activate(tabs[next].dataset.calendarTab);
+ });
+ activate(nav.querySelector('[aria-selected="true"]')?.dataset.calendarTab||'overview');
 })();
 </script>
 </body></html>
