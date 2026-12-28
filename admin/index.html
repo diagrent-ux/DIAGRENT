@@ -2487,12 +2487,12 @@ const DN_LIMIT_2026=10813.50;
 function dnQuarterRange(d=new Date()){const q=Math.floor(d.getMonth()/3);return {start:new Date(d.getFullYear(),q*3,1),end:new Date(d.getFullYear(),q*3+3,1),label:'Q'+(q+1)+' '+d.getFullYear()};}
 async function loadDnRecords(){
  const [{data,error},{data:testRows,error:testError}]=await Promise.all([
-  db.from('dn_records').select('*,rental_inquiries(is_test)').order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
+  db.from('dn_records').select('*').order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
   db.from('rental_inquiries').select('id').eq('is_test',true)
  ]);
  if(error)throw error;if(testError)throw testError;
  const testIds=new Set((testRows||[]).map(row=>row.id));
- dnRecords=(data||[]).filter(row=>!row.rental_inquiry_id||!testIds.has(row.rental_inquiry_id)).map(({rental_inquiries,...row})=>row);
+ dnRecords=(data||[]).filter(row=>!row.rental_inquiry_id||!testIds.has(row.rental_inquiry_id));
  renderDnRecords();
 }
 function renderDnRecords(){
