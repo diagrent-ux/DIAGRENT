@@ -668,10 +668,8 @@ async function saveWorkflowPayment(x,button){
   if(saved.ledger_saved!==true)throw new Error('Baza nie potwierdziła atomowego zapisu ewidencji sprzedaży.');
   paymentFeedback={
    id:String(x.id),
-   text:ledgerWarning
-    ?'Rozliczenie zapisane w bazie wynajmu. '+ledgerWarning
-    :'✓ Rozliczenie zostało zapisane w bazie DIAGRENT.',
-   kind:ledgerWarning?'warning':'success'
+   text:'✓ Rozliczenie i wpis w ewidencji zostały zapisane w bazie DIAGRENT.',
+   kind:'success'
   };
   expandedPaymentId=String(x.id);
   window.dispatchEvent(new CustomEvent('diagrent:payment-recorded',{
