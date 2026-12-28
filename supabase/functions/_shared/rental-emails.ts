@@ -418,7 +418,8 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
     company_phone: String(lessor?.phone || "536 277 162"),
     company_email: String(lessor?.email || "diagrent@gmail.com"),
     pickup_place: assignedPickupPlace || "Miejsce odbioru zostanie ustalone indywidualnie.",
-    review_url: String(emailSettings?.review_url || ""),\n    video_instruction_url: String((Array.isArray(rental.products) ? rental.products[0] : rental.products)?.video_instruction_url || ""),
+    review_url: String(emailSettings?.review_url || ""),
+    video_instruction_url: String((Array.isArray(rental.products) ? rental.products[0] : rental.products)?.video_instruction_url || ""),
   };
   const render = (source: string) => source.replace(/{{\s*([a-z_]+)\s*}}/gi, (_m, key) => escapeHtml(vars[String(key).toLowerCase()] ?? ""));
   let bodyTemplate = prepareRentalEmailBody(code, template.html_body);
@@ -428,7 +429,8 @@ export async function sendRentalTemplateEmail(admin: any, rentalId: string, code
       .replace("<b>Odbiór i zwrot:</b>", "<b>Adres odbioru:</b>")
       .replace("<b>Adres wynajmującego:</b>", "<b>Adres odbioru:</b>");
 
-    bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);\n    bodyTemplate += buildVideoInstructionBlock(vars.video_instruction_url);
+    bodyTemplate = appendManualInformationToDocumentsParagraph(bodyTemplate, attachments || []);
+    bodyTemplate += buildVideoInstructionBlock(vars.video_instruction_url);
   }
   if (code === "confirmation") {
     bodyTemplate = bodyTemplate.replace("Grodzisk Wielkopolski. Dokładny adres oraz godziny ustalimy z Tobą bezpośrednio przed odbiorem.", "{{pickup_place}}");
