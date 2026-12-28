@@ -1,5 +1,6 @@
 import {
   appendManualInformationToDocumentsParagraph,
+  buildVideoInstructionBlock,
   buildRentalEmailSupplement,
   buildRentalOrderNumberBlock,
   describeEmailProviderRejection,
@@ -12,6 +13,21 @@ import {
 function attachment(name: string): RentalEmailAttachment {
   return { name, mimeType: "application/pdf", base64: "JVBERi0xLjQ=" };
 }
+
+Deno.test("documents email video instruction block appears only for a valid HTTPS URL", () => {
+  const block = buildVideoInstructionBlock("https://youtu.be/abc123");
+  if (!block.includes("Zachęcamy do obejrzenia krótkiej instrukcji wideo") ||
+      !block.includes('href="https://youtu.be/abc123"') ||
+      !block.includes("Obejrzyj instrukcję wideo")) {
+    throw new Error("A valid video instruction link should render a clear clickable invitation.");
+  }
+  if (buildVideoInstructionBlock(null) !== "" ||
+      buildVideoInstructionBlock("not-a-url") !== "" ||
+      buildVideoInstructionBlock("http://example.com/video") !== "" ||
+      buildVideoInstructionBlock("https://user:pass@example.com/video") !== "") {
+    throw new Error("Missing or unsafe video URLs must not render an email block.");
+  }
+});
 
 Deno.test("rental emails render the persistent order number prominently and safely", () => {
   const block = buildRentalOrderNumberBlock("DIAGRENT/ZAM/2026/0067");
