@@ -35,6 +35,105 @@ async function listAllFiles(bucket: any, prefix = ""): Promise<string[]> {
   return files;
 }
 
+async function runTestRentalRetention(supabase: any) {
+  const cutoffIso = new Date().toISOString();
+  const bucket = supabase.storage.from("rental-documents");
+  const candidates: Array<{ id: string }> = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from("rental_inquiries")
+      .select("id")
+      .eq("is_test", true)
+      .not("test_expires_at", "is", null)
+      .lte("test_expires_at", cutoffIso)
+      .order("test_expires_at", { ascending: true })
+      .range(offset, offset + 199);
+    if (error) throw error;
+    const batch = data ?? [];
+    candidates.push(...batch);
+    if (batch.length < 200) break;
+    offset += batch.length;
+  }
+
+  let scanned = 0;
+  let deleted = 0;
+  let skippedClaimed = 0;
+  const failures: Array<{ inquiry_id: string; error: string }> = [];
+
+  for (const inquiry of candidates) {
+    scanned++;
+    try {
+      const { data: claimToken, error: claimError } = await supabase.rpc(
+        "claim_expired_test_rental",
+        { p_inquiry_id: inquiry.id },
+      );
+      if (claimError) throw claimError;
+      if (!claimToken) {
+        skippedClaimed++;
+        continue;
+      }
+
+      const [documentRows, receiptRows, storageFiles] = await Promise.all([
+        supabase.from("rental_documents").select("storage_path").eq("inquiry_id", inquiry.id),
+        supabase.from("rental_receipts").select("storage_path").eq("inquiry_id", inquiry.id),
+        listAllFiles(bucket, inquiry.id),
+      ]);
+      if (documentRows.error) throw documentRows.error;
+      if (receiptRows.error) throw receiptRows.error;
+
+      const paths = [...new Set([
+        ...(documentRows.data ?? []).map((row: any) => row.storage_path).filter(Boolean),
+        ...(receiptRows.data ?? []).map((row: any) => row.storage_path).filter(Boolean),
+        ...storageFiles,
+      ])];
+
+      const renewClaim = async () => {
+        const { data, error } = await supabase.rpc(
+          "renew_test_rental_claim",
+          { p_inquiry_id: inquiry.id, p_claim_token: claimToken },
+        );
+        if (error) throw error;
+        if (!data) throw new Error("Test retention claim expired; cleanup stopped safely.");
+      };
+
+      await renewClaim();
+      for (let i = 0; i < paths.length; i += 100) {
+        await renewClaim();
+        const { error } = await bucket.remove(paths.slice(i, i + 100));
+        if (error) throw error;
+      }
+      await renewClaim();
+
+      const { data: removed, error: cleanupError } = await supabase.rpc(
+        "delete_claimed_test_rental_inquiry",
+        { p_inquiry_id: inquiry.id, p_claim_token: claimToken },
+      );
+      if (cleanupError) throw cleanupError;
+      if (!removed) throw new Error("Test inquiry eligibility or retention claim changed; database records were preserved.");
+      deleted++;
+    } catch (error) {
+      failures.push({
+        inquiry_id: inquiry.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  return {
+    success: failures.length === 0,
+    mode: "tests_only",
+    retention_hours: 24,
+    scanned,
+    deleted,
+    skipped_active_claims: skippedClaimed,
+    failed_records: failures.length,
+    failures,
+    executed_at: new Date().toISOString(),
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -50,6 +149,12 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
+
+    const requestBody = await req.json().catch(() => ({}));
+    if (requestBody?.mode === "tests_only") {
+      const result = await runTestRentalRetention(supabase);
+      return json(result, result.success ? 200 : 207);
+    }
 
     const cutoff = new Date();
     cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 5);
@@ -161,6 +266,7 @@ Deno.serve(async (req) => {
       const { data: services, error } = await supabase
         .from("service_inquiries")
         .select("id")
+        .eq("is_test", false)
         .in("status", ["rejected", "completed"])
         .lt("closed_at", serviceCutoff.toISOString())
         .not("closed_at", "is", null)
