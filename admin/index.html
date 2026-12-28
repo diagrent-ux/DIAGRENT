@@ -476,10 +476,13 @@ td,th{border-bottom:1px solid #eee8e0}
 #pane-calendar .availability-resource-management{margin-top:18px;padding-top:16px;border-top:1px solid #e8e1d8}
 #pane-calendar .availability-resource-management>.card{box-shadow:none}
 @media(max-width:680px){
- .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .nav-group{padding:7px;min-width:0}
- .nav-group-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- .nav-group-items button{min-width:0;width:100%;padding:8px 7px;font-size:12px;line-height:1.25}
+ /* On phones each navigation group uses the full available width.
+    Only the buttons inside a group may form two columns. */
+ #dashboard .nav{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:8px}
+ #dashboard .nav-group{width:100%;min-width:0;box-sizing:border-box;padding:8px}
+ #dashboard .nav-group-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}
+ #dashboard .nav-group-items button{min-width:0;width:100%;max-width:100%;padding:9px 10px;font-size:13px;line-height:1.3;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:left}
+ #dashboard .nav-group-label{font-size:10px;line-height:1.2}
  #pane-calendar .calendar-subnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  #pane-calendar .calendar-subnav button{min-width:0;width:100%;padding:8px 7px;font-size:12px;white-space:normal;line-height:1.25}
 }
