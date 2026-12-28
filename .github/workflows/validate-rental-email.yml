@@ -100,4 +100,5 @@ jobs:
             supabase/functions/retry-notifications/index.ts \
             supabase/functions/send-rental-documents/index.ts \
             supabase/functions/scheduled-backup/index.ts
+            supabase/functions/rapid-endpoint/index.ts
 
