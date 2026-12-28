@@ -277,9 +277,9 @@ export function buildVideoInstructionBlock(value: unknown): string {
     return "";
   }
   return '<div style="margin:18px 0;padding:16px 18px;background:#fff8f1;border:1px solid #f1dfcf;border-left:4px solid #e8792d;border-radius:10px">' +
-    '<p style="margin:0 0 7px;font-size:15px;font-weight:700;color:#292929">Zachęcamy do obejrzenia krótkiej instrukcji wideo</p>' +
-    '<p style="margin:0;line-height:1.6;color:#625b53">Przygotowaliśmy krótkie wideo, które pomoże Ci zapoznać się z obsługą wynajmowanego sprzętu.</p>' +
-    '<p style="margin:12px 0 0"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#e8792d;color:#fff;text-decoration:none;font-weight:700;padding:11px 17px;border-radius:7px">Obejrzyj instrukcję wideo</a></p>' +
+    '<p style="margin:0 0 7px;font-size:15px;font-weight:700;color:#292929">Dodatkowa instrukcja wideo</p>' +
+    '<p style="margin:0;line-height:1.6;color:#625b53">Pod tym linkiem znajdziesz materiał wideo dotyczący obsługi wynajmowanego sprzętu.</p>' +
+    '<p style="margin:12px 0 0"><a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#e8792d;color:#fff;text-decoration:none;font-weight:700;padding:11px 17px;border-radius:7px">Otwórz instrukcję wideo</a></p>' +
     '</div>';
 }
 
