@@ -199,10 +199,12 @@ Deno.serve(async (req) => {
         ]);
         if (documentRows.error) throw documentRows.error;
 
-        const paths = [...new Set([
-          ...(documentRows.data ?? []).map((row) => row.storage_path).filter(Boolean),
+        const rentalPaths = [
+          ...(documentRows.data ?? []).map((row: any) => row.storage_path)
+            .filter((path: unknown): path is string => typeof path === "string" && path.length > 0),
           ...storageFiles,
-        ])];
+        ];
+        const paths: string[] = [...new Set<string>(rentalPaths)];
 
         // Refresh the lease after listing and before each Storage batch.
         // If a lease expired during listing, stop before deleting any object.
@@ -294,7 +296,7 @@ Deno.serve(async (req) => {
         if (readError) throw readError;
         if (!current) throw new Error("Claimed service inquiry no longer exists.");
 
-        const paths = [...new Set((current.attachment_paths ?? []).filter(Boolean))];
+        const paths: string[] = (current.attachment_paths ?? []).filter((path: unknown): path is string => typeof path === 'string' && path.length > 0);
         const renewServiceClaim = async () => {
           const { data, error } = await supabase.rpc(
             "renew_service_retention_claim",
