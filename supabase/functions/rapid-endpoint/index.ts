@@ -38,24 +38,15 @@ async function listAllFiles(bucket: any, prefix = ""): Promise<string[]> {
 async function runTestRentalRetention(supabase: any) {
   const cutoffIso = new Date().toISOString();
   const bucket = supabase.storage.from("rental-documents");
-  const candidates: Array<{ id: string }> = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from("rental_inquiries")
-      .select("id")
-      .eq("is_test", true)
-      .not("test_expires_at", "is", null)
-      .lte("test_expires_at", cutoffIso)
-      .order("test_expires_at", { ascending: true })
-      .range(offset, offset + 199);
-    if (error) throw error;
-    const batch = data ?? [];
-    candidates.push(...batch);
-    if (batch.length < 200) break;
-    offset += batch.length;
-  }
+  const { data: candidates, error: candidateError } = await supabase
+    .from("rental_inquiries")
+    .select("id")
+    .eq("is_test", true)
+    .not("test_expires_at", "is", null)
+    .lte("test_expires_at", cutoffIso)
+    .order("test_expires_at", { ascending: true })
+    .limit(50);
+  if (candidateError) throw candidateError;
 
   let scanned = 0;
   let deleted = 0;
