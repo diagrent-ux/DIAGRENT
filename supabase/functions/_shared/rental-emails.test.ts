@@ -1,5 +1,6 @@
 import {
-  appendManualInformationToDocumentsParagraph,\n  buildVideoInstructionBlock,
+  appendManualInformationToDocumentsParagraph,
+  buildVideoInstructionBlock,
   buildRentalEmailSupplement,
   buildRentalOrderNumberBlock,
   describeEmailProviderRejection,
