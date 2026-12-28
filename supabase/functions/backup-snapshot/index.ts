@@ -190,6 +190,22 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, mode, snapshot_id: snapshotId, bucket, offset, completed, processed: completed.length, total: files.length });
     }
 
+    if (mode === "delete_storage") {
+      if (body.bucket !== "rental-documents") {
+        return json({ error: "Only rental-documents may be cleared by this operation" }, 400);
+      }
+      const files: StorageFile[] = plan.storage["rental-documents"] ?? [];
+      const offset = Number(body.offset ?? 0);
+      const limit = Number(body.limit ?? 10);
+      if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 20) {
+        return json({ error: "Invalid offset or limit" }, 400);
+      }
+      const selected = files.slice(offset, offset + limit);
+      const { error } = await db.storage.from("rental-documents").remove(selected.map((file) => file.path));
+      if (error) throw new Error("Remove rental document objects: " + error.message);
+      return json({ success: true, mode, snapshot_id: snapshotId, bucket: "rental-documents", removed: selected.length, offset });
+    }
+
     if (mode === "finalize") {
       const databaseFiles = await listFiles(db, "diagrent-backups", prefix + "/database");
       const manifestFiles = await listFiles(db, "diagrent-backups", prefix + "/manifest/storage");
