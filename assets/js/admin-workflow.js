@@ -730,8 +730,8 @@ async function action(e){
  case 'reject':if(confirm('Odrzucić to zgłoszenie?'))run('[data-rental][data-status="rejected"]');break;
  case 'contract':if(typeof window.DiagrentOpenRentalDocument==='function')window.DiagrentOpenRentalDocument(id,'contract');else alert('Nie udało się otworzyć archiwum PDF. Odśwież panel i spróbuj ponownie.');break;
  case 'protocol':if(typeof window.DiagrentOpenRentalDocument==='function')window.DiagrentOpenRentalDocument(id,'protocol');else alert('Nie udało się otworzyć archiwum PDF. Odśwież panel i spróbuj ponownie.');break;
- case 'regenerate-contract':window.DiagrentRegenerateRentalDocument?.(id,'contract');break;
- case 'regenerate-protocol':window.DiagrentRegenerateRentalDocument?.(id,'protocol');break;
+ case 'regenerate-contract':if(typeof window.DiagrentRegenerateRentalDocument==='function')await window.DiagrentRegenerateRentalDocument(id,'contract',b);else alert('Nie udało się uruchomić aktualizacji umowy. Odśwież panel i spróbuj ponownie.');break;
+ case 'regenerate-protocol':if(typeof window.DiagrentRegenerateRentalDocument==='function')await window.DiagrentRegenerateRentalDocument(id,'protocol',b);else alert('Nie udało się uruchomić aktualizacji protokołu. Odśwież panel i spróbuj ponownie.');break;
  case 'archive':run('[data-archive]');break;
  case 'customer':run('[data-customer-details]');break;
  case 'calendar':{const nav=document.querySelector('[data-tab="calendar"]');nav?.click();break;}
