@@ -50,3 +50,7 @@ Nie usuwaj integracji GitHub z Cloudflare Pages ani workflowów używanych do wd
 ## Bezpieczeństwo
 
 Nigdy nie umieszczaj w frontendzie ani w publicznym repozytorium kluczy Supabase service role, kluczy API Resend, sekretu Turnstile ani innych sekretów. Sekrety przechowuj w ustawieniach odpowiednich usług i w sekretach GitHub Actions tylko wtedy, gdy dany workflow ich wymaga.
+
+## Dokumentacja administratora
+
+Skrócona instrukcja obsługi panelu, zasad naliczania cen, kalendarza i blokad, ustawień systemowych, dokumentów oraz rozliczeń znajduje się w [docs/INSTRUKCJA-ADMINISTRATORA.md](docs/INSTRUKCJA-ADMINISTRATORA.md).
