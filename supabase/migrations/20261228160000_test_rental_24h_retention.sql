@@ -456,6 +456,44 @@ begin
 end;
 $function$;
 
+create or replace function public.delete_expired_rental_inquiry(
+  p_inquiry_id uuid,
+  p_cutoff timestamptz
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_status text;
+  v_end_at timestamptz;
+  v_closed_at timestamptz;
+  v_is_test boolean;
+begin
+  select ri.status, ri.end_at, ri.closed_at, ri.is_test
+    into v_status, v_end_at, v_closed_at, v_is_test
+    from public.rental_inquiries ri
+   where ri.id = p_inquiry_id
+   for update;
+
+  if not found or coalesce(v_is_test, false) or not (
+    (v_status = 'completed' and v_end_at is not null and v_end_at < p_cutoff)
+    or
+    (v_status = 'rejected' and v_closed_at is not null and v_closed_at < p_cutoff)
+  ) then
+    return false;
+  end if;
+
+  delete from public.rental_documents where inquiry_id = p_inquiry_id;
+  delete from public.rental_contracts where inquiry_id = p_inquiry_id;
+  delete from public.rental_protocols where inquiry_id = p_inquiry_id;
+  delete from public.rental_inquiries where id = p_inquiry_id and is_test = false;
+
+  return found;
+end;
+$function$;
+
 -- Test inquiries must not reserve calendar days or block availability calculations.
 create or replace function public.check_rental_day_availability(
   p_product_id uuid,
