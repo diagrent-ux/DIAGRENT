@@ -39,6 +39,7 @@ function init(){
 .wf-mini-calendar-day.is-blocked{background:#f1e9df;color:#6b5540}
 .wf-mini-calendar-day.is-requested{box-shadow:inset 0 0 0 2px #e8792d}
 .wf-mini-calendar-day.is-today{border-color:#292929}
+.wf-mini-calendar-day.is-past{background:#e8e8e8;color:#a6a6a6}
 .wf-mini-calendar-legend{display:flex;flex-wrap:wrap;gap:6px 11px;margin-top:8px;color:#716b64;font-size:10px;line-height:1.25}
 .wf-mini-calendar-legend span{display:inline-flex;align-items:center;gap:5px}
 .wf-mini-calendar-legend i{display:inline-block;width:8px;height:8px;border-radius:3px;flex:0 0 8px}
@@ -230,6 +231,7 @@ function renderWorkflowMiniCalendar(x){
   if(isBlocked)classes.push('is-blocked');
   else if(isConfirmed)classes.push('is-confirmed');
   else if(isPending)classes.push('is-pending');
+  if(key<today)classes.push('is-past');
   if(isRequested)classes.push('is-requested');
   if(key===today)classes.push('is-today');
 
