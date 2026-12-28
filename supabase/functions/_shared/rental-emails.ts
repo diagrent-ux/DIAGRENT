@@ -268,10 +268,14 @@ export function buildRentalOrderNumberBlock(orderNumber: unknown): string {
 export function buildVideoInstructionBlock(value: unknown): string {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
-  let url: URL;
-  try { url = new URL(raw); } catch { return ""; }
-  if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password) return "";
-  const safeUrl = escapeHtml(url.toString());
+  let safeUrl = "";
+  try {
+    const parsedUrl = new URL(raw);
+    if (parsedUrl.protocol !== "https:" || !parsedUrl.hostname.includes(".") || parsedUrl.username || parsedUrl.password) return "";
+    safeUrl = escapeHtml(parsedUrl.toString());
+  } catch {
+    return "";
+  }
   return '<div style="margin:18px 0;padding:16px 18px;background:#fff8f1;border:1px solid #f1dfcf;border-left:4px solid #e8792d;border-radius:10px">' +
     '<p style="margin:0 0 7px;font-size:15px;font-weight:700;color:#292929">Zachęcamy do obejrzenia krótkiej instrukcji wideo</p>' +
     '<p style="margin:0;line-height:1.6;color:#625b53">Przygotowaliśmy krótkie wideo, które pomoże Ci zapoznać się z obsługą wynajmowanego sprzętu.</p>' +
