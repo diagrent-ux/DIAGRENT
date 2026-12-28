@@ -74,11 +74,14 @@ async function runTestRentalRetention(supabase: any) {
       if (documentRows.error) throw documentRows.error;
       if (receiptRows.error) throw receiptRows.error;
 
-      const paths = [...new Set([
-        ...(documentRows.data ?? []).map((row: any) => row.storage_path).filter(Boolean),
-        ...(receiptRows.data ?? []).map((row: any) => row.storage_path).filter(Boolean),
+      const recordedPaths = [
+        ...(documentRows.data ?? []).map((row: any) => row.storage_path)
+          .filter((path: unknown): path is string => typeof path === "string" && path.length > 0),
+        ...(receiptRows.data ?? []).map((row: any) => row.storage_path)
+          .filter((path: unknown): path is string => typeof path === "string" && path.length > 0),
         ...storageFiles,
-      ])];
+      ];
+      const paths: string[] = [...new Set<string>(recordedPaths)];
 
       const renewClaim = async () => {
         const { data, error } = await supabase.rpc(
