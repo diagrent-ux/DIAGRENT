@@ -39,10 +39,18 @@ Deno.serve(async(req)=>{
       if (local.weekday !== "Sun" || local.hour !== "08") return json({ success: true, skipped: true, reason: "Not 08:00 Europe/Warsaw" });
     }
     const db=createClient(env("SUPABASE_URL"),env("SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false}});
-    // Include all persistent application tables found in the repository migrations.
-    // request_rate_limits is intentionally excluded: it contains short-lived hashed
-    // rate-limit state, not business records, and is automatically cleaned up.
-    const tables=["profiles","products","services","rental_inquiries","service_inquiries","availability_blocks","dn_records","rental_contracts","rental_protocols","rental_customer_details","rental_documents","lessor_settings","site_events"];
+    // Snapshot every public application table, including transient state and security metadata.
+    // Authentication credentials remain in auth.users and are not exported by this function.
+    const tables=[
+      "admin_mfa_recovery_attempts","admin_mfa_recovery_codes","availability_blocks","dn_records",
+      "gdpr_requests","global_rental_time_blocks","lessor_settings","pickup_locations","product_categories",
+      "products","profiles","rental_contracts","rental_coupon_redemptions","rental_coupons",
+      "rental_customer_details","rental_documents","rental_email_log","rental_email_settings",
+      "rental_email_templates","rental_extension_links","rental_extension_requests","rental_inquiries",
+      "rental_invoices","rental_order_number_counters","rental_protocols","rental_receipts",
+      "rental_retention_claims","rental_weekly_hours","request_rate_limits","retention_reports",
+      "service_inquiries","service_retention_claims","services","site_events","test_diagrent"
+    ];
     const backup:any={application:"DIAGRENT",format_version:2,created_at:new Date().toISOString(),manual_run:manual,tables:{}};
     for(const table of tables){
       const rows:any[]=[]; let from=0;
@@ -53,16 +61,18 @@ Deno.serve(async(req)=>{
       }
       backup.tables[table]=rows;
     }
-    const jsonBytes=new TextEncoder().encode(JSON.stringify(backup,null,2));
     const maxPartBytes=8*1024*1024;
+    const storageBuckets=["product-images","product-manuals","service-attachments","rental-documents"];
+    const storageManifest:{bucket:string;path:string;size_bytes:number}[]=[];
     const archives: {name:string;bytes:Uint8Array;files:number}[]=[];
     let currentZip=new JSZip(); let currentBytes=0; let currentFiles=0; let fileCount=0;
-    for(const bucket of ["product-images","service-attachments","rental-documents"]){
+    for(const bucket of storageBuckets){
       const paths=await listFiles(db,bucket);
       for(const path of paths){
         const {data,error}=await db.storage.from(bucket).download(path);
         if(error||!data) throw new Error("Storage download "+bucket+"/"+path+": "+(error?.message??"empty file"));
         const bytes=new Uint8Array(await data.arrayBuffer());
+        storageManifest.push({bucket,path,size_bytes:bytes.length});
         if(bytes.length>maxPartBytes) throw new Error("Pojedynczy plik przekracza 8 MB: "+bucket+"/"+path+". Nie wysłano kopii; plik wymaga osobnego podziału.");
         if(currentBytes+bytes.length>maxPartBytes && currentFiles>0){
           const packed=await currentZip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:4}});
@@ -76,6 +86,8 @@ Deno.serve(async(req)=>{
       const packed=await currentZip.generateAsync({type:"uint8array",compression:"DEFLATE",compressionOptions:{level:4}});
       archives.push({name:"diagrent-storage-"+String(archives.length+1).padStart(2,"0")+".zip",bytes:packed,files:currentFiles});
     }
+    backup.storage={buckets:storageBuckets,file_count:fileCount,objects:storageManifest};
+    const jsonBytes=new TextEncoder().encode(JSON.stringify(backup,null,2));
     const backupRunKey = String(backup.created_at).replace(/[^A-Za-z0-9._-]/g, "-");
     const sendMail=async(subject:string,html:string,attachments:EmailAttachment[],idempotencyKey:string)=>{
       await sendEmail("diagrent@gmail.com",subject,html,{attachments,idempotencyKey});
@@ -89,7 +101,7 @@ Deno.serve(async(req)=>{
         {name:part.name,mimeType:"application/zip",base64:b64(part.bytes)}
       ],"diagrent-backup-"+backupRunKey+"-zip-"+(i+1));
     }
-    await sendMail("DIAGRENT – kopia bazy danych (KONIEC KOPII)",`<h2>Kopia DIAGRENT zakończona</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Eksport JSON zawiera ${Object.keys(backup.tables).length} tabel aplikacji. Wysłano również ${archives.length} archiwów ZIP zawierających ${fileCount} plików z bucketów product-images, service-attachments i rental-documents.</p><p>Jeśli nie otrzymałeś wszystkich wiadomości z częściami ZIP, kopia plików jest niekompletna.</p>`,[
+    await sendMail("DIAGRENT – kopia bazy danych (KONIEC KOPII)",`<h2>Kopia DIAGRENT zakończona</h2><p>Wygenerowano ${new Date().toLocaleString("pl-PL",{timeZone:"Europe/Warsaw"})}.</p><p>Eksport JSON zawiera ${Object.keys(backup.tables).length} tabel aplikacji. Wysłano również ${archives.length} archiwów ZIP zawierających ${fileCount} plików z bucketów product-images, product-manuals, service-attachments i rental-documents.</p><p>Jeśli nie otrzymałeś wszystkich wiadomości z częściami ZIP, kopia plików jest niekompletna.</p>`,[
       {name:"diagrent-backup.json",mimeType:"application/json",base64:b64(jsonBytes)}
     ],"diagrent-backup-"+backupRunKey+"-json");
     return json({success:true,manual,format_version:2,table_counts:Object.fromEntries(Object.entries(backup.tables).map(([name,rows]:[string,any])=>[name,rows.length])),records:Object.values(backup.tables).reduce((n:any,rows:any)=>n+rows.length,0),storage_files:fileCount,json_bytes:jsonBytes.length,archive_parts:archives.length});
