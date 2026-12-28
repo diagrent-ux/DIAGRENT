@@ -1691,7 +1691,7 @@ async function saveCoupon(e){
   $('coupon-form').reset();$('coupon-discount').value='10';await loadCoupons();notice('Dodano kod rabatowy '+code+'.');
  }catch(err){notice(err.code==='23505'?'Taki kod już istnieje. Wygeneruj inny.':(err.message||'Nie udało się zapisać kodu.'),false);}
 }
-async function refreshStats(){const [a,b,c,d]=await Promise.all([db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','confirmed'),db.from('service_inquiries').select('id',{count:'exact',head:true}).eq('status','new'),db.from('products').select('id',{count:'exact',head:true}).eq('active',true)]);$('pending-count').textContent=a.count??'—';$('confirmed-count').textContent=b.count??'—';$('service-count').textContent=c.count??'—';$('product-count').textContent=d.count??'—';}
+async function refreshStats(){const [a,b,c,d]=await Promise.all([db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','pending').eq('is_test',false),db.from('rental_inquiries').select('id',{count:'exact',head:true}).eq('status','confirmed').eq('is_test',false),db.from('service_inquiries').select('id',{count:'exact',head:true}).eq('status','new'),db.from('products').select('id',{count:'exact',head:true}).eq('active',true)]);$('pending-count').textContent=a.count??'—';$('confirmed-count').textContent=b.count??'—';$('service-count').textContent=c.count??'—';$('product-count').textContent=d.count??'—';}
 async function retryNotification(btn){btn.disabled=true;btn.textContent='Wysyłanie…';try{const body=btn.dataset.retryKind==='customer'?{customer_confirmation_ids:[btn.dataset.retryNotice]}:{ids:[btn.dataset.retryNotice]};const {data,error}=await db.functions.invoke('retry-notifications',{body});if(error)throw error;if(data?.error)throw new Error(data.error);notice('Ponowienie wysyłki zakończone.');await refreshAll();}catch(e){notice(e.message||'Nie udało się ponowić wysyłki.',false);btn.disabled=false;btn.textContent='Wyślij ponownie';}}
 let clientsCache=[];
 function clientIdentityKey(x){
@@ -2402,7 +2402,7 @@ function renderCalendar(){
 }
 async function loadCalendar(){
  const [{data:r,error:re},{data:b,error:be},{data:t,error:te}]=await Promise.all([
-  db.from('rental_inquiries').select('id,first_name,last_name,start_at,end_at,status,products(name)').in('status',['pending','confirmed']).order('start_at'),
+  db.from('rental_inquiries').select('id,first_name,last_name,start_at,end_at,status,products(name)').in('status',['pending','confirmed']).eq('is_test',false).order('start_at'),
   db.from('availability_blocks').select('id,starts_at,ends_at,reason,products(name)').order('starts_at'),
   db.from('global_rental_time_blocks').select('id,starts_at,ends_at').order('starts_at')
  ]);
@@ -2479,8 +2479,14 @@ let dnRecords=[];
 const DN_LIMIT_2026=10813.50;
 function dnQuarterRange(d=new Date()){const q=Math.floor(d.getMonth()/3);return {start:new Date(d.getFullYear(),q*3,1),end:new Date(d.getFullYear(),q*3+3,1),label:'Q'+(q+1)+' '+d.getFullYear()};}
 async function loadDnRecords(){
- const {data,error}=await db.from('dn_records').select('*').order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000);
- if(error)throw error;dnRecords=data||[];renderDnRecords();
+ const [{data,error},{data:testRows,error:testError}]=await Promise.all([
+  db.from('dn_records').select('*,rental_inquiries(is_test)').order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
+  db.from('rental_inquiries').select('id').eq('is_test',true)
+ ]);
+ if(error)throw error;if(testError)throw testError;
+ const testIds=new Set((testRows||[]).map(row=>row.id));
+ dnRecords=(data||[]).filter(row=>!row.rental_inquiry_id||!testIds.has(row.rental_inquiry_id)).map(({rental_inquiries,...row})=>row);
+ renderDnRecords();
 }
 function renderDnRecords(){
  const now=new Date(),yr=now.getFullYear(),q=dnQuarterRange(now);
