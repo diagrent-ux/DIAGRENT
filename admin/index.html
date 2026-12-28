@@ -1611,12 +1611,19 @@ async function loadCoupons(){
  }
  let redemptions=[],offset=0;
  while(true){
-  const {data:batch,error:redemptionError}=await db.from('rental_coupon_redemptions').select('id,coupon_id,created_at,rental_inquiry_id').order('created_at',{ascending:false}).range(offset,offset+999);
+  const {data:batch,error:redemptionError}=await db.from('rental_coupon_redemptions').select('id,coupon_id,created_at,rental_inquiry_id,submission_key').order('created_at',{ascending:false}).range(offset,offset+999);
   if(redemptionError)throw redemptionError;
   redemptions=redemptions.concat(batch||[]);
   if(!batch||batch.length<1000)break;
   offset+=1000;
  }
+ const {data:testRentals,error:testRentalsError}=await db.from('rental_inquiries').select('id,submission_key,completion_coupon_code').eq('is_test',true);
+ if(testRentalsError)throw testRentalsError;
+ const testRentalIds=new Set((testRentals||[]).map(item=>item.id));
+ const testSubmissionKeys=new Set((testRentals||[]).map(item=>item.submission_key).filter(Boolean));
+ const testGeneratedCouponCodes=new Set((testRentals||[]).map(item=>item.completion_coupon_code).filter(Boolean));
+ redemptions=redemptions.filter(item=>!testRentalIds.has(item.rental_inquiry_id)&&!testSubmissionKeys.has(item.submission_key));
+ const couponRows=(data||[]).filter(item=>!testGeneratedCouponCodes.has(item.code));
  const inquiryIds=[...new Set(redemptions.map(item=>item.rental_inquiry_id).filter(Boolean))];
  let inquiries=[];
  for(let i=0;i<inquiryIds.length;i+=100){
@@ -1632,9 +1639,9 @@ async function loadCoupons(){
   redemptionsByCoupon.get(item.coupon_id).push(item);
  }
  const body=$('coupons-table');body.replaceChildren();
- if(!data?.length){body.innerHTML='<tr><td colspan="7">Nie utworzono jeszcze kodów.</td></tr>';return;}
+ if(!couponRows.length){body.innerHTML='<tr><td colspan="7">Nie utworzono jeszcze kodów.</td></tr>';return;}
  const formatDate=value=>value?new Date(value).toLocaleString('pl-PL'):'—';
- for(const x of data){
+ for(const x of couponRows){
   const uses=redemptionsByCoupon.get(x.id)||[];
   const used=uses.length,limit=x.max_uses==null?null:Number(x.max_uses);
   const usageLabel=limit==null?'Bez limitu ('+used+' użyć)':used+' / '+limit;
