@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: rental, error: rentalError } = await admin.from("rental_inquiries")
-      .select("*,products(id,name,serial_number,manual_path)").eq("id", rentalId).single();
+      .select("*,products(id,name,serial_number,manual_path,video_instruction_url)").eq("id", rentalId).single();
     if (rentalError || !rental || !["confirmed", "completed"].includes(rental.status)) {
       return reply({
         success: false,
@@ -111,13 +111,13 @@ Deno.serve(async (req) => {
     let product = relatedProduct;
     if (productId) {
       const { data: productRecord, error: productLookupError } = await admin.from("products")
-        .select("id,name,manual_path").eq("id", productId).maybeSingle();
+        .select("id,name,manual_path,video_instruction_url").eq("id", productId).maybeSingle();
       if (productLookupError) throw new Error("Nie udało się odczytać instrukcji przypisanej do produktu: " + describeError(productLookupError));
       if (productRecord) {
         product = {
           ...relatedProduct,
           ...productRecord,
-          manual_path: productRecord.manual_path || relatedProduct?.manual_path || null,
+          manual_path: productRecord.manual_path || relatedProduct?.manual_path || null,\n          video_instruction_url: productRecord.video_instruction_url || relatedProduct?.video_instruction_url || null,
         };
       }
     }
