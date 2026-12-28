@@ -117,7 +117,8 @@ Deno.serve(async (req) => {
         product = {
           ...relatedProduct,
           ...productRecord,
-          manual_path: productRecord.manual_path || relatedProduct?.manual_path || null,\n          video_instruction_url: productRecord.video_instruction_url || relatedProduct?.video_instruction_url || null,
+          manual_path: productRecord.manual_path || relatedProduct?.manual_path || null,
+          video_instruction_url: productRecord.video_instruction_url || relatedProduct?.video_instruction_url || null,
         };
       }
     }
