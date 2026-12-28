@@ -333,7 +333,7 @@
     }
   });
 
-  document.querySelector('[data-tab="resources"]')?.addEventListener("click", loadResources);
+  document.querySelector('[data-calendar-tab="blocks"]')?.addEventListener("click", loadResources);
   window.addEventListener("diagrent:availability-updated", loadResources);
 
   clearForm();
